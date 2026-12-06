@@ -1,0 +1,1 @@
+5b60a5762dd0bff77f599988f1b0df444a57cab487a80e5c8616a3ffa1939e24  /home/runner/work/_temp/sailfishos/sdks/sfossdk/sdk-chroot

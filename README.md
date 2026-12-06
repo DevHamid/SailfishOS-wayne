@@ -60,16 +60,14 @@ Two independent prerequisites now have executable checks:
    **not** replace the successful 4.19 workflow. Current Android-15 captures are
    not automatically compatible with this older adaptation.
 
-Both observations and the first real execution result are recorded in
-[SDK runner evidence](docs/sdk-probe/runs.md): acquisition succeeded with actual
-SHA256 `7b2c351b888f6a3d1a9ff8ced5a341805d87b14f056f00e391c15e194b786e4f`;
-the initial complete engine probe failed on emulator/help checks while Python
-3.11.15, RPM 4.16.1.3 and MIC 1.0.15/backend ran successfully. A corrected run
-passed the MIC help check and proved the QEMU package/binary already exists;
-diagnostics then established a static-PIE wording defect in MIC's classifier.
-The native QEMU actually executed the ARM64 fixture. The fixed ELF-based gate
-requires a fresh qualification run; no replacement emulator was installed.
-This is not rootfs/BSP qualification.
+**SDK engine gate passed:** [run 47683933267](https://github.com/DevHamid/SailfishOS-wayne/actions/runs/47683933267)
+verified Python 3.11.15, RPM 4.16.1.3, MIC 1.0.15/backend, namespaces, CLI options
+and the SDK's own static-PIE QEMU executing an ARM64 fixture. No replacement
+emulator was installed. The archive SHA256 is
+`7b2c351b888f6a3d1a9ff8ced5a341805d87b14f056f00e391c15e194b786e4f`.
+Earlier failures traced to wrong-level MIC help and a static-PIE wording defect,
+not a missing emulator. [Raw evidence and diagnosis](docs/sdk-probe/runs.md)
+are preserved. This is **engine-only**, not tooling/target, rootfs or BSP qualification.
 
 The first source repairs are implemented and regression-tested: BoardConfig and
 RPM specs are no longer inherited as Android product makefiles; the nonexistent

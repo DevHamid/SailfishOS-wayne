@@ -48,10 +48,13 @@ recorded its fingerprint and executed it on a disposable runner. Python and the
 RPM/image-builder backend work. The initial check **failed**, honestly: one
 help check used the wrong command level, and no emulator passed its static check.
 The corrected cloud run passed the help check and showed that the emulator
-package and file **are already installed**. The real cause was our checker: the kit uses a valid static-PIE executable,
+package and file **are already installed**. The real cause was our checker: the
+kit uses a valid static-PIE executable,
 which the old wording check did not recognize. The kit's own emulator already ran
-the ARM64 test. We fixed the check without installing a replacement, and will
-verify the corrected gate on GitHub. No OS has been built. Actual
+the ARM64 test. We fixed the check without installing a replacement. The fresh
+GitHub run **47683933267 passed the complete engine check**, and its actual reports
+were inspected—not just the green tick. The latest combined host suite passes
+**79 tests and 54 subtests**. No Sailfish phone system has been built yet. Actual
 [run results and reports](docs/sdk-probe/runs.md) are saved for reuse.
 
 ---

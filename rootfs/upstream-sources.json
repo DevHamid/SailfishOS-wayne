@@ -145,10 +145,16 @@
       "platform_version": "5.1.0.11",
       "sdk_installer_version": "3.13.5",
       "url": "https://releases.sailfishos.org/sdk/installers/3.13.5/Sailfish_OS-5.1.0.11-Platform_SDK_Chroot-i486.tar.bz2",
-      "sha256": null,
+      "sha256": "7b2c351b888f6a3d1a9ff8ced5a341805d87b14f056f00e391c15e194b786e4f",
       "tooling_url": "https://releases.sailfishos.org/sdk/targets/Sailfish_OS-5.1.0.11-Sailfish_SDK_Tooling-i486.tar.7z",
       "target_url": "https://releases.sailfishos.org/sdk/targets/Sailfish_OS-5.1.0.11-Sailfish_SDK_Target-aarch64.tar.7z",
-      "validation": "Directory links and HEAD 200 only; no SDK/tooling/target archives downloaded or executed; only MD5 sidecars advertised, no trusted SHA256 acquired."
+      "validation": "Engine archive acquired and rehashed on GitHub Actions; native Python/RPM/MIC/zypp/netns and explicit ARM64 fixture execution passed in run 47683933267. HTTPS observation, not vendor-signature trust. Tooling/target archives NOT acquired or installed; no binfmt/scriptlet/rootfs/BSP/device qualification.",
+      "engine_probe": {
+        "run_id": 47683933267,
+        "source_sha": "4ca3fb054ec32972c8b116d1f7e7de33a7b1fcdc",
+        "report": "docs/sdk-probe/runs/47683933267/verdict.json",
+        "scope": "engine-only; production lock unchanged"
+      }
     },
     {
       "platform_version": "4.1.0.24",
@@ -295,7 +301,7 @@
   "unblock_requirements": [
     {
       "id": "release-sdk",
-      "supply": "Choose an exact rootfs release and qualified Platform SDK version; set release and sdk.version/url/sha256. 5.1.0.11 has SDK installer 3.13.5 with published matching target/tooling URLs below; their SHA256 values remain unacquired. The 4.1.0.24 donor lane has SDK 3.5.7.deprecated, but its newest handset image is explicitly non-booting. Neither lane is approved. 5.2.0.22 is latest upstream, not a qualified wayne target. Require Python >=3.9 for this recipe inside the MIC environment, plus ARM64 execution support; verify rather than assume the SDK supplies these."
+      "supply": "Choose an exact phone rootfs release and qualified full SDK tooling/target lane. Official Platform SDK engine 5.1.0.11 (installer 3.13.5) SHA256 is now acquired and engine-only checks passed in run 47683933267; see sdk_candidates and docs/sdk-probe/runs.md. Matching 5.1 tooling/target archive hashes and their actual setup still need qualification. A 5.1 engine does not qualify a 5.2 target. Python >=3.9 and explicit SDK-native ARM64 execution are now demonstrated; transparent binfmt, RPM scriptlets and MIC image creation are not. Keep rootfs/rootfs.lock.json blocked until full provenance and BSP qualify."
     },
     {
       "id": "device-hal-rpms",
@@ -318,5 +324,6 @@
       "supply": "Separate from CI assembly: preserve off-device boot backup/recovery, current trusted userdata crypto evidence and no-replay/read-only fscrypt gates. Encrypted or unknown /data is a hard stop requiring reviewed non-destructive storage/decryption engineering; never format userdata. Provision the same private authenticated rescue credentials/static helpers as the boot ramdisk; first prove real systemd PID1, mount topology and authenticated USB ACM logs before enabling HAL/radio, then optionally qualify key-only SSH. No handset boot is claimed."
     }
   ],
-  "safety": "Research only: no local kernel/HAL/rootfs build, large artifact downloads, CI dispatch, release, phone connection, flashing or userdata formatting."
+  "safety": "Research only: no local kernel/HAL/rootfs build, large artifact downloads, CI dispatch, release, phone connection, flashing or userdata formatting.",
+  "current_execution_evidence": "docs/sdk-probe/runs.md supersedes metadata-only safety/validation statements for the 5.1 engine. Its SDK-native tooling probe passed, but qualified_for_wayne remains false."
 }

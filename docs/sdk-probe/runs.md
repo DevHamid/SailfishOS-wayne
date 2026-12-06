@@ -1,9 +1,32 @@
 # SDK runner evidence — 2026-12-06
 
+## Latest result: native engine probe passed
+
+[Run 47683933267](https://github.com/DevHamid/SailfishOS-wayne/actions/runs/47683933267)
+passed at source `4ca3fb054ec32972c8b116d1f7e7de33a7b1fcdc`. The exact run's
+source-sha report, archive digest and runtime checks were downloaded and checked
+against GitHub's run record. [Raw verdict](runs/47683933267/verdict.json):
+
+```json
+{"tooling_probe_passed": true, "blockers": [], "rootfs_qualified": false, "device_boot_tested": false}
+```
+
+The [runtime report](runs/47683933267/runtime.json) proves all required engine
+checks, including the SDK's own static-PIE QEMU executing the real ARM64 fixture.
+No emulator supplement or SDK package installation was used. The SDK archive
+retains SHA256 `7b2c351b888f6a3d1a9ff8ced5a341805d87b14f056f00e391c15e194b786e4f`.
+
+**Scope:** engine Python/RPM/MIC/zypp, namespaces, CLI options and explicit ARM64
+execution only. Target/tooling installation, transparent binfmt, RPM scriptlets,
+real MIC assembly, 5.2 compatibility and wayne BSP/boot are still unqualified.
+The production rootfs lock remains closed. Earlier failed verdicts below are
+preserved, not relabelled as successes.
+
 These are actual GitHub Actions observations, separate from local unit-test
 fixtures and the production rootfs lock. Raw reports in `runs/` are preserved
-from the corresponding artifact. Neither run built a kernel, HAL RPM or rootfs,
-and neither accessed the phone.
+from the corresponding artifact. None of these runs built a kernel, HAL RPM or
+rootfs, and none accessed the phone. Verify the saved report bytes with
+`(cd docs/sdk-probe/runs && sha256sum --check SHA256SUMS)` from the repository root.
 
 ## Acquisition: succeeded
 
@@ -80,17 +103,16 @@ incomplete readelf inspections fail closed. No SDK bytes or emulator packages we
 replaced. Regression tests cover static PIE, loaders, dependencies and malformed
 inspection, including rejection of the live host's dynamically linked `/bin/sh`.
 
-The fixed probe requires a fresh Actions qualification run before success is claimed.
+The fixed probe subsequently passed the fresh engine-only run 47683933267 above.
 
 ## Engineering follow-up
 
-Correct the MIC help-level probe with a regression test, preserve both native
-emulator failures and more detailed inventory, and qualify a supported explicit
-ARM64 execution path with recorded provenance. Do not silently inject a host
-emulator and claim it shipped in the SDK. Tooling/target installation, transparent
-binfmt integration, RPM scriptlets and real image assembly remain separate tests.
+The MIC help-level and static-PIE probe defects are fixed and regression-tested.
+Next qualify the published tooling and ARM64 target, then transparent binfmt, RPM
+scriptlets and real image assembly. Build the wayne adaptation from reviewed
+sources; engine success does not resolve the vendor/kernel tuple.
 
 **Current conclusion:** the official 32-bit engine executes on the standard
-64-bit runner and has a suitable Python/RPM/MIC backend. The full tooling probe
-has **not passed**, no 5.2 target or BSP is qualified, and
+64-bit runner and has a suitable Python/RPM/MIC backend. The native engine probe
+**has passed** after the fixes, but no 5.2 target or BSP is qualified, and
 `rootfs_qualified=false` / `device_boot_tested=false` remain mandatory.

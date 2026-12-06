@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "tooling_probe_passed": true,
+  "blockers": [],
+  "rootfs_qualified": false,
+  "device_boot_tested": false,
+  "scope": "engine tools and explicit SDK ARM64 emulator only; no image creation, binfmt/Scratchbox2/target installation or BSP qualification"
+}

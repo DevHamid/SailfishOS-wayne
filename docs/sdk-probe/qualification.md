@@ -6,6 +6,9 @@ fixture; MIC's legacy `file` wording check falsely rejects it. The probe now use
 ELF structure plus actual execution, with no SDK augmentation. The package-install
 suggestions below were provisional alternatives, **not the required fix**. See
 [runs.md](runs.md) for preserved failed evidence and the fresh gate result.
+The fixed native engine-only probe passed run **47683933267** at source
+`4ca3fb054ec32972c8b116d1f7e7de33a7b1fcdc`; raw runtime and verdict reports
+are preserved there. Tooling/target/rootfs/BSP qualification is still pending.
 
 
 ## Follow-up after actual runner qualification
