@@ -113,6 +113,17 @@ jobs:
           set -euo pipefail
           export PATH="$CLANG_PATH:$GCC_PATH:$PATH"
           DEF="arch/arm64/configs/$DEFCONFIG"
+          # clang will not search a .c file's OWN directory for #include <...>
+          # (angle brackets); GCC did. camera_v2-oss/common/cam_smmu_api.c includes
+          # msm_camera_tz_util.h -- co-located in the SAME dir -- with angle
+          # brackets, so clang cannot find it. Rewrite the angle include to a
+          # quoted one (same-dir search). Scoped to exactly that file, non-fatal
+          # if a future tree already fixed it.
+          CAM_SMMU=drivers/media/platform/msm/camera_v2-oss/common/cam_smmu_api.c
+          if [ -f "$CAM_SMMU" ]; then
+            sed -i 's|#include <msm_camera_tz_util.h>|#include "msm_camera_tz_util.h"|' "$CAM_SMMU"
+            grep -n 'msm_camera_tz_util' "$CAM_SMMU" || echo "::warning::tz_util include not found to patch"
+          fi
           # Copy the WHOLE fragment, not just ^CONFIG_ lines: the fragment also
           # carries "# CONFIG_x is not set" overrides (e.g. MSM_CAMERA). A ^CONFIG_
           # grep silently DROPS those and the disable never takes effect.
