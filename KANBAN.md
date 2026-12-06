@@ -20,13 +20,15 @@
 
 ## 🚧 IN PROGRESS / GROUNDED-BUT-UNVERIFIED
 - **The image is BOOT-ONLY** (`rootfs_included: false`) — kernel + initramfs, **no Sailfish rootfs behind it**. First boot is a *liveness test*, not a working OS.
-- **Camera drivers still GATED** (boot-only compile workaround) — must be restored + qualified before camera works. Same class as the IPA work (config re-enable + trace fix + audio `avtimer-legacy` coupling).
+- **Camera ISP drivers RESTORED + verified compiled-in** — `CONFIG_MSM_CAMERA/MSMB_CAMERA_OSS/MSM_ISP/MSM_CPP/MSM_CSI20|22|30|31/CSID/CSIPHY/ISPIF/CAMERA_SENSOR=y`, full `camera_v2-oss/` tree as real `.o` (`isp/msm_isp48.o`, `fd/`, `common/cam_smmu_api.o`, `pproc/cpp`, `sensor/cci`, `eeprom`, `io`); the clang angled-include fix landed as real `-I.../camera_v2-oss/common` + `-I.../sensor/io` in the V=1 commands; audio `avtimer-legacy` re-enabled (`CONFIG_AVTIMER_LEGACY=y` + `avtimer.o`). Workflow now ASSERTS camera objects + the ISP include in the actual compile command. GREEN run 47653808661 (`sfos-wayne-camera-verified`).
 - **Nothing device-boot-tested** — no `fastboot boot` has been run yet.
+- **Combined camera+rootfs image** — build dispatched from `main` (run 47656086909) to prove camera-restore + rootfs bring-up initramfs build together.
+- **The actual Sailfish rootfs is NOT built yet** — the bring-up *path* exists and is tested, but no rootfs lives at `/data/.stowaways/sailfishos` yet (recipe ready: `scripts/build_sailfish_rootfs` + `rootfs/rootfs.lock.json`).
 
 ## 📋 NEXT — ordered by the research report's P0 list
 1. **Safe first boot test** — `fastboot boot boot.img` (RAM-only, **no partition write**; normal reboot returns to Android). Answers "does the kernel + initramfs even start?" with zero brick risk. **Needs the phone connected to the PC.**
 2. **Restore camera ISP drivers properly** — un-gate, fix clang defects (trace-include via `ccflags-y`, same-dir angled includes), handle the audio `avtimer-legacy` → `msm_isp_set_avtimer_fptr` link coupling. (P0 — camera is a HADK checklist item.)
-3. **Sailfish rootfs + droid-hal reaching systemd** — the #1 P0 blocker. Build a provenance-locked rootfs that boots to a managed shell (USB/Wi-Fi auth) with rollback; prove initramfs → `/data/.stowaways/sailfishos` → systemd handoff. **Headless is OK first** — display is milestone #2, not a prerequisite for diagnostics.
+3. **Sailfish rootfs + droid-hal reaching systemd** — the #1 P0 blocker. **The bring-up path is now IMPLEMENTED + unit-tested (15/15)**: `init.sfos` switchroots to `/data/.stowaways/sailfishos`, verifies the root is a real AArch64 systemd before handoff, execs its init preserving hybris cmdline; on ANY failure STOPs to the authenticated USB rescue shell (keeping PID 1) and NEVER formats/decrypts/repairs. `userdata-policy.sh` is a fail-closed encryption gate (detects FBE/FDE/metadata, requires `ro.crypto.state=unencrypted` + empty `ro.crypto.type`, verifies userdata UUID hasn't drifted). Still needs: the actual rootfs built + a combined-image CI build + a real device boot.
 4. **Check userdata encryption mode** — the initramfs has **NO decryption** (ext4/f2fs only). If userdata is file-based-encrypted, the stowaways root is unreadable. Must verify before relying on switchroot. **Do NOT "format data" casually.**
 5. **Display** bring-up (fbdev/MDP + KGSL, panel NT36672-tianma) — after a managed shell exists.
 6. **Touch** (Novatek) verification.

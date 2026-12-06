@@ -1,3 +1,39 @@
+## 2026-12-06 — Camera drivers restored + the "boot into a real system" path built
+
+### Camera: from switched-off to genuinely compiled in
+Earlier we **switched the camera drivers off** just to get a clean compile (a boot-only
+workaround). That's now properly fixed and **proven**: the built system really contains the
+camera ISP hardware drivers — the config says `CONFIG_MSM_CAMERA`, `MSM_ISP`, `MSM_CPP`, the
+CSI/PHY/ISPIF camera-sensor pieces are all `=y`, and the actual compiled driver files exist
+(`msm_isp48.o`, face-detection, the camera memory manager, sensor/CCI, and more). We also
+re-enabled the **audio timer** driver that had been switched off only because it depended on a
+missing camera piece. The build now **refuses to claim success** unless the camera drivers are
+genuinely compiled in — the same hard-evidence standard we applied to the mobile-data path.
+
+### The big one: a path to actually boot into Sailfish
+The boot image so far was **kernel + a starter ramdisk only** — no Sailfish system behind it.
+That's the #1 blocker. We've now built and tested the **hand-off logic** that takes the phone
+from that starter ramdisk into a real Sailfish system running its startup manager:
+- It boots into the Sailfish system stored on the data partition, and **checks it's a genuine
+  system before starting it**.
+- It **refuses to touch an encrypted data partition** — it detects encryption and stops with a
+  clear message rather than risking your data. **It never formats, decrypts, or "repairs"
+  anything automatically.**
+- If anything goes wrong it drops to a **rescue shell reachable over USB**, so we can diagnose
+  a phone **even with the screen off/untested** — exactly what we need before display works.
+- Every decision is logged so a failed boot is diagnosable.
+
+This is **verified by 15 automated tests (all passing)** plus syntax checks. It is **not yet a
+working system** — the actual Sailfish system still has to be built and the whole thing booted
+on a real phone. But the safe, careful *path* now exists and is tested.
+
+### Honest status
+Still **boot-only + not device-boot-tested**. Two things landed this round — **camera compiled
+in** and the **tested boot-into-Sailfish logic** — and a combined image is being built now.
+Next: build the actual Sailfish system, boot-test on the phone, then display → touch → modem.
+
+---
+
 ## 2026-12-06 — Boot image shipped as a Release + the data path restored (milestone)
 
 ### What you can now download
