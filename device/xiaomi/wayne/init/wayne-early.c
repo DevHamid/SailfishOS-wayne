@@ -6,7 +6,6 @@
 #endif
 #include <errno.h>
 #include <fcntl.h>
-#include <linux/fs.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +17,11 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+/* Kernel UAPI header LAST: it must not precede the libc headers above, or on some
+ * glibc versions its macros expand to numeric constants inside <sys/mount.h>'s
+ * mount-flag enum ("expected identifier before numeric constant"). Ordering all
+ * libc headers before the kernel header keeps the host-test build portable. */
+#include <linux/fs.h>
 #ifndef FS_ENCRYPT_FL
 #define FS_ENCRYPT_FL 0x00000800
 #endif
