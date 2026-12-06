@@ -68,6 +68,18 @@ jobs:
           echo "KERNEL_SHA=$(git -C kernel rev-parse HEAD)" >> "$GITHUB_ENV"
           echo "KERNELSU_SHA=$(git -C kernel/KernelSU rev-parse HEAD)" >> "$GITHUB_ENV"
 
+      - name: Apply camera clang header fixes (no driver gates)
+        working-directory: kernel
+        run: |
+          set -euo pipefail
+          patch="$GITHUB_WORKSPACE/patches/kernel/0001-camera-clang-includes.patch"
+          git apply --check "$patch"
+          git apply "$patch"
+          # All three obj lines must remain live; Kconfig selects ONE variant.
+          test "$(grep -cE '^obj-.*\+= camera_v2' drivers/media/platform/msm/Makefile)" -eq 3
+          git diff --check
+          git diff --stat
+
       - name: Download clang 16.0.6 (ZyCromerZ)
         run: |
           set -euo pipefail
@@ -113,12 +125,6 @@ jobs:
           set -euo pipefail
           export PATH="$CLANG_PATH:$GCC_PATH:$PATH"
           DEF="arch/arm64/configs/$DEFCONFIG"
-          # clang will not search a .c file's OWN directory for #include <...>
-          # (angle brackets); GCC did. camera_v2-oss/common/cam_smmu_api.c includes
-          # msm_camera_tz_util.h -- co-located in the SAME dir -- with angle
-          # brackets, so clang cannot find it. Rewrite the angle include to a
-          # quoted one (same-dir search). Scoped to exactly that file, non-fatal
-          # if a future tree already fixed it.
           # KernelSU sucompat auto-patch: drivers/Makefile runs
           # 'patch -p1 < $(srctree)/patch_sucompat_standalone.patch'. Out-of-tree
           # (O=build) resolves srctree to this kernel/ dir, where the patch is
@@ -127,22 +133,8 @@ jobs:
           if [ -f ../patch_sucompat_standalone.patch ]; then
             cp ../patch_sucompat_standalone.patch .
           fi
-          # The in-kernel msm camera drivers are INCOMPLETE under clang (missing
-          # msm_isp.h, angled same-dir includes) and are NOT needed for a hybris
-          # boot: the camera HAL runs through Android blobs via libhybris, not this
-          # Kbuild code. Kconfig 'select'/defaults keep re-enabling a camera variant
-          # no matter which symbol we mark '# not set', so we gate it at the
-          # Makefile level: comment out every camera_v2* obj- line in msm/Makefile.
-          # Deterministic -- no camera variant compiles regardless of config.
-          MSM_MK=drivers/media/platform/msm/Makefile
-          if [ -f "$MSM_MK" ]; then
-            # Comment out every obj- line that builds a camera_v2* dir. Tested
-            # locally against the real Makefile: comments the camera_v2,
-            # camera_v2-legacy and camera_v2-oss lines (no camera variant builds).
-            sed -i -E 's|^(obj-.*\+= camera_v2.*)$|#\1|' "$MSM_MK"
-            echo "=== camera_v2 obj lines after gate (all should be commented) ==="
-            grep -nE "camera_v2" "$MSM_MK"
-          fi
+          # Camera stays in Kbuild. The guarded patch above fixes the actual
+          # local-header defects; the fragment explicitly selects OSS + avtimer.
           # RESTORE IPA (IP Accelerator) data-path driver -- the kernel datapath
           # for cellular data. A config/Makefile-disabled IPA is a boot-only
           # workaround, NOT a production data path. IPA is re-enabled in the config
@@ -173,7 +165,7 @@ jobs:
           # Sanity: confirm ipa obj line is PRESENT (not gated) in msm/Makefile.
           grep -nE "\+= ipa" drivers/platform/msm/Makefile || echo "(no ipa obj line in msm/Makefile)"
           # Copy the WHOLE fragment, not just ^CONFIG_ lines: the fragment also
-          # carries "# CONFIG_x is not set" overrides (e.g. MSM_CAMERA). A ^CONFIG_
+          # carries "# CONFIG_x is not set" overrides. A ^CONFIG_
           # grep silently DROPS those and the disable never takes effect.
           grep -E '^(CONFIG_|# CONFIG_)' "$GITHUB_WORKSPACE/patches/kernel/wayne-4.19-hybris-waydroid.config" >> "$DEF"
           # Override only this checkout, not Android's on-disk fstab/vbmeta.
@@ -198,6 +190,15 @@ jobs:
           from sfos_image import check_config
           check_config(Path('.config').read_text())
           print('Resolved config: hybris + initramfs requirements present; dm-verity disabled')
+          config = set(Path('.config').read_text().splitlines())
+          for symbol in ('MSM_CAMERA', 'MSMB_CAMERA', 'MSMB_CAMERA_OSS',
+                         'MSM_CAMERA_SENSOR', 'MSM_CCI', 'MSM_CSID',
+                         'MSM_CSIPHY', 'MSM_ISPIF', 'MSM_CPP',
+                         'MSM_AVTIMER', 'AVTIMER_LEGACY'):
+              line = f'CONFIG_{symbol}=y'
+              assert line in config, f'Camera/audio not built in: {line}'
+              print(line)
+          assert 'CONFIG_MSMB_CAMERA_LEGACY=y' not in config, 'OSS must be the selected variant'
           PY
 
       - name: Build Image.gz-dtb (the target gzips Image and appends DTBs)
@@ -206,13 +207,63 @@ jobs:
           set -euo pipefail
           export PATH="$CLANG_PATH:$GCC_PATH:$PATH"
           make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- LD=ld.lld \
-            CROSS_COMPILE=aarch64-linux-android- -k KCFLAGS+=-w -j"$(nproc)" Image.gz-dtb
+            CROSS_COMPILE=aarch64-linux-android- -k KCFLAGS+=-w V=1 -j"$(nproc)" Image.gz-dtb \
+            2>&1 | tee "$RUNNER_TEMP/kernel-build.log"
           # -k + KCFLAGS+=-w: keep going past the first error and suppress warnings so a
-          # restored driver (IPA) surfaces its COMPLETE clang error list in ONE round,
+          # restored driver surfaces its COMPLETE clang error list in ONE round,
           # instead of one error per CI cycle. make still exits non-zero on any failure.
           test -s arch/arm64/boot/Image.gz-dtb
           # Never gzip this combined payload again: that would hide the appended DTBs.
           df -h "$GITHUB_WORKSPACE"
+
+      - name: Prove camera objects, include flags and linked ISP symbol
+        working-directory: kernel
+        run: |
+          set -euo pipefail
+          python3 - <<'PYCODE'
+          import os, re
+          from pathlib import Path
+          camera = Path('drivers/media/platform/msm/camera_v2-oss')
+          log = Path(os.environ['RUNNER_TEMP'], 'kernel-build.log').read_text(errors='replace')
+          objects = sorted(p for p in camera.rglob('*.o') if p.stat().st_size)
+          assert objects, 'No camera objects emitted'
+          # V=1 emits actual clang commands instead of quiet CC progress lines.
+          compiled = sorted(set(re.findall(r' -o (drivers/media/platform/msm/camera_v2-oss/[^ ;]+\.o) ', log)))
+          assert compiled, 'No camera compiler invocations in build log'
+          evidence = [f'KERNEL_SHA={os.environ["KERNEL_SHA"]}']
+          config = set(Path('.config').read_text().splitlines())
+          for symbol in ('MSM_CAMERA', 'MSMB_CAMERA', 'MSMB_CAMERA_OSS', 'MSM_AVTIMER', 'AVTIMER_LEGACY'):
+              line = f'CONFIG_{symbol}=y'
+              assert line in config, line
+              evidence.append(line)
+          for rel in ('common/cam_smmu_api.o', 'isp/msm_isp_axi_util.o', 'sensor/msm_sensor.o'):
+              obj = camera / rel
+              assert obj in objects and str(obj) in compiled, f'Not compiled: {obj}'
+              evidence.append(f'COMPILED {obj}')
+          cmd = (camera / 'isp/.msm_isp_axi_util.o.cmd').read_text()
+          assert '-I./drivers/media/platform/msm/camera_v2-oss/isp' in cmd, 'ISP ccflags-y missing from actual command'
+          evidence.append(cmd.splitlines()[0])
+          linked = re.findall(r'^.* [Tt] msm_isp_set_avtimer_fptr$', Path('System.map').read_text(), re.M)
+          assert len(linked) == 1, 'ISP avtimer registration symbol not linked exactly once'
+          evidence += linked + [f'CAMERA_OBJECTS={len(objects)}', f'CAMERA_COMPILE_COMMANDS={len(compiled)}']
+          evidence += ['COMPILED ' + obj for obj in compiled]
+          text = '\n'.join(evidence) + '\n'
+          Path(os.environ['RUNNER_TEMP'], 'camera-build-evidence.txt').write_text(text)
+          print(text)
+          PYCODE
+
+      - name: Preserve build diagnostics (not a flashable image)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: camera-build-diagnostics
+          path: |
+            ${{ runner.temp }}/kernel-build.log
+            ${{ runner.temp }}/camera-build-evidence.txt
+            kernel/.config
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Obtain a real static ARM64 BusyBox from signed Ubuntu package indexes
         run: |

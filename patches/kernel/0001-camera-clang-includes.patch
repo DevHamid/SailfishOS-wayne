@@ -1,0 +1,87 @@
+From: Dev <dev@LKGeek.local>
+Subject: [PATCH] media: msm: fix local camera headers under clang
+
+Base: f6721685969a5ee5210ff8630821d9441a6e5be0 (adios-wayne)
+
+Use quotes for co-located TrustZone header. The msm_cam trace header
+includes msm_isp.h from include/trace/events, so expose each mutually
+exclusive variant's ISP source directory with ccflags-y. The header
+exists; parent-directory ccflags-y does not propagate into subdirs.
+No driver or functionality is gated. Only the OSS variant is selected
+by the wayne defconfig; the other two variants receive the identical
+header fixes but are not compiled by this configuration.
+
+diff --git a/drivers/media/platform/msm/camera_v2-legacy/common/cam_smmu_api.c b/drivers/media/platform/msm/camera_v2-legacy/common/cam_smmu_api.c
+index 7f857d428..26101d7c1 100644
+--- a/drivers/media/platform/msm/camera_v2-legacy/common/cam_smmu_api.c
++++ b/drivers/media/platform/msm/camera_v2-legacy/common/cam_smmu_api.c
+@@ -25,7 +25,7 @@
+ #include <linux/sizes.h>
+ #include <soc/qcom/scm.h>
+ #include <soc/qcom/secure_buffer.h>
+-#include <msm_camera_tz_util.h>
++#include "msm_camera_tz_util.h"
+ #include <linux/ion_kernel.h>
+ #include "cam_smmu_api.h"
+ 
+diff --git a/drivers/media/platform/msm/camera_v2-legacy/isp/Makefile b/drivers/media/platform/msm/camera_v2-legacy/isp/Makefile
+index fac6c163f..dc0544e59 100644
+--- a/drivers/media/platform/msm/camera_v2-legacy/isp/Makefile
++++ b/drivers/media/platform/msm/camera_v2-legacy/isp/Makefile
+@@ -1,4 +1,6 @@
+ ccflags-y += -Idrivers/media/platform/msm/camera_v2-legacy
++# include/trace/events/msm_cam.h includes this directory's msm_isp.h.
++ccflags-y += -I$(srctree)/$(src)
+ ccflags-y += -Idrivers/media/platform/msm/camera_v2-legacy/sensor/io
+ ccflags-y += -Idrivers/media/platform/msm/camera_v2-legacy/common/
+ obj-$(CONFIG_MSMB_CAMERA) += msm_buf_mgr.o msm_isp_util.o msm_isp_axi_util.o msm_isp_stats_util.o
+diff --git a/drivers/media/platform/msm/camera_v2-oss/common/cam_smmu_api.c b/drivers/media/platform/msm/camera_v2-oss/common/cam_smmu_api.c
+index 27b7b5ef6..5bce7d193 100644
+--- a/drivers/media/platform/msm/camera_v2-oss/common/cam_smmu_api.c
++++ b/drivers/media/platform/msm/camera_v2-oss/common/cam_smmu_api.c
+@@ -26,7 +26,7 @@
+ #include <linux/sizes.h>
+ #include <soc/qcom/scm.h>
+ #include <soc/qcom/secure_buffer.h>
+-#include <msm_camera_tz_util.h>
++#include "msm_camera_tz_util.h"
+ #include <linux/ion_kernel.h>
+ #include "cam_smmu_api.h"
+ 
+diff --git a/drivers/media/platform/msm/camera_v2-oss/isp/Makefile b/drivers/media/platform/msm/camera_v2-oss/isp/Makefile
+index 26cf93bab..077d35ead 100644
+--- a/drivers/media/platform/msm/camera_v2-oss/isp/Makefile
++++ b/drivers/media/platform/msm/camera_v2-oss/isp/Makefile
+@@ -1,5 +1,7 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+ ccflags-y += -Idrivers/media/platform/msm/camera_v2-oss
++# include/trace/events/msm_cam.h includes this directory's msm_isp.h.
++ccflags-y += -I$(srctree)/$(src)
+ ccflags-y += -Idrivers/media/platform/msm/camera_v2-oss/sensor/io
+ ccflags-y += -Idrivers/media/platform/msm/camera_v2-oss/common/
+ ifeq ($(CONFIG_MSM_ISP_V1),y)
+diff --git a/drivers/media/platform/msm/camera_v2/common/cam_smmu_api.c b/drivers/media/platform/msm/camera_v2/common/cam_smmu_api.c
+index 27b7b5ef6..5bce7d193 100644
+--- a/drivers/media/platform/msm/camera_v2/common/cam_smmu_api.c
++++ b/drivers/media/platform/msm/camera_v2/common/cam_smmu_api.c
+@@ -26,7 +26,7 @@
+ #include <linux/sizes.h>
+ #include <soc/qcom/scm.h>
+ #include <soc/qcom/secure_buffer.h>
+-#include <msm_camera_tz_util.h>
++#include "msm_camera_tz_util.h"
+ #include <linux/ion_kernel.h>
+ #include "cam_smmu_api.h"
+ 
+diff --git a/drivers/media/platform/msm/camera_v2/isp/Makefile b/drivers/media/platform/msm/camera_v2/isp/Makefile
+index 3f33c29f9..fc4c04309 100644
+--- a/drivers/media/platform/msm/camera_v2/isp/Makefile
++++ b/drivers/media/platform/msm/camera_v2/isp/Makefile
+@@ -1,5 +1,7 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+ ccflags-y += -Idrivers/media/platform/msm/camera_v2
++# include/trace/events/msm_cam.h includes this directory's msm_isp.h.
++ccflags-y += -I$(srctree)/$(src)
+ ccflags-y += -Idrivers/media/platform/msm/camera_v2/sensor/io
+ ccflags-y += -Idrivers/media/platform/msm/camera_v2/common/
+ ifeq ($(CONFIG_MSM_ISP_V1),y)
