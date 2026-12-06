@@ -1,5 +1,13 @@
 # SDK tooling lane and qualification gate
 
+**Latest correction:** subsequent runner inventory proved the native static-QEMU
+package was already installed. Its valid static-PIE binary executes the ARM64
+fixture; MIC's legacy `file` wording check falsely rejects it. The probe now uses
+ELF structure plus actual execution, with no SDK augmentation. The package-install
+suggestions below were provisional alternatives, **not the required fix**. See
+[runs.md](runs.md) for preserved failed evidence and the fresh gate result.
+
+
 ## Follow-up after actual runner qualification
 
 The initial research below is historical; subsequent runner evidence is owned

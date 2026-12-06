@@ -48,9 +48,10 @@ recorded its fingerprint and executed it on a disposable runner. Python and the
 RPM/image-builder backend work. The initial check **failed**, honestly: one
 help check used the wrong command level, and no emulator passed its static check.
 The corrected cloud run passed the help check and showed that the emulator
-package and file **are already installed**. Our static-binary check rejects it;
-we are now distinguishing a checker problem from a real executable problem before
-adding anything to the kit. No OS has been built. Actual
+package and file **are already installed**. The real cause was our checker: the kit uses a valid static-PIE executable,
+which the old wording check did not recognize. The kit's own emulator already ran
+the ARM64 test. We fixed the check without installing a replacement, and will
+verify the corrected gate on GitHub. No OS has been built. Actual
 [run results and reports](docs/sdk-probe/runs.md) are saved for reuse.
 
 ---

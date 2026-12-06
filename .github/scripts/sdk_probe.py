@@ -6,10 +6,28 @@ import subprocess
 from pathlib import Path
 
 
+def is_static_elf(binary, run=subprocess.run):
+    # Static PIE has PT_DYNAMIC for relocations, but no loader or DT_NEEDED libs.
+    result = run(['readelf', '-h', '-l', '-d', str(binary)],
+                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                 universal_newlines=True, timeout=10, check=False)
+    if result.returncode != 0:
+        raise ValueError('readelf failed: ' + result.stderr.strip())
+    text = result.stdout
+    entry = re.search(r'^\s*Entry point address:\s*(0x[0-9a-fA-F]+)\s*$', text, re.M)
+    if not (text.startswith('ELF Header:') and
+            re.search(r'^\s*Type:\s+(EXEC|DYN)\b', text, re.M) and
+            re.search(r'^\s*LOAD\s+0x', text, re.M) and
+            entry and int(entry.group(1), 16)):
+        raise ValueError('incomplete/non-executable ELF inspection')
+    return not (re.search(r'^\s*INTERP\b', text, re.M) or '(NEEDED)' in text)
+
+
 def collect_runtime(run=subprocess.run, os_release=Path('/etc/os-release')):
     # Run in the SDK engine, NOT under sb2. No package install/image creation.
     arm = '''import os, subprocess, sys
-from mic.utils import misc
+sys.path.insert(0, '/probe')
+from sdk_probe import is_static_elf
 paths = ['/usr/bin/qemu-aarch64', '/usr/bin/qemu-aarch64-static']
 usable = []
 for path in paths:
@@ -17,7 +35,7 @@ for path in paths:
         print('SDK-native candidate missing: ' + path, file=sys.stderr)
         continue
     try:
-        static = misc.is_statically_linked(path)
+        static = is_static_elf(path)
     except Exception as error:
         print('SDK-native static check failed: %s: %s' % (path, error), file=sys.stderr)
         continue

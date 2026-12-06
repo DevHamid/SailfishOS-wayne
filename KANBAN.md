@@ -25,8 +25,10 @@
   Python 3.11.15, RPM 4.16.1.3, MIC 1.0.15/backend and netns executed successfully.
   [Raw reports and follow-up](docs/sdk-probe/runs.md). Corrected run 47683187056
   passed MIC help and proved the static-QEMU package/file exists, but MIC's static
-  classifier rejects it; inspect ELF/runtime before adding packages. Production
-  lock unchanged.
+  classifier rejects static PIE. Diagnostic run 47683461833 proved ELF has no
+  interpreter/needed libraries and native QEMU executed the fixture. Fixed the
+  probe with structural ELF checks (79 tests +54 subtests pass); fresh Actions
+  gate required. No SDK supplement; production lock unchanged.
 - **Source repairs integrated:** invalid BoardConfig/RPM product inheritance,
   nonexistent module copy and URL-valued kernel source corrected; installer
   packaging disabled by removing the macro definition entirely. Existing 4.19

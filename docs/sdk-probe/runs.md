@@ -61,6 +61,27 @@ and a direct fixture execution separately from the strict gate. This separates a
 classification defect from an actual executable/runtime defect without masking
 or overwriting the failed native evidence.
 
+## Root cause established: static PIE, not a missing emulator
+
+[Run 47683461833](https://github.com/DevHamid/SailfishOS-wayne/actions/runs/47683461833),
+source `8b46d8a184992a8aa6bdd9c5e87d34e258a89017`, added bounded diagnostics.
+The [actual report](runs/47683461833/runtime.json) records:
+
+- `file`: ELF32 i386, **static-pie linked**.
+- `readelf`: ET_DYN, loadable segments, no PT_INTERP and no DT_NEEDED libraries.
+- Native QEMU SHA256: `30374803f168bac687c4803d284f78fa0a12f1cbb0889002b99636b4589833b5`.
+- QEMU version 5.1.0; direct execution printed `wayne-sdk-aarch64-probe`.
+
+MIC's old wording-based helper rejected static PIE despite successful execution.
+The strict gate was still red, correctly preserving its prior result. The probe
+now checks ELF executable/load information and rejects an interpreter or needed
+shared libraries, then still requires the actual ARM64 fixture output. Failed or
+incomplete readelf inspections fail closed. No SDK bytes or emulator packages were
+replaced. Regression tests cover static PIE, loaders, dependencies and malformed
+inspection, including rejection of the live host's dynamically linked `/bin/sh`.
+
+The fixed probe requires a fresh Actions qualification run before success is claimed.
+
 ## Engineering follow-up
 
 Correct the MIC help-level probe with a regression test, preserve both native

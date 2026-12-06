@@ -181,6 +181,26 @@ class SDKProbeTests(unittest.TestCase):
         self.assertIn('No usable SDK-native static AArch64 emulator', arm)
         # Native execution evidence must not silently search supplemented /probe paths.
         self.assertNotIn('/probe/ubuntu', arm)
+        self.assertIn('from sdk_probe import is_static_elf', arm)
+        self.assertIn('static = is_static_elf(path)', arm)
+
+
+    def test_static_classifier_rejects_loaders_needed_libraries_and_bad_inspection(self):
+        import subprocess
+        probe = load_probe()
+        base = ('ELF Header:\n Type: DYN (Position-Independent Executable file)\n'
+                ' Entry point address: 0x1234\n'
+                ' LOAD 0x000000 0x000000 0x000000 0x100 0x100 R E 0x1000\n')
+        for extra in (' INTERP 0x100\n', ' 0x00000001 (NEEDED) Shared library: [libc.so]\n'):
+            with self.subTest(extra=extra):
+                runner = lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, base + extra, '')
+                self.assertFalse(probe.is_static_elf('/sdk/qemu', run=runner))
+        for status, text in ((1, ''), (0, 'not ELF'), (0, base.replace('0x1234', '0x0'))):
+            with self.subTest(status=status, text=text):
+                runner = lambda cmd, **kw: subprocess.CompletedProcess(cmd, status, text, 'bad')
+                with self.assertRaises(ValueError):
+                    probe.is_static_elf('/sdk/qemu', run=runner)
+        self.assertFalse(probe.is_static_elf('/bin/sh'))
 
 
     def test_augmented_emulator_cannot_be_labelled_as_native(self):
@@ -196,6 +216,20 @@ class SDKProbeTests(unittest.TestCase):
         self.assertFalse(result['tooling_probe_passed'])
         self.assertFalse(result['rootfs_qualified'])
         self.assertIn('native', ' '.join(result['blockers']))
+
+
+    def test_static_pie_is_accepted_from_elf_structure_not_file_wording(self):
+        import subprocess
+        probe = load_probe()
+        output = ('ELF Header:\n  Type: DYN (Position-Independent Executable file)\n'
+                  '  Entry point address: 0x3a730\nProgram Headers:\n'
+                  '  LOAD 0x000000 0x00000000 0x00000000 0x100 0x100 R E 0x1000\n'
+                  '  DYNAMIC 0x000100 0x00000100 0x00000100 0x10 0x10 RW 0x4\n'
+                  'Dynamic section:\n 0x00000000 (NULL) 0x0\n')
+        def readelf(command, **kwargs):
+            self.assertEqual(command, ['readelf', '-h', '-l', '-d', '/sdk/qemu'])
+            return subprocess.CompletedProcess(command, 0, output, '')
+        self.assertTrue(probe.is_static_elf('/sdk/qemu', run=readelf))
 
 
 if __name__ == '__main__':
