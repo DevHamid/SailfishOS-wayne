@@ -1,0 +1,49 @@
+# init.wayne.rc — Xiaomi Mi 6X (wayne), hybris adaptation
+#
+# Authored from live-device bring-up data (docs/device-bringup-data.md).
+# This is the device-specific init fragment layered on the hybris initramfs.
+# All values trace to verified cmdline/getprop/input evidence.
+
+on early-init
+    # eMMC bootdevice (verified: androidboot.bootdevice=c0c4000.sdhci)
+    wait /dev/block/bootdevice/by-name/userdata
+
+on init
+    # USB DWC3 controller (verified: androidboot.usbcontroller=a800000.dwc3, configfs=true)
+    setprop sys.usb.controller a800000.dwc3
+    setprop sys.usb.configfs 1
+
+    # Display — fbdev/MDP + KGSL, panel NT36672 tianma (verified cmdline mdss_mdp.panel)
+    setprop ro.hardware.egl adreno
+    setprop ro.sf.lcd_density 440
+
+on fs
+    # Mount writable data (verified userdata=mmcblk0p64). Sailfish switchroot lives here.
+    mount_all /fstab.wayne
+    # dm-verity is on over system (verified: android-verity /dev/mmcblk0p61).
+    # The hybris-boot initramfs disables verity before switchroot (verifiedbootstate=orange).
+
+on post-fs
+    # persist holds sensor/wifi calibration — verified persist=mmcblk0p53 (never wipe)
+    restorecon_recursive /persist
+
+on boot
+    # Adreno 512 (verified: WANT_ADRENO_QUIRKS, Adreno blobs present)
+    setprop ro.opengles.version 196610
+    setprop debug.sf.hw 1
+
+    # Modem / RIL (verified: baseband=sdm, firmware/modem=p56, qcrild)
+    setprop ro.telephony.default_network 9,1
+    setprop persist.radio.multisim.config dsds
+    start qcrild
+
+service qcrild /system/bin/qcrild -r -d /dev/smd0
+    class core
+    user radio
+    group radio cache inet misc audio sdcard_rw log
+    oneshot
+    disabled
+
+on property:sys.boot_completed=1
+    # KernelSU is baked into the running kernel (verified context=u:r:ksu:s0)
+    setprop ro.boot.verifiedbootstate orange
