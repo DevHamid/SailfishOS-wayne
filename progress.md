@@ -1,3 +1,52 @@
+## 2026-12-06 (night) — First fully-green build, a scare we learned from, and three research tracks opened
+
+### The whole pipeline now builds green, start to finish
+For the first time the **entire** build — kernel, camera drivers, mobile-data drivers, the
+starter ramdisk, and the packed boot image — completes **green, all 17 steps**, on free
+GitHub Actions. It took **6 attempts**, and every single failure was a real bug we found and
+fixed (subtle differences between the build server and our own machine, a fix that got lost in
+a merge, and a couple of tricky driver-build issues). Every fix is written down so we (or
+anyone porting another phone) never hit the same wall twice.
+
+**Proven, not just "a green tick":** the built system genuinely contains the **camera** drivers
+and the **mobile-data** drivers — verified by counting the actual compiled driver files and
+confirming a deep link between the camera and audio timers. We hold everything to that
+"show me the evidence" standard now.
+
+### A scare, and what we changed because of it
+The first real device test was done by **flashing** the image (instead of the safe RAM-only
+method). Because the image is still **boot-only** — no Sailfish system behind it yet — the phone
+hung on the logo and reboot-looped. **The phone was recovered** by re-flashing a backup, and it's
+fine. To make sure this never happens again:
+- Both published Releases are now retitled **"⚠️ BOOT-ONLY — `fastboot boot` ONLY, DO NOT FLASH"**
+  with a big stop-sign warning at the top (they used to be misleadingly labelled "flashable").
+- **New rule:** no image gets shared for device testing until it can actually boot to something,
+  and it's always tested the safe way (loads from RAM, writes nothing) — never flashed.
+
+### Good news on build limits
+The repo is **public**, and public repositories get **unlimited free GitHub Actions build
+minutes** on the standard runners. So the "will we run out of build time?" worry is a non-issue.
+
+### Three research tracks now running in parallel
+To get from "green build" to a "phone you can use daily," we've opened three parallel
+investigations, each grounded in real sources (no guessing):
+1. **The Sailfish system itself** (the #1 blocker) — including whether we can reuse the
+   community port for the **Mi A2**, which shares the same chip as the Mi 6X.
+2. **A kernel audit** — going through every phone function (screen, touch, modem, Wi-Fi,
+   Bluetooth, audio, sensors, fingerprint, charging, sleep) against the actual build config to
+   find what's ready and what's missing.
+3. **The Waydroid (Android apps) path** — pinning down exactly what the graphics chip can and
+   can't accelerate.
+
+### Where we stand, honestly
+The **pipeline is proven** and the phone is **recovered and safe**. But the image is still
+**boot-only** — there is no Sailfish system behind it yet, so it hangs on the logo by design and
+is **not** published for testing. The next real milestone — the one that turns "logo-hang" into
+"a system you can actually log into" — is **building the Sailfish system** (Phase 1). That's the
+focus now.
+
+---
+
 ## 2026-12-06 — Camera drivers restored + the "boot into a real system" path built
 
 ### Camera: from switched-off to genuinely compiled in
