@@ -1,0 +1,161 @@
+{
+  "schema": "wayne-installed-vendor-identity/candidate-evidence/v1",
+  "status": "candidate",
+  "qualified_for_wayne": false,
+  "ready": false,
+  "captured_utc": "2026-12-06",
+  "source_archive": {
+    "file": "/Desktop/vendor-work/vendorUP.zip (on Hermes dev box, mount /Desktop = /dev/vdb)",
+    "sha256": "6841ac72130b14e4380fa7df4cc9eebf590920804fe84d0f7067937664cb0039",
+    "bytes": 299766533,
+    "format": "Android block_image_update OTA flashable zip (29 entries)",
+    "identity": {
+      "pre_device": "wayne",
+      "post_build": "xiaomi/wayne/wayne:8.1.0/OPM1.171019.011/V9.5.11.0.ODCCNFA:user/release-keys",
+      "post_sdk_level": 30,
+      "post_security_patch_level": "2021-06-05",
+      "post_timestamp": 1623711939,
+      "vendor_built_by": "xiaoleGun (credited in META-INF updater-script)",
+      "updater_vendor_target": "/dev/block/bootdevice/by-name/vendor (block_image_update) => vendor=p62, A-only wayne, NOT Mi A2 p62 donor"
+    }
+  },
+  "partitions_payload": {
+    "vendor.new.dat.br": {
+      "sha256": null,
+      "note": "brotli; decompressed to 559542272 bytes observed"
+    },
+    "vendor.patch.dat": {
+      "bytes": 0,
+      "note": "EMPTY => FULL image (not a delta)"
+    },
+    "vendor.transfer.list": {
+      "bytes": 36040,
+      "version": 4,
+      "total_blocks": 155748,
+      "block_size": 4096,
+      "image_bytes_inferred": 637943808
+    }
+  },
+  "vendor_image_build_prop_observed": {
+    "observation_method": "regex over brotli-decompressed vendor.new.dat deflate record stream (NOT yet a clean ext4 build.prop read; sdat2img+debugfs reconstruction delegated)",
+    "confidence": "strong-not-clean",
+    "ro.vendor.build.version.sdk": "35",
+    "ro.vendor.build.version.release": "15",
+    "ro.vendor.build.fingerprint": "Xiaomi/miku_wayne/wayne:15/AP4A.250205.002/177:user/release-keys",
+    "ro.product.first_api_level": "27",
+    "ro.vendor.build.security_patch": "2018-11-01 (ANOMALOUS/inconsistent with sdk=35; flagged, needs clean read)",
+    "ro.vendor.build.date.utc": "1739036835 (2025-02-08)",
+    "ro.board.platform": "sdm660 (a stray 'msmnile' string also present)",
+    "ro.soc.model": "SDM660",
+    "ro.product.vendor.device": "wayne",
+    "interpretation": "Installed vendor image is Android 15 (API 35), built by miku ROM Feb 2025; first_api_level=27 (device launched 8.1). This contradicts the META sdk_level=30 packaging metadata and the previously selected A13/hybris-20.0 baseline. A GSI-layer claim: the OS build.prop reports A17 GSI; this is the VENDOR build.prop, authoritative for the vendor/hybris lane. Awaiting clean ext4 build.prop read before re-pinning the lane."
+  },
+  "firmware_tuple": {
+    "note": "16 firmware binaries streamed from firmware-update/ dir, sha256 each (real, lane-independent)",
+    "files": [
+      {
+        "file": "firmware-update/BTFM.bin",
+        "bytes": 569344,
+        "role": "bluetooth",
+        "sha256": "8e584881891e3486cf419345c370d3fe318a0d8909f3e08e3599f03e717784f6"
+      },
+      {
+        "file": "firmware-update/NON-HLOS.bin",
+        "bytes": 112395776,
+        "role": "modem/radio",
+        "sha256": "529d1b6f2d326d7bf7706528cc337999415712b7c60c03dd89f940a7896bd706"
+      },
+      {
+        "file": "firmware-update/abl.elf",
+        "bytes": 151552,
+        "role": "abl",
+        "sha256": "f0e52d78552ba7067d57cb078116b6989e1d0876ab1fe5472d643f4bbfefd1d4"
+      },
+      {
+        "file": "firmware-update/cmnlib.mbn",
+        "bytes": 222184,
+        "role": "cmnlib",
+        "sha256": "481cfe55d5cb7c098b66f3d943cc4122fea5d850ecf16498cede54f1665ba9bd"
+      },
+      {
+        "file": "firmware-update/cmnlib64.mbn",
+        "bytes": 274104,
+        "role": "cmnlib64",
+        "sha256": "b8147a18436b5a799af9bb1681533b127250598e91ed6a8dc2812987fb9a8e94"
+      },
+      {
+        "file": "firmware-update/devcfg.mbn",
+        "bytes": 49068,
+        "role": "devcfg",
+        "sha256": "a4d6e483a9b16fb4e249523c64998a3400e57cc1dc447fbf78a698e616b9c2a5"
+      },
+      {
+        "file": "firmware-update/dspso.bin",
+        "bytes": 16777216,
+        "role": "dsp/adsp",
+        "sha256": "f9e747f126d5f7b21342a1bfda64096acec03554c93a9bd3303970a55eb066e9c"
+      },
+      {
+        "file": "firmware-update/hyp.mbn",
+        "bytes": 278528,
+        "role": "hypervisor",
+        "sha256": "cdc87511b16ce2a5ecb8e35190bd54b97e699bd48d3511710453716ea7774064"
+      },
+      {
+        "file": "firmware-update/keymaster64.mbn",
+        "bytes": 311784,
+        "role": "keymaster",
+        "sha256": "e7bbad75f2b65fc33acea42afc1e067717fd824b9227c06eef97e6eccea5fe80"
+      },
+      {
+        "file": "firmware-update/mdtp.img",
+        "bytes": 17808306,
+        "role": "mdtp",
+        "sha256": "1e211f09a30d4c3196833608dd6168efe7c3d4da95a08ee6dee1cc799d258738"
+      },
+      {
+        "file": "firmware-update/mdtpsecapp.mbn",
+        "bytes": 1078856,
+        "role": "mdtpsecapp",
+        "sha256": "f56769ac38ae3e61131ffeb3293d34f202fd06ff9ae319ee2e9327b6f886d531"
+      },
+      {
+        "file": "firmware-update/pmic.elf",
+        "bytes": 39720,
+        "role": "pmic",
+        "sha256": "304ec3c68cabfe1aa08527ee95030da1ca692e01b2b4d718b0b8c31023947a26"
+      },
+      {
+        "file": "firmware-update/rpm.mbn",
+        "bytes": 224808,
+        "role": "rpm",
+        "sha256": "41c4babb0c1c575d745c78c19fc602ac3ca49acf409fb11a9eee3ccf70589763"
+      },
+      {
+        "file": "firmware-update/splash.img",
+        "bytes": 67108864,
+        "role": "splash",
+        "sha256": "268908bfe23d96066ea8165ab6382ddaa8f5f1606480d41bf29a7aa32407df40"
+      },
+      {
+        "file": "firmware-update/tz.mbn",
+        "bytes": 1970176,
+        "role": "trustzone",
+        "sha256": "32fd82dc2c7f67d711b6a7245770a5976cb6be17dda447504d2483805e2ff92b"
+      },
+      {
+        "file": "firmware-update/xbl.elf",
+        "bytes": 2564153,
+        "role": "xbl",
+        "sha256": "0871fc483de256af073bd0a71475bf6a23c281098b32d833f477765b76a423bf"
+      }
+    ]
+  },
+  "what_remains_unqualified": [
+    "clean ext4 vendor/build.prop not yet read (only deflate-stream strings; security_patch anomaly unresolved)",
+    "vendor image not mounted/enumerated (HAL .so list, full /vendor tree)",
+    "installed firmware blobs not yet compared byte-for-byte against upstream xiaoleGun/lineageox trees",
+    "android_note API-level of individual vendor ELF blobs (from THIS installed image) not yet inspected",
+    "audio HAL blob on this build (audio vs msm8952 divergence) not yet identified"
+  ]
+}
