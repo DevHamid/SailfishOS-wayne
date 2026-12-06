@@ -63,16 +63,21 @@ jobs:
       - name: Download AOSP aarch64 GCC 4.9 (CROSS_COMPILE)
         run: |
           mkdir -p tc/gcc64 && cd tc/gcc64
-          wget -q "$GCC64_URL" -O gcc.tar.gz
-          tar -xzf gcc.tar.gz
-          # The AOSP +archive tarball may or may not have a top-level dir.
+          # Primary: AOSP +archive tarball. Fallback: git clone the prebuilt.
+          wget -q --timeout=60 "$GCC64_URL" -O gcc.tar.gz && tar -xzf gcc.tar.gz 2>/dev/null \
+            || { echo "tarball route failed; cloning prebuilt gcc-4.9"; \
+                 git clone --depth 1 https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 clone; \
+                 mv clone/* . 2>/dev/null || true; }
           GCCBIN="$(find "$PWD" -type f -name 'aarch64-linux-android-gcc' | head -1 | xargs dirname)"
           if [ -n "$GCCBIN" ] && [ -x "$GCCBIN/aarch64-linux-android-gcc" ]; then
             echo "gcc-4.9 cross: $GCCBIN"
             echo "GCC_PATH=$GCCBIN" >> $GITHUB_ENV
           else
-            echo "::warning::gcc-4.9 cross not found; build will rely on clang + host as"
+            # Non-fatal: symbol validation + defconfig only need clang.
+            # A full Image.gz-dtb link needs the cross-ld, so flag it for the build step.
+            echo "::warning::gcc-4.9 cross unavailable; will validate config on clang only"
             echo "GCC_PATH=" >> $GITHUB_ENV
+            echo "HAVE_CROSS_GCC=false" >> $GITHUB_ENV
           fi
 
       - name: Append hybris+Waydroid fragment to defconfig
@@ -121,6 +126,7 @@ jobs:
           echo "ALL SYMBOLS RESOLVED =y"
 
       - name: Build kernel (Image.gz-dtb)
+        if: env.HAVE_CROSS_GCC != 'false'
         working-directory: kernel
         run: |
           export PATH="$CLANG_PATH:$GCC_PATH:$PATH"
