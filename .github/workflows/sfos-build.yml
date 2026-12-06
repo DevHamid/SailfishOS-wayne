@@ -236,13 +236,17 @@ jobs:
               line = f'CONFIG_{symbol}=y'
               assert line in config, line
               evidence.append(line)
-          for rel in ('common/cam_smmu_api.o', 'isp/msm_isp_axi_util.o', 'sensor/msm_sensor.o'):
+          for rel in ('common/cam_smmu_api.o', 'isp/msm_isp_axi_util.o',
+                      'sensor/msm_sensor.o', 'sensor/io/msm_camera_tz_i2c.o'):
               obj = camera / rel
               assert obj in objects and str(obj) in compiled, f'Not compiled: {obj}'
               evidence.append(f'COMPILED {obj}')
-          cmd = (camera / 'isp/.msm_isp_axi_util.o.cmd').read_text()
-          assert '-I./drivers/media/platform/msm/camera_v2-oss/isp' in cmd, 'ISP ccflags-y missing from actual command'
-          evidence.append(cmd.splitlines()[0])
+          for rel, directory in (('isp/.msm_isp_axi_util.o.cmd', 'isp'),
+                                 ('sensor/io/.msm_camera_tz_i2c.o.cmd', 'sensor/io')):
+              cmd = (camera / rel).read_text()
+              flag = '-I./' + str(camera / directory)
+              assert flag in cmd, f'ccflags-y missing from actual command: {flag}'
+              evidence.append(cmd.splitlines()[0])
           linked = re.findall(r'^.* [Tt] msm_isp_set_avtimer_fptr$', Path('System.map').read_text(), re.M)
           assert len(linked) == 1, 'ISP avtimer registration symbol not linked exactly once'
           evidence += linked + [f'CAMERA_OBJECTS={len(objects)}', f'CAMERA_COMPILE_COMMANDS={len(compiled)}']
