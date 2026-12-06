@@ -53,16 +53,31 @@ and Waydroid (Android apps), and if not, what exactly is missing?**
 ### Forensics
 - `CONFIG_PSTORE=y`, `PSTORE_RAM=y`, `PSTORE_CONSOLE=y`, `PSTORE_LAST_KMSG=y`
 
-## Result: what we ADD (see `patches/kernel/`)
+## Result: what we ADD (see `patches/kernel/`) — CI-validated
 
-Confirmed to exist in the 4.19 Kconfigs, and not currently `=y`:
+Confirmed to exist in the 4.19 Kconfigs **and resolved `=y` in a real build**:
 
 | Category | Symbols |
 |---|---|
-| Graphics fence sync | `SYNC`, `SYNC_FILE`, `SW_SYNC` (in `drivers/dma-buf/Kconfig`) |
-| Android userspace compat | `MEMFD_CREATE` (in `fs/Kconfig`), `ANDROID_LOW_MEMORY_KILLER` |
-| Container cgroups | `CGROUP_PIDS`, `CGROUP_CPUACCT` (in `init/Kconfig`) |
-| nftables NAT | `NF_TABLES_INET`, `NFT_MASQ`, `NFT_NAT` (in `net/netfilter/Kconfig`) |
+| Graphics fence sync | `SYNC_FILE` (4.19 name; auto-selects `DMA_SHARED_BUFFER`) |
+| Android userspace compat | `MEMFD_CREATE` |
+| Container cgroups | `CGROUP_PIDS`, `CGROUP_CPUACCT` |
+| nftables NAT | `NF_TABLES_INET`, `NFT_MASQ`, `NFT_NAT` |
+
+### Corrections made after the first CI run (root-caused, not guessed)
+
+The first validate run flagged three symbols that **do not exist on 4.19** as we'd written
+them. CI caught them; we investigated each in the tree rather than papering over it:
+
+- **`CONFIG_SYNC`** — stale 3.x name, **absent in 4.19**. The real symbol is `SYNC_FILE`
+  (`drivers/dma-buf/Kconfig`), which auto-selects `DMA_SHARED_BUFFER`. Dropped `SYNC`.
+- **`CONFIG_SW_SYNC`** — debug-only validation helper, `depends on SYNC_FILE && DEBUG_FS`.
+  Unnecessary for production. Dropped.
+- **`CONFIG_ANDROID_LOW_MEMORY_KILLER`** — **absent**; this tree uses the modern
+  **`ANDROID_SIMPLE_LMK=y`** (already set), which `depends on !ANDROID_LOW_MEMORY_KILLER && !PSI`.
+  So the low-memory-killer is already handled by a different, wayne-adapted symbol. Dropped.
+
+Net: the fragment shrank from 10 to **7 symbols, all verified `=y`**.
 
 ## Deferred to Phase 4 (modem) — do NOT add blind
 

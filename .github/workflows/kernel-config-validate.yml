@@ -65,9 +65,15 @@ jobs:
           mkdir -p tc/gcc64 && cd tc/gcc64
           wget -q "$GCC64_URL" -O gcc.tar.gz
           tar -xzf gcc.tar.gz
-          ls bin/aarch64-linux-android-gcc >/dev/null 2>&1 \
-            && echo "gcc-4.9 cross: ok" || echo "::warning::gcc cross not found"
-          echo "GCC_PATH=$GITHUB_WORKSPACE/tc/gcc64/bin" >> $GITHUB_ENV
+          # The AOSP +archive tarball may or may not have a top-level dir.
+          GCCBIN="$(find "$PWD" -type f -name 'aarch64-linux-android-gcc' | head -1 | xargs dirname)"
+          if [ -n "$GCCBIN" ] && [ -x "$GCCBIN/aarch64-linux-android-gcc" ]; then
+            echo "gcc-4.9 cross: $GCCBIN"
+            echo "GCC_PATH=$GCCBIN" >> $GITHUB_ENV
+          else
+            echo "::warning::gcc-4.9 cross not found; build will rely on clang + host as"
+            echo "GCC_PATH=" >> $GITHUB_ENV
+          fi
 
       - name: Append hybris+Waydroid fragment to defconfig
         run: |
@@ -90,8 +96,8 @@ jobs:
         working-directory: kernel
         run: |
           FAIL=0
-          for sym in SYNC SYNC_FILE SW_SYNC MEMFD_CREATE \
-                     ANDROID_LOW_MEMORY_KILLER CGROUP_PIDS CGROUP_CPUACCT \
+          for sym in SYNC_FILE MEMFD_CREATE \
+                     CGROUP_PIDS CGROUP_CPUACCT \
                      NF_TABLES_INET NFT_MASQ NFT_NAT; do
             line=$(grep -E "^CONFIG_${sym}=" .config || true)
             if echo "$line" | grep -q "=y"; then
