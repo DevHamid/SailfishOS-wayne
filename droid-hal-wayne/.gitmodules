@@ -1,0 +1,4 @@
+[submodule "dhd"]
+	path = dhd
+	url = https://github.com/SailfishOS-MI-A2/droid-hal-device
+	branch = master

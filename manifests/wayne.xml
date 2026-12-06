@@ -42,10 +42,10 @@
     <!-- hybris (shared) -->
     <project path="external/libhybris"             name="mer-hybris/libhybris"                                 revision="master" />
 
-    <!-- TODO(Phase1): author these packaging repos in SailfishOS-wayne, then add here:
-         rpm/                          -> SailfishOS-wayne/droid-hal-wayne
-         hybris/droid-configs          -> SailfishOS-wayne/droid-config-wayne
-         hybris/droid-hal-version-wayne-> SailfishOS-wayne/droid-hal-version-wayne
-         (reference for structure: SailfishOS-MI-A2/droid-hal-jasmine_sprout,
-          droid-config-jasmine_sprout, droid-hal-version-jasmine_sprout) -->
+    <!-- OUR authored packaging (lives in SailfishOS-wayne, authored in Phase 1) -->
+    <project path="rpm/"                           name="DevHamid/SailfishOS-wayne"                            revision="main" />
+
+    <!-- TODO(Phase1): split droid-config-wayne + droid-hal-version-wayne into their own
+         repos (or keep them in this monorepo and adjust paths). Reference structure:
+         SailfishOS-MI-A2/droid-config-jasmine_sprout, droid-hal-version-jasmine_sprout. -->
 </manifest>
