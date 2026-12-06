@@ -9,7 +9,7 @@
 >
 > Doubles as a **reusable device-porting knowledge base** for future phones.
 
-![status](https://img.shields.io/badge/status-boot%20image%20built%20%2B%20releases%20v0.1.1%20·%20rootfs%20bring--up%20next-blue)
+![status](https://img.shields.io/badge/status-combined%20build%20GREEN%20·%20camera%20%2B%20IPA%20compiled%20in%20·%20rootfs%20boots%20to%20systemd%20next-blue)
 ![device](https://img.shields.io/badge/device-Xiaomi%20Mi%206X%20(wayne)-green)
 ![soc](https://img.shields.io/badge/SoC-Qualcomm%20SDM660-orange)
 
@@ -53,8 +53,8 @@ See **[progress.md](progress.md)** for the human-friendly changelog and
 | 0 | Kernel prep (hybris + Waydroid config) | **complete — compiles + links, CI green** |
 | 0.5 | Build flashable `hybris-boot.img` + release automation | **done — verified image + Releases `v0.1.0`/`v0.1.1`** |
 | 0.6 | Cellular-data datapath (IPA) compiled in | **done — `CONFIG_IPA/IPA3/RNDIS_IPA/ECM_IPA=y`, real `.o` objects (v0.1.1)** |
-| 0.7 | Camera ISP drivers compiled in (un-gate + fix clang) | **in progress** |
-| 1 | Sailfish rootfs + droid-hal **boots to systemd** (headless mgmt shell) | **in progress — the #1 blocker** |
+| 0.7 | Camera ISP drivers compiled in (un-gate + fix clang) | **done — 102 `camera_v2-oss` objects, `msm_isp_set_avtimer_fptr` linked (run `47667201451`)** |
+| 1 | Sailfish rootfs + droid-hal **boots to systemd** (headless mgmt shell) | **in progress — the #1 blocker; researching Mi A2 (same SDM660) donor HAL** |
 | 2 | Display + touch up (measured from a shell) | not started |
 | 3 | Waydroid (Android apps) — note Adreno 512 = **A5xx**, Turnip does **not** apply | not started |
 | 4 | Modem / RIL (calls, SMS, data) — native pocket modem | not started |
@@ -64,6 +64,23 @@ See **[progress.md](progress.md)** for the human-friendly changelog and
 > Sailfish rootfs behind it. The first `fastboot boot` is a *liveness test*, not a working OS.
 > Phase 1 (rootfs reaching systemd) is the real gate to everything after it — see
 > [`KANBAN.md`](KANBAN.md) and [`docs/research-daily-driver.md`](docs/research-daily-driver.md).
+
+## Latest milestone — first fully-green combined build (run `47667201451`)
+
+All 17 CI steps green on free Actions. The image now proves, from **actual built objects**
+(not a green check): **camera ISP** (102 `camera_v2-oss/*.o`, ISP↔audio link symbol
+`msm_isp_set_avtimer_fptr` present) **+ cellular-data datapath** (130 `ipa/*.o`,
+`CONFIG_IPA/IPA3/RNDIS_IPA/ECM_IPA=y`) + the **rootfs bring-up initramfs** (byte-verified).
+It took 6 CI rounds — every failure root-caused (runner-vs-devbox portability: runner `mawk`
+vs `gawk`, glibc `MS_*` self-macro → private `WAYNE_MS_*`, kernel-header include *order*,
+`chdir` unused-result; a merge that dropped a camera include; BusyBox source-build issues).
+
+> **Still BOOT-ONLY.** `rootfs_included: false` — no Sailfish OS behind it, so it hangs on the
+> logo by design. It is **not** released for device testing. A green build proves the
+> *pipeline*; the **rootfs reaching systemd** is the gate to a bootable system (Phase 1).
+
+> **GitHub Actions cost:** this repo is **public**, so standard-runner Actions minutes are
+> **unlimited and free** — the build-minute limit is a non-issue here.
 
 ## Repository layout
 
