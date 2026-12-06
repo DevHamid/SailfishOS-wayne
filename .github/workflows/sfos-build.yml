@@ -225,9 +225,13 @@ jobs:
           test -s "$binary"
           readelf -h "$binary"
           # Execute only through the ARM64 emulator; also verify required applets.
+          # busybox --list format varies (comma-separated / one-per-line / columns).
+          # Normalize commas->newlines then word-match (-w); exact-line (-x) fails
+          # on comma-separated and columnar output.
           qemu-aarch64-static "$binary" --list > applets.txt
+          tr ',' '\n' < applets.txt > applets_one.txt
           for applet in sh mount mdev blkid sleep readlink switch_root; do
-            grep -qx "$applet" applets.txt
+            grep -qw "$applet" applets_one.txt
           done
           echo "BUSYBOX_ARM64=$binary" >> "$GITHUB_ENV"
 
