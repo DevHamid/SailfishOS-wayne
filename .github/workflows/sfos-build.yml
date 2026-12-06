@@ -225,13 +225,13 @@ jobs:
           test -s "$binary"
           readelf -h "$binary"
           # Verify the required initramfs applets are compiled into this busybox.
-          # We deliberately do NOT execute the arm64 binary under qemu: qemu-user
-          # is flaky on the runner (binfmt/registration) and not worth gating on.
-          # busybox embeds each applet's name as a string, so `strings` proves the
-          # applet is present. Match whole word to avoid substring false-positives.
-          strings "$binary" > applets.txt
+          # We do NOT execute the arm64 binary (qemu-user is flaky on the runner)
+          # and we do NOT depend on the `strings` binary being on PATH. busybox
+          # embeds each applet name as a literal string, so `grep -a` (treat binary
+          # as text) + word-match proves presence. Word match avoids substring
+          # false-positives (e.g. 'sh' inside 'flash'/'flush').
           for applet in sh mount mdev blkid sleep readlink switch_root; do
-            grep -qw "$applet" applets.txt
+            grep -aow "$applet" "$binary" >/dev/null
           done
           echo "BUSYBOX_ARM64=$binary" >> "$GITHUB_ENV"
 
