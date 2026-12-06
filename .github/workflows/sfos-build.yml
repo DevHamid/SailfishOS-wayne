@@ -1,0 +1,215 @@
+name: Sailfish wayne boot image
+
+# Kernel + a small static initramfs only. No AOSP sync, rootfs fabrication, or flash.
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_name:
+        description: Name of the verified boot artifact
+        type: string
+        required: false
+        default: sfos-wayne-boot
+  workflow_call:
+    inputs:
+      artifact_name:
+        type: string
+        required: false
+        default: sfos-wayne-boot
+    outputs:
+      artifact_name:
+        description: Artifact from this successful build
+        value: ${{ jobs.boot.outputs.artifact_name }}
+
+permissions:
+  contents: read
+
+env:
+  KERNEL_REPO: DevHamid/LKGeek_sdm660
+  KERNEL_BRANCH: adios-wayne
+  DEFCONFIG: vendor/wayne-oss-perf_defconfig
+  # EXACT runner/compiler/cross URLs from kernel-config-validate.yml.
+  CLANG_URL: https://github.com/ZyCromerZ/Clang/releases/download/16.0.6-20260807-release/Clang-16.0.6-20260807.tar.gz
+  GCC64_URL: https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/refs/tags/android-12.1.0_r27.tar.gz
+
+jobs:
+  boot:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    outputs:
+      artifact_name: ${{ steps.artifact.outputs.name }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install build and verification dependencies
+        run: |
+          set -euo pipefail
+          # Same narrow SDK cleanup as phase1-disk-feasibility.yml, on an ephemeral runner.
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev \
+            build-essential ccache python3 device-tree-compiler lzop \
+            binutils qemu-user-static xz-utils
+          df -h "$GITHUB_WORKSPACE"
+          test "$(df --output=avail -B1 "$GITHUB_WORKSPACE" | tail -1)" -ge 10737418240
+
+      - name: Fetch kernel and KernelSU submodule (shallow)
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "$KERNEL_BRANCH" --recurse-submodules --shallow-submodules \
+            "https://github.com/${KERNEL_REPO}.git" kernel
+          # drivers/kernelsu is a symlink into the fetched KernelSU submodule.
+          test -f kernel/arch/arm64/configs/"$DEFCONFIG"
+          test -f kernel/drivers/kernelsu/Kconfig
+          echo "KERNEL_SHA=$(git -C kernel rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "KERNELSU_SHA=$(git -C kernel/KernelSU rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Download clang 16.0.6 (ZyCromerZ)
+        run: |
+          set -euo pipefail
+          mkdir -p tc/clang && cd tc/clang
+          wget -q "$CLANG_URL" -O clang.tar.gz
+          tar -xzf clang.tar.gz --strip-components=1 2>/dev/null || tar -xzf clang.tar.gz
+          ./bin/clang --version
+          rm clang.tar.gz
+          echo "CLANG_PATH=$GITHUB_WORKSPACE/tc/clang/bin" >> "$GITHUB_ENV"
+
+      - name: Download AOSP aarch64 GCC 4.9 cross tools
+        run: |
+          set -euo pipefail
+          mkdir -p tc/gcc64 && cd tc/gcc64
+          # Same AOSP archive and git fallback as the proven workflow.
+          # Probe binutils, not *gcc: this AOSP tag can contain binutils only;
+          # all make calls below explicitly select CC=clang.
+          if wget -q --timeout=90 "$GCC64_URL" -O gcc.tar.gz; then
+            if ! tar -xzf gcc.tar.gz; then
+              echo 'AOSP archive extraction failed; trying git fallback'
+            fi
+          fi
+          if [ ! -x bin/aarch64-linux-android-ld ]; then
+            git clone --depth 1 --branch android-12.1.0_r27 \
+              https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 clone
+            cp -a clone/. .
+            rm -rf clone
+          fi
+          for tool in ld ar nm objcopy objdump strip; do
+            test -x "bin/aarch64-linux-android-$tool"
+          done
+          ./bin/aarch64-linux-android-ld --version
+          rm -f gcc.tar.gz
+          echo "GCC_PATH=$PWD/bin" >> "$GITHUB_ENV"
+
+      - name: Configure the proven hybris kernel and disable verity for this image
+        working-directory: kernel
+        run: |
+          set -euo pipefail
+          export PATH="$CLANG_PATH:$GCC_PATH:$PATH"
+          DEF="arch/arm64/configs/$DEFCONFIG"
+          grep -E '^CONFIG_' "$GITHUB_WORKSPACE/patches/kernel/wayne-4.19-hybris-waydroid.config" >> "$DEF"
+          # Override only this checkout, not Android's on-disk fstab/vbmeta.
+          # Raw userdata is the switchroot backing store; Android system is never mounted.
+          for symbol in BLK_DEV_INITRD RD_GZIP DEVTMPFS TMPFS PROC_FS SYSFS \
+            BINFMT_ELF BINFMT_SCRIPT EXT4_FS F2FS_FS MMC MMC_BLOCK MMC_SDHCI_MSM; do
+            echo "CONFIG_${symbol}=y" >> "$DEF"
+          done
+          for symbol in DM_VERITY DM_ANDROID_VERITY DM_VERITY_AVB DM_VERITY_FEC CMDLINE_FORCE; do
+            echo "# CONFIG_${symbol} is not set" >> "$DEF"
+          done
+          echo 'CONFIG_CMDLINE=""' >> "$DEF"
+          # Keep the proven make invocation: compiler args on EVERY make call.
+          # Do NOT insert olddefconfig here; it is not the validated path.
+          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-android- "$DEFCONFIG"
+          PYTHONPATH="$GITHUB_WORKSPACE/.github/scripts" python3 - <<'PY'
+          from pathlib import Path
+          from sfos_image import check_config
+          check_config(Path('.config').read_text())
+          print('Resolved config: hybris + initramfs requirements present; dm-verity disabled')
+          PY
+
+      - name: Build Image.gz-dtb (the target gzips Image and appends DTBs)
+        working-directory: kernel
+        run: |
+          set -euo pipefail
+          export PATH="$CLANG_PATH:$GCC_PATH:$PATH"
+          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-android- -j"$(nproc)" Image.gz-dtb
+          test -s arch/arm64/boot/Image.gz-dtb
+          # Never gzip this combined payload again: that would hide the appended DTBs.
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Obtain a real static ARM64 BusyBox from signed Ubuntu package indexes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/arm64-lists/partial" "$RUNNER_TEMP/arm64-busybox"
+          sources="$RUNNER_TEMP/arm64.sources.list"
+          for suite in jammy jammy-updates jammy-security; do
+            echo "deb [arch=arm64 signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] http://ports.ubuntu.com/ubuntu-ports $suite main universe"
+          done > "$sources"
+          opts=(-o "APT::Architecture=arm64" -o "Dir::Etc::sourcelist=$sources"
+                -o 'Dir::Etc::sourceparts=-' -o "Dir::State::lists=$RUNNER_TEMP/arm64-lists")
+          # An isolated apt index: do not add arm64 to the runner's global apt configuration.
+          sudo apt-get "${opts[@]}" update
+          cd "$RUNNER_TEMP/arm64-busybox"
+          apt-get "${opts[@]}" download busybox-static:arm64
+          packages=(busybox-static_*_arm64.deb)
+          test "${#packages[@]}" -eq 1
+          dpkg-deb --info "${packages[0]}"
+          dpkg-deb --extract "${packages[0]}" extracted
+          binary="$PWD/extracted/bin/busybox"
+          test -s "$binary"
+          readelf -h "$binary"
+          # Execute only through the ARM64 emulator; also verify required applets.
+          qemu-aarch64-static "$binary" --list > applets.txt
+          for applet in sh mount mdev blkid sleep readlink switch_root; do
+            grep -qx "$applet" applets.txt
+          done
+          echo "BUSYBOX_ARM64=$binary" >> "$GITHUB_ENV"
+
+      - name: Build the device initramfs and fetch the AOSP boot-image packer
+        run: |
+          set -euo pipefail
+          bash -n device/xiaomi/wayne/init/init.sfos
+          python3 .github/scripts/sfos_image.py ramdisk \
+            --busybox "$BUSYBOX_ARM64" --device-init device/xiaomi/wayne/init \
+            --output "$RUNNER_TEMP/sfos-ramdisk.cpio.gz"
+          git clone --depth 1 --branch android-12.1.0_r27 \
+            https://android.googlesource.com/platform/system/tools/mkbootimg mkbootimg
+
+      - name: Pack boot.img and verify header, payloads, config, ramdisk, and checksums
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/sfos_image.py pack \
+            --kernel kernel/arch/arm64/boot/Image.gz-dtb \
+            --ramdisk "$RUNNER_TEMP/sfos-ramdisk.cpio.gz" \
+            --config kernel/.config --mkbootimg mkbootimg/mkbootimg.py --dist dist
+          python3 .github/scripts/sfos_image.py verify --dist dist
+          (cd dist && sha256sum --check SHA256SUMS)
+          {
+            echo '### Experimental flashable boot container built and verified'
+            echo 'boot.img and hybris-boot.img are identical Android v0 images; not device-boot-tested.'
+            echo 'No complete Sailfish rootfs is included. A real rootfs must exist at /data/.stowaways/sailfishos.'
+            echo 'No device was flashed. See README-sfos-ci.md for limits and the rootfs TODO.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Name the successful artifact
+        id: artifact
+        env:
+          ARTIFACT_NAME: ${{ inputs.artifact_name || 'sfos-wayne-boot' }}
+        run: |
+          set -euo pipefail
+          echo "name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
+
+      # Default success() gating is deliberate: no continue-on-error or always() upload.
+      - name: Upload only the verified flashable image bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

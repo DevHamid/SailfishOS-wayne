@@ -1,0 +1,215 @@
+name: Sailfish wayne rolling nightly
+
+# Adapted from wayne-openwrt/nightly.yml + build-2410-split-rom.yml.
+# Reuse instead of asynchronous dispatch: needs.build must be successful before
+# ANY release/tag mutation. A failed build leaves the previous nightly intact.
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Rolling prerelease tag (only nightly is accepted)
+        required: true
+        type: string
+        default: nightly
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sfos-wayne-nightly
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Restrict this lane to the rolling nightly tag
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || 'nightly' }}
+        run: |
+          set -euo pipefail
+          test "$RELEASE_TAG" = nightly
+
+  build:
+    needs: preflight
+    uses: ./.github/workflows/sfos-build.yml
+    permissions:
+      contents: read
+    with:
+      artifact_name: sfos-wayne-nightly-${{ github.run_id }}-${{ github.run_attempt }}
+
+  publish:
+    needs: build
+    if: ${{ needs.build.result == 'success' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # Includes conventional types and legacy Phase 0/1, CI, progress, Correct.
+      LEGACY_MAP: CI=ci,ci=ci,progress=docs,Phase=feat,phase=feat,Correct=fix,correct=fix,SailfishOS-wayne=build
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download only this successful build's artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: dist
+
+      - name: Re-verify image, source provenance, and all release assets
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/sfos_image.py verify --dist dist
+          (cd dist && sha256sum --check SHA256SUMS)
+
+      - name: Snapshot the previous release, assets, and tag before changing anything
+        id: previous
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nightly-backup/assets"
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess
+          repo = os.environ['GITHUB_REPOSITORY']
+          backup = pathlib.Path(os.environ['RUNNER_TEMP']) / 'nightly-backup'
+          def optional_api(path):
+              proc = subprocess.run(['gh', 'api', path], capture_output=True, text=True)
+              if proc.returncode:
+                  if '(HTTP 404)' in proc.stderr:
+                      return None
+                  raise RuntimeError(proc.stderr)
+              return json.loads(proc.stdout)
+          release = optional_api(f'repos/{repo}/releases/tags/nightly')
+          tag = optional_api(f'repos/{repo}/git/ref/tags/nightly')
+          (backup / 'release.json').write_text(json.dumps(release, indent=2) + '\n')
+          (backup / 'tag.json').write_text(json.dumps(tag, indent=2) + '\n')
+          if release and release.get('assets'):
+              subprocess.run(['gh', 'release', 'download', 'nightly', '--repo', repo,
+                              '--dir', str(backup / 'assets')], check=True)
+              for asset in release['assets']:
+                  path = backup / 'assets' / asset['name']
+                  if not path.is_file() or path.stat().st_size != asset['size']:
+                      raise RuntimeError(f'Previous asset backup is incomplete: {asset["name"]}')
+          # Keep the exact tag object, including annotated tag metadata, in a git bundle.
+          if tag:
+              subprocess.run(['git', 'fetch', '--force', 'origin', 'refs/tags/nightly:refs/tags/nightly'], check=True)
+              subprocess.run(['git', 'bundle', 'create', str(backup / 'nightly.bundle'), 'refs/tags/nightly'], check=True)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'release_exists={str(release is not None).lower()}\n')
+              output.write(f'tag_exists={str(tag is not None).lower()}\n')
+          PY
+
+      - name: Preserve rollback material before clearing the rolling release
+        uses: actions/upload-artifact@v4
+        with:
+          name: sfos-nightly-backup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/nightly-backup/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Generate the fancy scoped changelog and explicit boot-only warning
+        run: |
+          set -euo pipefail
+          # Same stable v* baseline as split-rom. This repo currently has no v* tags:
+          # use the previous nightly commit if ancestral, otherwise the first commit.
+          BASE=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$GITHUB_SHA" 2>/dev/null || true)
+          if [ -z "$BASE" ] && git show-ref --verify --quiet refs/tags/nightly; then
+            PREVIOUS=$(git rev-parse 'refs/tags/nightly^{commit}')
+            if git merge-base --is-ancestor "$PREVIOUS" "$GITHUB_SHA"; then
+              BASE="$PREVIOUS"
+            fi
+          fi
+          if [ -z "$BASE" ]; then
+            BASE=$(git rev-list --max-parents=0 "$GITHUB_SHA" | tail -1)
+          fi
+          DATE=$(git show -s --format=%ad --date=short "$GITHUB_SHA")
+          python3 .github/scripts/changelog_local.py \
+            --git . --from "$BASE" --to "$GITHUB_SHA" --version nightly --date "$DATE" \
+            --repo "$GITHUB_REPOSITORY" --legacy-map "$LEGACY_MAP" \
+            --out "$RUNNER_TEMP/changes.md"
+          python3 - <<'PY'
+          import json, os, pathlib
+          temp = pathlib.Path(os.environ['RUNNER_TEMP'])
+          info = json.loads(pathlib.Path('dist/build-info.json').read_text())
+          warning = (
+              '# SailfishOS wayne - experimental boot-only nightly\n\n'
+              '> **Not a complete SailfishOS ROM. Not device-boot-tested.**\n'
+              '> `boot.img` and `hybris-boot.img` are byte-identical flashable Android v0 containers.\n'
+              '> They require an unlocked bootloader and a separately assembled, compatible\n'
+              '> Sailfish rootfs at `/data/.stowaways/sailfishos` on userdata `mmcblk0p64`.\n'
+              '> Missing/encrypted userdata or a missing rootfs stops in early init; there is no auto-format.\n'
+              '> dm-verity is disabled only in this image; Android system/vbmeta are not rewritten.\n\n'
+              '**Rootfs assembly: TODO.** Build droid-hal/droid-config and a real Sailfish image with\n'
+              'the Sailfish SDK/mic, then install the extracted rootfs for switchroot on `/data`.\n'
+              'See `.github/workflows/README-sfos-ci.md` for the follow-up and CI limits.\n\n'
+              f'**Port commit:** `{info["source_sha"]}`  \n'
+              f'**Kernel commit:** `{info["kernel_sha"]}`  \n'
+              f'**KernelSU commit:** `{info["kernelsu_sha"]}`  \n'
+              f'**Boot SHA-256:** `{info["boot_sha256"]}`\n\n---\n\n'
+          )
+          (temp / 'notes.md').write_text(warning + (temp / 'changes.md').read_text())
+          PY
+          test -s "$RUNNER_TEMP/notes.md"
+
+      - name: Clear the previous nightly tag and release only after all build gates pass
+        env:
+          RELEASE_EXISTS: ${{ steps.previous.outputs.release_exists }}
+          TAG_EXISTS: ${{ steps.previous.outputs.tag_exists }}
+        run: |
+          set -euo pipefail
+          if [ "$RELEASE_EXISTS" = true ]; then
+            gh release delete nightly --repo "$GITHUB_REPOSITORY" --yes
+          fi
+          if [ "$TAG_EXISTS" = true ]; then
+            git push origin :refs/tags/nightly
+          fi
+
+      - name: Stage the replacement as a draft, including every built rootfs asset if present
+        run: |
+          set -euo pipefail
+          # Pass the whole checksummed, verified artifact. No guessed/fake rootfs is created.
+          # --draft prevents a failed asset upload from exposing an incomplete release.
+          gh release create nightly dist/* --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title nightly --draft --prerelease \
+            --notes-file "$RUNNER_TEMP/notes.md"
+
+      - name: Download the staged assets and verify their actual bytes before publication
+        run: |
+          set -euo pipefail
+          gh release download nightly --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release-check"
+          python3 .github/scripts/sfos_image.py verify --dist "$RUNNER_TEMP/release-check"
+          (cd "$RUNNER_TEMP/release-check" && sha256sum --check SHA256SUMS)
+          cmp dist/SHA256SUMS "$RUNNER_TEMP/release-check/SHA256SUMS"
+
+      - name: Publish nightly as a prerelease and verify the remote result
+        run: |
+          set -euo pipefail
+          gh release edit nightly --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          gh release view nightly --repo "$GITHUB_REPOSITORY" \
+            --json tagName,isPrerelease,isDraft,assets > "$RUNNER_TEMP/published.json"
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess
+          result = json.loads((pathlib.Path(os.environ['RUNNER_TEMP']) / 'published.json').read_text())
+          assert result['tagName'] == 'nightly' and result['isPrerelease'] and not result['isDraft']
+          expected = {p.name: p.stat().st_size for p in pathlib.Path('dist').iterdir()}
+          assert {a['name']: a['size'] for a in result['assets']} == expected
+          ref = subprocess.check_output(['gh', 'api', f'repos/{os.environ["GITHUB_REPOSITORY"]}/git/ref/tags/nightly'], text=True)
+          assert json.loads(ref)['object']['sha'] == os.environ['GITHUB_SHA']
+          print('Verified remote nightly prerelease, target commit, and attached assets')
+          PY
+
+      - name: Explain a publication failure without publishing an unverified draft
+        if: failure()
+        run: |
+          echo '::error::Nightly was not completed. Never publish a failed/partial draft manually.'
+          echo 'The verified build artifact and pre-roll release/tag backup remain in this run.'
+          echo 'Restore the saved nightly.bundle, release.json, and assets as documented in README-sfos-ci.md.'

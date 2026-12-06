@@ -1,0 +1,59 @@
+#!/bin/busybox sh
+# Minimal early PID 1 for wayne; Android init .rc syntax is NOT shell syntax.
+# Deliberately no system/vendor mount, Android fs_mgr, dm table, or verity setup.
+export PATH=/bin:/sbin
+export HOME=/
+umask 022
+
+# Never exit PID 1 or start an unauthenticated shell on a production device.
+fail() {
+    printf 'sfos-wayne: %s\n' "$*" >&2
+    while :; do /bin/busybox sleep 3600; done
+}
+
+mount -t devtmpfs devtmpfs /dev || fail 'Cannot mount devtmpfs'
+mount -t proc proc /proc || fail 'Cannot mount proc'
+mount -t sysfs sysfs /sys || fail 'Cannot mount sysfs'
+exec </dev/console >/dev/console 2>&1
+printf 'sfos-wayne: early init; dm-verity disabled in this kernel, not on disk\n'
+
+# devtmpfs has raw partition nodes but no Android ueventd by-name links.
+# mdev rescans sysfs; the verified raw node avoids a dependency on Android init.
+mdev -s || fail 'Cannot populate device nodes'
+tries=0
+while [ ! -b /dev/mmcblk0p64 ]; do
+    [ "$tries" -lt 60 ] || fail 'userdata /dev/mmcblk0p64 did not appear'
+    sleep 1
+    tries=$((tries + 1))
+done
+
+# Do NOT use /dev/dm-* (system is android-verity over mmcblk0p61 on Android).
+# Only mount userdata. Do not format, repair, decrypt, or modify verity metadata.
+# BusyBox 1.30 blkid does not implement util-linux's -s/-o options.
+fsinfo=$(blkid /dev/mmcblk0p64) || fail 'Cannot identify userdata; encrypted data is unsupported'
+case "$fsinfo" in
+    *' TYPE="ext4"'*) fstype=ext4 ;;
+    *' TYPE="f2fs"'*) fstype=f2fs ;;
+    *) fail "Unsupported userdata signature: $fsinfo (no automatic formatting)" ;;
+esac
+mount -t "$fstype" -o rw,noatime /dev/mmcblk0p64 /data || fail 'Cannot mount userdata; decryption is not implemented'
+
+ROOT=/data/.stowaways/sailfishos
+[ -d "$ROOT" ] && [ ! -L "$ROOT" ] || fail 'Install a real Sailfish rootfs at /data/.stowaways/sailfishos first'
+[ "$(readlink -f "$ROOT")" = "$ROOT" ] || fail 'Refusing a redirected rootfs path'
+[ -x "$ROOT/sbin/init" ] || fail 'Sailfish rootfs /sbin/init is absent or not executable'
+for dir in dev proc sys data; do
+    [ -d "$ROOT/$dir" ] && [ ! -L "$ROOT/$dir" ] || fail "Rootfs needs a real /$dir directory"
+done
+
+# Make the directory rootfs a mountpoint; preserve the userdata mount at /data.
+mount -o bind "$ROOT" /newroot || fail 'Cannot bind-mount the Sailfish rootfs'
+# After the first move, errors can no longer safely use the old /proc or /sys.
+mount -o move /sys /newroot/sys || fail 'Cannot move sysfs'
+mount -o move /proc /newroot/proc || fail 'Cannot move procfs'
+mount -o move /data /newroot/data || fail 'Cannot retain userdata mount'
+mount -o move /dev /newroot/dev || fail 'Cannot move devtmpfs'
+# This is switchroot (BusyBox switch_root), NOT chroot; PID 1 is handed to init.
+# On exec failure, the existing console descriptors still report the failure.
+exec /bin/busybox switch_root /newroot /sbin/init
+fail 'switch_root failed'
