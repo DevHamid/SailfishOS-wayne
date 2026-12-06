@@ -1,6 +1,8 @@
 # These and other macros are documented in ../droid-configs-device/droid-configs.inc
 %define device wayne
+%define rpm_device wayne
 %define vendor xiaomi
+%define rpm_vendor xiaomi
 %define vendor_pretty Xiaomi
 %define device_pretty Mi 6X
 %define dcd_path ./
