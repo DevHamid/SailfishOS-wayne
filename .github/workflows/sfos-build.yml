@@ -113,7 +113,10 @@ jobs:
           set -euo pipefail
           export PATH="$CLANG_PATH:$GCC_PATH:$PATH"
           DEF="arch/arm64/configs/$DEFCONFIG"
-          grep -E '^CONFIG_' "$GITHUB_WORKSPACE/patches/kernel/wayne-4.19-hybris-waydroid.config" >> "$DEF"
+          # Copy the WHOLE fragment, not just ^CONFIG_ lines: the fragment also
+          # carries "# CONFIG_x is not set" overrides (e.g. MSM_CAMERA). A ^CONFIG_
+          # grep silently DROPS those and the disable never takes effect.
+          grep -E '^(CONFIG_|# CONFIG_)' "$GITHUB_WORKSPACE/patches/kernel/wayne-4.19-hybris-waydroid.config" >> "$DEF"
           # Override only this checkout, not Android's on-disk fstab/vbmeta.
           # Raw userdata is the switchroot backing store; Android system is never mounted.
           for symbol in BLK_DEV_INITRD RD_GZIP DEVTMPFS TMPFS PROC_FS SYSFS \
