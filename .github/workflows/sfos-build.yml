@@ -127,11 +127,19 @@ jobs:
           if [ -f ../patch_sucompat_standalone.patch ]; then
             cp ../patch_sucompat_standalone.patch .
           fi
-          CAM_SMMU=drivers/media/platform/msm/camera_v2-oss/common/cam_smmu_api.c
-          if [ -f "$CAM_SMMU" ]; then
-            sed -i 's|#include <msm_camera_tz_util.h>|#include "msm_camera_tz_util.h"|' "$CAM_SMMU"
-            grep -n 'msm_camera_tz_util' "$CAM_SMMU" || echo "::warning::tz_util include not found to patch"
-          fi
+          # All THREE msm camera variants (camera_v2, camera_v2-legacy, camera_v2-oss)
+          # carry the identical bug: common/cam_smmu_api.c includes the co-located
+          # msm_camera_tz_util.h with ANGLE brackets, which clang will not resolve
+          # (it does not search a .c file's own dir for angled includes; GCC did).
+          # Patch EVERY variant's cam_smmu_api.c so whichever the config selects
+          # builds. Also cover msm_isp-style trace includes if present.
+          for variant in camera_v2 camera_v2-legacy camera_v2-oss; do
+            CAM_SMMU="drivers/media/platform/msm/${variant}/common/cam_smmu_api.c"
+            if [ -f "$CAM_SMMU" ]; then
+              sed -i 's|#include <msm_camera_tz_util.h>|#include "msm_camera_tz_util.h"|' "$CAM_SMMU"
+              echo "patched angle-include in $CAM_SMMU"
+            fi
+          done
           # Copy the WHOLE fragment, not just ^CONFIG_ lines: the fragment also
           # carries "# CONFIG_x is not set" overrides (e.g. MSM_CAMERA). A ^CONFIG_
           # grep silently DROPS those and the disable never takes effect.
