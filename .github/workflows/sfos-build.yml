@@ -154,6 +154,16 @@ jobs:
             echo "=== ipa obj lines after gate (should be commented) ==="
             grep -nE "\+= ipa" "$PMSM_MK"
           fi
+          # Gating the ipa/ driver dir alone is not enough: the ipa_clients/
+          # (ipa_usb, ecm_ipa, rndis_ipa, ...) still compile and call the now-absent
+          # ipa_* symbols -> undefined-symbol link errors. Comment out the client
+          # obj lines too (sed tested against the real ipa_clients/Makefile).
+          IPAC_MK=drivers/platform/msm/ipa/ipa_clients/Makefile
+          if [ -f "$IPAC_MK" ]; then
+            sed -i -E 's|^obj-.*ipa.*$|#&|' "$IPAC_MK"
+            echo "=== ipa_clients obj lines after gate (all should be commented) ==="
+            grep -nE "^obj-" "$IPAC_MK" || echo "no obj- lines remain"
+          fi
           # Copy the WHOLE fragment, not just ^CONFIG_ lines: the fragment also
           # carries "# CONFIG_x is not set" overrides (e.g. MSM_CAMERA). A ^CONFIG_
           # grep silently DROPS those and the disable never takes effect.
