@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "status": "blocked-unresolved-inputs",
+  "source": "Official Sailfish HADK/MIC aarch64 filesystem image, with locally built wayne adaptation; NOT a Mi A2 prebuilt image",
+  "release": null,
+  "arch": "aarch64",
+  "sdk": {
+    "url": null,
+    "sha256": null
+  },
+  "upstream_reference_commits": {
+    "mic": "d8f382b5b1402ac9044558cf9029ee339a7e4ce9",
+    "droid-hal-device": "775f6c05123ca7e58422df1fcfd51943eb56920f",
+    "hybris-boot": "a456e5c89d1110da18314dc1f7a4b5712fc5279c"
+  },
+  "kickstart_sha256": "3c3c5484b2a59849afcb014ac82decb6e091602f5f9f2d89090bf07b970a2062",
+  "files": {},
+  "tuple": {
+    "android_manifest_sha256": null,
+    "kernel_commit": null,
+    "vendor_snapshot_sha256": null,
+    "firmware_snapshot_sha256": null,
+    "droid_hal_nevra": null
+  },
+  "required_packages": [
+    "sailfish-release",
+    "systemd",
+    "droid-hal-wayne",
+    "droid-config-wayne",
+    "droid-hal-version-wayne"
+  ],
+  "notes": "References are real source commits, not proof of a compatible BSP. Populate release, SDK hash, complete signed RPM+repodata+key snapshot file hashes and exact donor tuple after review. No release/checksum is fabricated."
+}

@@ -1,59 +1,140 @@
 #!/bin/busybox sh
-# Minimal early PID 1 for wayne; Android init .rc syntax is NOT shell syntax.
-# Deliberately no system/vendor mount, Android fs_mgr, dm table, or verity setup.
+# Headless lab bring-up. This is NOT Android init and never parses .rc services.
 export PATH=/bin:/sbin
 export HOME=/
-umask 022
-
-# Never exit PID 1 or start an unauthenticated shell on a production device.
+umask 077
+set -f
+ROOT=/data/.stowaways/sailfishos
+DATA=/dev/mmcblk0p64
+# Logging descriptors survive mount moves. Persistence is enabled only AFTER gate.
+exec 3>/dev/null 4>/dev/null 5>/dev/null
+log() {
+    printf 'sfos-wayne: %s\n' "$*"
+    printf 'sfos-wayne: %s\n' "$*" >&3
+    printf '<3>sfos-wayne: %s\n' "$*" >&4
+    printf 'sfos-wayne: %s\n' "$*" >&5
+}
+run() {
+    log "RUN $*"
+    "$@" >/run/wayne-command.log 2>&1
+    result=$?
+    while IFS= read -r line; do log "$line"; done </run/wayne-command.log
+    return "$result"
+}
 fail() {
-    printf 'sfos-wayne: %s\n' "$*" >&2
+    log "STOP: $*; NO formatting, decryption, repair or verity metadata changes"
+    /bin/busybox sync
+    # Source (not exec) keeps PID 1 even if rescue setup cannot run.
+    # shellcheck source=device/xiaomi/wayne/init/rescue.sh
+    . /etc/wayne/rescue.sh
     while :; do /bin/busybox sleep 3600; done
 }
-
 mount -t devtmpfs devtmpfs /dev || fail 'Cannot mount devtmpfs'
+exec </dev/console >/dev/console 2>&1
 mount -t proc proc /proc || fail 'Cannot mount proc'
 mount -t sysfs sysfs /sys || fail 'Cannot mount sysfs'
-exec </dev/console >/dev/console 2>&1
-printf 'sfos-wayne: early init; dm-verity disabled in this kernel, not on disk\n'
-
-# devtmpfs has raw partition nodes but no Android ueventd by-name links.
-# mdev rescans sysfs; the verified raw node avoids a dependency on Android init.
+mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /run || fail 'Cannot mount /run'
+exec 3>/run/wayne-initramfs.log
+[ ! -c /dev/kmsg ] || exec 4>/dev/kmsg
+log 'EARLY PID1; image-local dm-verity prohibition, userdata untouched'
+# kmsg can be retained by ramoops console; pstore is NOT an arbitrary writable log.
+mkdir -p /sys/fs/pstore
+mount -t pstore pstore /sys/fs/pstore 2>/dev/null || log 'pstore unavailable (no persistence guarantee)'
+cmdline=$(cat /proc/cmdline)
+log "effective cmdline: $cmdline"
+for token in $cmdline; do
+    case "$token" in
+        root=*|dm=*|skip_initramfs|skip_initramfs=*) fail "Forbidden Android block-root argument: $token" ;;
+        androidboot.veritymode=disabled) ;;
+        androidboot.veritymode=*) fail "Unexpected verity policy: $token" ;;
+    esac
+done
+[ -r /proc/config.gz ] || fail 'Cannot verify running kernel dm-verity policy'
+zcat /proc/config.gz >/run/kernel.config || fail 'Cannot read running kernel config'
+if grep -Eq '^CONFIG_DM_(VERITY|ANDROID_VERITY|VERITY_AVB|VERITY_FEC)=[ym]$' /run/kernel.config; then
+    fail 'Running kernel contains prohibited verity targets; rebuild image, do not edit metadata'
+fi
 mdev -s || fail 'Cannot populate device nodes'
+# Create transport early; the failure path starts a password-authenticated getty.
+run sh /etc/wayne/usb-serial.sh || fail 'USB ACM management transport unavailable'
 tries=0
-while [ ! -b /dev/mmcblk0p64 ]; do
-    [ "$tries" -lt 60 ] || fail 'userdata /dev/mmcblk0p64 did not appear'
+while [ ! -b "$DATA" ]; do
+    [ "$tries" -lt 60 ] || fail "userdata $DATA did not appear"
     sleep 1
     tries=$((tries + 1))
 done
-
-# Do NOT use /dev/dm-* (system is android-verity over mmcblk0p61 on Android).
-# Only mount userdata. Do not format, repair, decrypt, or modify verity metadata.
-# BusyBox 1.30 blkid does not implement util-linux's -s/-o options.
-fsinfo=$(blkid /dev/mmcblk0p64) || fail 'Cannot identify userdata; encrypted data is unsupported'
+# Match the saved physical partition identity; never fall back to /dev/dm-*.
+grep -qx 'PARTNAME=userdata' /sys/class/block/mmcblk0p64/uevent || fail 'p64 is not named userdata'
+# Any active dm mapping is outside this no-decryption boot contract.
+set +f
+for dm in /sys/block/dm-*; do [ ! -e "$dm" ] || fail 'Active dm mapping; refusing encrypted/block-root ambiguity'; done
+set -f
+log 'Captured Android crypto properties (snapshot, not a live Android property service):'
+while IFS= read -r property; do log "$property"; done </etc/wayne/android.properties
+run awk '$2 == "/data" {print "captured fstab: " $0}' /etc/wayne/android.fstab || fail 'Missing Android fstab evidence'
+blkid "$DATA" >/run/userdata.blkid || fail 'Unknown raw signature (FDE/metadata encryption possible)'
+fsinfo=$(cat /run/userdata.blkid)
+log "raw userdata signature: $fsinfo"
 case "$fsinfo" in
-    *' TYPE="ext4"'*) fstype=ext4 ;;
-    *' TYPE="f2fs"'*) fstype=f2fs ;;
-    *) fail "Unsupported userdata signature: $fsinfo (no automatic formatting)" ;;
+    *' TYPE="ext4"'*) fstype=ext4; ro_opts=ro,noload ;;
+    *' TYPE="f2fs"'*) fstype=f2fs; ro_opts=ro,norecovery ;;
+    *) fail "Unsupported raw userdata signature: $fsinfo" ;;
 esac
-mount -t "$fstype" -o rw,noatime /dev/mmcblk0p64 /data || fail 'Cannot mount userdata; decryption is not implemented'
-
-ROOT=/data/.stowaways/sailfishos
-[ -d "$ROOT" ] && [ ! -L "$ROOT" ] || fail 'Install a real Sailfish rootfs at /data/.stowaways/sailfishos first'
-[ "$(readlink -f "$ROOT")" = "$ROOT" ] || fail 'Refusing a redirected rootfs path'
-[ -x "$ROOT/sbin/init" ] || fail 'Sailfish rootfs /sbin/init is absent or not executable'
-for dir in dev proc sys data; do
-    [ -d "$ROOT/$dir" ] && [ ! -L "$ROOT/$dir" ] || fail "Rootfs needs a real /$dir directory"
+# shellcheck source=device/xiaomi/wayne/init/userdata-policy.sh
+. /etc/wayne/userdata-policy.sh
+run sfos_data_policy /etc/wayne/android.fstab /etc/wayne/android.properties \
+    /etc/wayne/userdata.blkid /run/userdata.blkid || fail 'Encryption gate: encrypted OR unknown; capture current Android evidence'
+# Read-only and no journal replay. No writes before all encryption checks pass.
+run mount -t "$fstype" -o "$ro_opts" "$DATA" /data || fail 'Read-only userdata mount failed; no repair attempted'
+run /bin/wayne-early probe /data || fail 'Unknown/encrypted userdata inode policy'
+# FBE may live on children, even when /data itself has no fscrypt policy.
+set +f
+for dir in /data/* /data/user/* /data/user_de/* /data/misc_ce/* /data/misc_de/* /data/media/*; do
+    if [ -d "$dir" ] && [ ! -L "$dir" ]; then
+        run /bin/wayne-early probe "$dir" || fail "FBE or unknown inode policy: $dir"
+    fi
 done
-
-# Make the directory rootfs a mountpoint; preserve the userdata mount at /data.
-mount -o bind "$ROOT" /newroot || fail 'Cannot bind-mount the Sailfish rootfs'
-# After the first move, errors can no longer safely use the old /proc or /sys.
-mount -o move /sys /newroot/sys || fail 'Cannot move sysfs'
-mount -o move /proc /newroot/proc || fail 'Cannot move procfs'
-mount -o move /data /newroot/data || fail 'Cannot retain userdata mount'
-mount -o move /dev /newroot/dev || fail 'Cannot move devtmpfs'
-# This is switchroot (BusyBox switch_root), NOT chroot; PID 1 is handed to init.
-# On exec failure, the existing console descriptors still report the failure.
-exec /bin/busybox switch_root /newroot /sbin/init
-fail 'switch_root failed'
+set -f
+for dir in /data/.stowaways "$ROOT"; do
+    if [ ! -d "$dir" ] || [ -L "$dir" ]; then fail "Rootfs directory absent or redirected: $dir"; fi
+    [ "$(readlink -f "$dir")" = "$dir" ] || fail "Refusing redirected root: $dir"
+    run /bin/wayne-early probe "$dir" || fail "Rootfs encryption policy: $dir"
+done
+for dir in dev proc sys data run; do
+    if [ ! -d "$ROOT/$dir" ] || [ -L "$ROOT/$dir" ]; then fail "Rootfs needs a real /$dir directory"; fi
+done
+[ -r "$ROOT/etc/wayne-bringup.json" ] || fail 'Rootfs was not provisioned with authenticated management'
+for binary in wayne-early wayne/busybox; do
+    if [ ! -f "$ROOT/usr/libexec/$binary" ] || [ -L "$ROOT/usr/libexec/$binary" ]; then fail "Missing static recovery binary: $binary"; fi
+done
+# Binaries in the root must match this boot ramdisk, not a random sibling port.
+cmp /bin/wayne-early "$ROOT/usr/libexec/wayne-early" || fail 'Rootfs/boot early-helper mismatch'
+cmp /bin/busybox "$ROOT/usr/libexec/wayne/busybox" || fail 'Rootfs/boot static BusyBox mismatch'
+run chroot "$ROOT" /usr/libexec/wayne-early verify-init || fail '/sbin/init is not the real AArch64 systemd'
+run chroot "$ROOT" /sbin/init --version || fail 'systemd loader/libraries unavailable'
+# A read-only no-recovery mount may refuse RW remount; unmount and mount afresh.
+run umount /data || fail 'Cannot release read-only probe mount'
+run mount -t "$fstype" -o rw,noatime "$DATA" /data || fail 'Cannot mount verified unencrypted userdata RW'
+LOGDIR=/data/.stowaways/bootlogs
+[ ! -L "$LOGDIR" ] || fail 'Refusing symlinked log directory'
+mkdir -p "$LOGDIR" || fail 'Cannot create persistent log directory'
+chmod 700 "$LOGDIR" || fail 'Cannot protect persistent logs'
+for file in last-initramfs.log previous-initramfs.log; do
+    [ ! -L "$LOGDIR/$file" ] || fail 'Refusing symlinked persistent log'
+done
+[ ! -f "$LOGDIR/last-initramfs.log" ] || cp "$LOGDIR/last-initramfs.log" "$LOGDIR/previous-initramfs.log"
+cp /run/wayne-initramfs.log "$LOGDIR/last-initramfs.log" || fail 'Cannot persist boot log'
+exec 5>>"$LOGDIR/last-initramfs.log"
+log 'Encryption gate PASS: current evidence + raw UUID + runtime fscrypt probes; now writable'
+# Bind root to a distinct mountpoint. This is switch_root, NOT chroot as PID 1.
+run mount -o bind "$ROOT" /newroot || fail 'Cannot bind Sailfish root'
+# Native helper moves sys/proc/data/dev/run and rolls back exactly the moves
+# completed if any pre-root-switch syscall fails; no /proc-dependent utilities.
+log 'HANDOFF: PID1 -> static wayne-early -> exec /sbin/init (real systemd); kernel argv retained'
+sync
+# The static helper does mount(MS_MOVE, "/") + chroot, then exec /sbin/init.
+# Unlike BusyBox switch_root it keeps the old ramdisk for this lab path, so
+# pre-move errors can restore mounts and systemd exec errors enter static rescue.
+# Never parse/eval the whole kernel cmdline as systemd arguments.
+trap 'fail "PID1 exec launcher failed"' 0
+exec /bin/wayne-early switch-root "$@"

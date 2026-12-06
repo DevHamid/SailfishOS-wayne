@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Read-only capture from an authorized rooted Android session; no phone writes."""
+import argparse
+import datetime
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+p=argparse.ArgumentParser(description=__doc__)
+p.add_argument("--output",type=Path,required=True)
+p.add_argument("--serial")
+a=p.parse_args()
+if a.output.exists(): p.error("output must not exist; preserve the previous capture")
+adb=["adb"]+(["-s",a.serial] if a.serial else [])
+def read(command):
+    return subprocess.check_output(adb+["exec-out","su","-c",command],text=True).replace("\r\n","\n")
+device=read("getprop ro.product.device").strip()
+if device!="wayne": p.error(f"expected wayne, got {device!r}; do not substitute a sibling device")
+fstab=read('for f in /vendor/etc/fstab* /odm/etc/fstab* /system/etc/fstab* /fstab.*; do if [ -f "$f" ]; then printf "# source: %s\\n" "$f"; cat "$f"; printf "\\n"; fi; done')
+if not any(len(line.split())>=2 and line.split()[1]=="/data" for line in fstab.splitlines() if not line.lstrip().startswith("#")): p.error("no Android /data fstab entry captured")
+props="".join(f"[{key}]: [{read('getprop '+key).strip()}]\n" for key in ("ro.crypto.state","ro.crypto.type"))
+blkid=read("blkid /dev/block/mmcblk0p64")
+if not blkid.strip(): p.error("raw userdata blkid unavailable; encryption state remains UNKNOWN")
+a.output.mkdir(parents=True,mode=0o700)
+files={"android.fstab":fstab,"android.properties":props,"userdata.blkid":blkid}
+for name,text in files.items():
+    file=a.output/name;file.write_text(text);file.chmod(0o600)
+manifest={"device":device,"userdata":"/dev/mmcblk0p64","captured_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"sha256":{name:hashlib.sha256(text.encode()).hexdigest() for name,text in files.items()}}
+(a.output/"capture.json").write_text(json.dumps(manifest,indent=2)+"\n")
+print("Captured read-only Android evidence. Review crypto state before any installation; no decryption or formatting performed.")

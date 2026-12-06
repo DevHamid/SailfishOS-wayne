@@ -1,0 +1,17 @@
+# MIC filesystem image ONLY, not an installer or partitioning instruction.
+# Official Sailfish RPM snapshot + same-release locally built wayne adaptation.
+# @INPUTS@ is replaced with an absolute, validated local input directory.
+lang en_US.UTF-8
+timezone --utc UTC
+part / --size=4096 --fstype=ext4
+repo --name=locked-wayne --baseurl=file://@INPUTS@/repo --gpgkey=file://@INPUTS@/RPM-GPG-KEY-wayne
+%packages
+sailfish-release
+systemd
+bash
+util-linux
+shadow-utils
+droid-hal-wayne
+droid-config-wayne
+droid-hal-version-wayne
+%end

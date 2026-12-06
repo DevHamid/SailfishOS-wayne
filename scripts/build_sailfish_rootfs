@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Offline HADK/MIC rootfs assembly for a later GitHub Actions job. No fetching."""
+from __future__ import annotations
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+
+REPO=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(REPO/".github/scripts"))
+from prepare_wayne_rootfs import prepare
+
+
+def digest(path):
+    h=hashlib.sha256()
+    with open(path,"rb") as f:
+        for block in iter(lambda:f.read(1024*1024),b""): h.update(block)
+    return h.hexdigest()
+
+
+def sha(value): return isinstance(value,str) and re.fullmatch(r"[0-9a-f]{64}",value) is not None
+
+
+def blockers(lock,ks):
+    errors=[]
+    if lock.get("schema")!=1 or lock.get("arch")!="aarch64": errors.append("schema/architecture must be 1/aarch64")
+    if lock.get("status")!="locked": errors.append("provenance lock is not approved/locked")
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){3}",str(lock.get("release"))): errors.append("exact Sailfish release unresolved")
+    sdk=lock.get("sdk",{})
+    if not sha(sdk.get("sha256")) or not str(sdk.get("url","")).startswith("https://"): errors.append("official Platform SDK URL/SHA256 unresolved")
+    if lock.get("kickstart_sha256")!=digest(ks): errors.append("kickstart hash differs from reviewed lock")
+    files=lock.get("files",{})
+    if not files or not all(sha(h) for h in files.values()): errors.append("complete RPM/repodata/signing-key snapshot hashes unresolved")
+    for p in files:
+        if Path(p).is_absolute() or ".." in Path(p).parts or not p or "\n" in p: errors.append("unsafe locked input path")
+    if not {"repo/repodata/repomd.xml","RPM-GPG-KEY-wayne","provenance.json"}.issubset(files): errors.append("repo metadata/signing-key/original provenance record not locked")
+    for key in ("android_manifest_sha256","vendor_snapshot_sha256","firmware_snapshot_sha256"):
+        if not sha(lock.get("tuple",{}).get(key)): errors.append(f"tuple.{key} unresolved")
+    if not re.fullmatch(r"[0-9a-f]{40}",str(lock.get("tuple",{}).get("kernel_commit"))): errors.append("kernel commit unresolved")
+    if not str(lock.get("tuple",{}).get("droid_hal_nevra") or "").startswith("droid-hal-wayne-"): errors.append("exact wayne droid-hal NEVRA unresolved")
+    required={"systemd","sailfish-release","droid-hal-wayne","droid-config-wayne","droid-hal-version-wayne"}
+    if not required.issubset(set(lock.get("required_packages",[]))): errors.append("required base/adaptation package set incomplete")
+    return errors
+
+
+def verify_inputs(lock,inputs):
+    if not inputs.is_dir(): raise ValueError("pre-staged inputs directory missing; download on PC first")
+    actual={}
+    for p in inputs.rglob("*"):
+        if p.is_symlink(): raise ValueError(f"input symlink forbidden: {p}")
+        if p.is_file(): actual[p.relative_to(inputs).as_posix()]=digest(p)
+    if actual!=lock["files"]: raise ValueError("snapshot file inventory/SHA256 mismatch (extra files also forbidden)")
+    if not any(p.endswith(".rpm") for p in actual): raise ValueError("no real Sailfish/adaptation RPMs")
+    if "provenance.json" not in actual: raise ValueError("snapshot needs locked provenance.json with original RPM URLs/build identities")
+    origin=json.loads((inputs/"provenance.json").read_text())
+    if origin.get("release")!=lock["release"]: raise ValueError("snapshot release mismatch")
+    if origin.get("tuple")!=lock["tuple"]: raise ValueError("snapshot adaptation tuple mismatch")
+    for path,h in actual.items():
+        if path.endswith(".rpm"):
+            record=origin.get("rpm_origins",{}).get(path,{})
+            if record.get("sha256")!=h or not str(record.get("url","")).startswith("https://"):
+                raise ValueError(f"original RPM URL/digest missing: {path}")
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--lock",type=Path,default=REPO/"rootfs/rootfs.lock.json")
+    p.add_argument("--inputs",type=Path)
+    p.add_argument("--sdk-archive",type=Path)
+    p.add_argument("--busybox",type=Path)
+    p.add_argument("--early-helper",type=Path)
+    p.add_argument("--password-hash-file",type=Path)
+    p.add_argument("--output",type=Path,default=Path("rootfs-out"))
+    p.add_argument("--dry-run",action="store_true")
+    a=p.parse_args()
+    lock=json.loads(a.lock.read_text())
+    ks=REPO/"rootfs/wayne-headless.ks.in"
+    errors=blockers(lock,ks)
+    plan={"ready":not errors,"blockers":errors,"source":lock.get("source"),"release":lock.get("release"),
+          "recipe":"unshare --net mic create fs --arch=aarch64 --record-pkgs=name,url --outdir=OUT/mic OUT/wayne-headless.ks; verify installed RPMs; provision authenticated USB; tar rootfs",
+          "network":"none; pre-staged PC downloads only","downloads":"none; full SDK/RPM snapshot is large/slow and must be downloaded to PC first"}
+    if a.inputs and not errors: verify_inputs(lock,a.inputs.resolve())
+    if a.dry_run:
+        print(json.dumps(plan,indent=2));return
+    if errors: raise ValueError("unresolved provenance: "+"; ".join(errors))
+    if os.environ.get("GITHUB_ACTIONS")!="true": raise ValueError("real builds allowed ONLY in GitHub Actions; use --dry-run here")
+    if os.geteuid()!=0: raise ValueError("run as root inside the reviewed disposable Platform SDK on the Actions runner")
+    for name in ("inputs","sdk_archive","busybox","early_helper","password_hash_file"):
+        if getattr(a,name) is None: raise ValueError(f"--{name.replace('_','-')} is required")
+    if digest(a.sdk_archive)!=lock["sdk"]["sha256"]: raise ValueError("Platform SDK archive hash mismatch")
+    # Launcher must extract this exact SDK archive and set its verified identity.
+    if os.environ.get("WAYNE_PLATFORM_SDK_SHA256")!=lock["sdk"]["sha256"]: raise ValueError("runner SDK identity not attested by launcher")
+    os.environ["LC_ALL"]="C"
+    inputs=a.inputs.resolve()
+    if any(c.isspace() for c in str(inputs)): raise ValueError("MIC input path must not contain whitespace")
+    verify_inputs(lock,inputs)
+    for tool in ("mic","unshare","rpm","rpmkeys","tar"):
+        if not shutil.which(tool): raise ValueError(f"missing Platform SDK tool: {tool}")
+    out=a.output.resolve()
+    if out.is_relative_to(inputs): raise ValueError("output must not mutate the locked input snapshot")
+    source_sha=os.environ.get("GITHUB_SHA","")
+    if not re.fullmatch(r"[0-9a-f]{40}",source_sha): raise ValueError("Actions source commit identity is required")
+    if out.exists(): raise ValueError("output must not exist; refusing overwrite")
+    out.mkdir(parents=True)
+    keyring=out/"rpm-keyring"
+    keyring.mkdir()
+    subprocess.run(["rpm","--dbpath",str(keyring),"--initdb"],check=True)
+    subprocess.run(["rpmkeys","--dbpath",str(keyring),"--import",str(inputs/"RPM-GPG-KEY-wayne")],check=True)
+    for package in sorted((inputs/"repo").rglob("*.rpm")):
+        result=subprocess.check_output(["rpmkeys","--dbpath",str(keyring),"--checksig","--verbose",str(package)],text=True)
+        if "NOT OK" in result or "NOKEY" in result or not re.search(r"(?im)^.*signature.*: OK$",result):
+            raise ValueError(f"RPM signature not verified with locked signing keys: {package.name}")
+    generated=out/"wayne-headless.ks"
+    generated.write_text(ks.read_text().replace("@INPUTS@",str(inputs)))
+    # Network namespace enforces offline resolution, including RPM scriptlets.
+    cmd=["unshare","--net","mic","create","fs","--arch=aarch64","--record-pkgs=name,url",f"--outdir={out/'mic'}",str(generated)]
+    subprocess.run(cmd,check=True)
+    roots=[d for d in (out/"mic").iterdir() if d.is_dir() and (d/"etc/os-release").is_file()]
+    if len(roots)!=1: raise ValueError("MIC did not emit exactly one real filesystem root")
+    root=roots[0]
+    installed=subprocess.check_output(["rpm","--root",str(root),"-qa","--qf","%{NAME} %{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}\n"],text=True)
+    records=[line.split() for line in installed.splitlines()]
+    names={row[0] for row in records}
+    if not set(lock["required_packages"]).issubset(names): raise ValueError("real base/adaptation RPMs missing from MIC output")
+    if lock["tuple"]["droid_hal_nevra"] not in {row[1] for row in records}: raise ValueError("droid-hal tuple does not match installed RPM")
+    for unit in (root/"usr/lib/systemd/system/droid-hal-init.service",root/"lib/systemd/system/droid-hal-init.service"):
+        if unit.is_file(): break
+    else: raise ValueError("adaptation has no real droid-hal-init systemd startup unit")
+    prepare(root,a.busybox,a.early_helper,a.password_hash_file)
+    (out/"installed-packages.txt").write_text(installed)
+    (out/"resolved-rootfs.lock.json").write_text(json.dumps(lock,indent=2)+"\n")
+    metadata={"source_sha":source_sha,"input_lock_sha256":digest(a.lock),
+              "sdk_sha256":digest(a.sdk_archive),"busybox_sha256":digest(a.busybox),
+              "early_helper_sha256":digest(a.early_helper),"device_boot_tested":False}
+    (out/"build-info.json").write_text(json.dumps(metadata,indent=2)+"\n")
+    archive=out/"sailfishos-wayne-rootfs.tar.gz"
+    subprocess.run(["tar","--numeric-owner","--xattrs","--acls","--selinux","-C",str(root),"-czf",str(archive),"."],check=True)
+    (out/"SHA256SUMS").write_text("".join(f"{digest(q)}  {q.name}\n" for q in (archive,out/"installed-packages.txt",out/"resolved-rootfs.lock.json",out/"build-info.json",generated)))
+    print(json.dumps({"built":str(archive),"sha256":digest(archive),"device_boot_tested":False}))
+
+if __name__=="__main__":
+    try: main()
+    except (ValueError,OSError,subprocess.CalledProcessError) as e:
+        print(f"build_sailfish_rootfs: {e}",file=sys.stderr);sys.exit(1)

@@ -53,9 +53,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison flex libssl-dev libelf-dev \
             build-essential ccache python3 device-tree-compiler lzop \
-            binutils qemu-user-static xz-utils
+            binutils qemu-user-static xz-utils gcc-aarch64-linux-gnu libc6-dev-arm64-cross shellcheck
           df -h "$GITHUB_WORKSPACE"
           test "$(df --output=avail -B1 "$GITHUB_WORKSPACE" | tail -1)" -ge 10737418240
+
+      - name: Check bring-up policy and source before expensive kernel work
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -v
+          for script in device/xiaomi/wayne/init/*.sh device/xiaomi/wayne/init/init.sfos; do
+            sh -n "$script"
+          done
+          shellcheck -s sh device/xiaomi/wayne/init/init.sfos device/xiaomi/wayne/init/*.sh
+          python3 scripts/build_sailfish_rootfs --dry-run
+          # This is design validation, NOT a rootfs build/download or a CI dispatch.
 
       - name: Fetch kernel and KernelSU submodule (shallow)
         run: |
@@ -171,7 +182,9 @@ jobs:
           # Override only this checkout, not Android's on-disk fstab/vbmeta.
           # Raw userdata is the switchroot backing store; Android system is never mounted.
           for symbol in BLK_DEV_INITRD RD_GZIP DEVTMPFS TMPFS PROC_FS SYSFS \
-            BINFMT_ELF BINFMT_SCRIPT EXT4_FS F2FS_FS MMC MMC_BLOCK MMC_SDHCI_MSM; do
+            BINFMT_ELF BINFMT_SCRIPT EXT4_FS F2FS_FS MMC MMC_BLOCK MMC_SDHCI_MSM \
+            FHANDLE CGROUPS IKCONFIG IKCONFIG_PROC USB_GADGET CONFIGFS_FS USB_CONFIGFS \
+            USB_CONFIGFS_ACM TTY UNIX98_PTYS; do
             echo "CONFIG_${symbol}=y" >> "$DEF"
           done
           for symbol in DM_VERITY DM_ANDROID_VERITY DM_VERITY_AVB DM_VERITY_FEC CMDLINE_FORCE; do
@@ -286,32 +299,54 @@ jobs:
           binary="$PWD/extracted/bin/busybox"
           test -s "$binary"
           readelf -h "$binary"
-          # NOTE on applet verification: we deliberately do NOT hard-gate on grepping
-          # applet names out of the binary. busybox >=1.30 stores the applet name table
-          # in a packed/compressed .rodata form, so plain string/word grep does not
-          # reliably surface names like switch_root/mdev -- which caused qemu->strings->
-          # grep attempts to all fail identically. The Ubuntu 'busybox-static' arm64
-          # package is a signed, full-applet build (includes sh mount mdev blkid sleep
-          # readlink switch_root) and is extracted from the signed archive, so integrity
-          # is already guaranteed by apt's GPG verification above. Report applet presence
-          # as an advisory only; real proof is the on-device boot.
-          for applet in sh mount mdev blkid sleep readlink switch_root; do
-            if grep -aow "$applet" "$binary" >/dev/null 2>&1; then
-              echo "  applet present: $applet"
-            else
-              echo "  applet not surfaced by grep (packed table) -- advisory only: $applet"
-            fi
-          done
+          # Packed BusyBox applet tables cannot be validated with strings/grep.
+          # Execution via QEMU, not packed-string grep, is the authoritative
+          # build-time applet check; failure must stop this image build.
+          qemu-aarch64-static "$binary" --list > "$RUNNER_TEMP/wayne-busybox-applets"
+          PYTHONPATH="$GITHUB_WORKSPACE/.github/scripts" python3 - <<'PYBB'
+          import os
+          from pathlib import Path
+          from sfos_image import APPLETS
+          found = set((Path(os.environ['RUNNER_TEMP']) / 'wayne-busybox-applets').read_text().split())
+          missing = set(APPLETS) - found
+          assert not missing, f'Missing required BusyBox applets: {missing}'
+          PYBB
+          # Public synthetic test vector, NOT the rescue password. login and
+          # mkpasswd share BusyBox's password-crypt implementation.
+          expected=$(openssl passwd -6 -salt sfostest sfostest)
+          actual=$(qemu-aarch64-static "$binary" mkpasswd -m sha512 -S sfostest sfostest)
+          test "$actual" = "$expected"
           echo "BUSYBOX_ARM64=$binary" >> "$GITHUB_ENV"
           echo "BusyBox ready (signed arm64 static, apt-GPG-verified): $binary"
 
       - name: Build the device initramfs and fetch the AOSP boot-image packer
+        env:
+          # Optional PRIVATE lab secret; absent means a LOCKED rescue root account.
+          WAYNE_RESCUE_PASSWORD_HASH: ${{ secrets.WAYNE_RESCUE_PASSWORD_HASH }}
         run: |
           set -euo pipefail
-          bash -n device/xiaomi/wayne/init/init.sfos
+          sh -n device/xiaomi/wayne/init/init.sfos
+          aarch64-linux-gnu-gcc -static -Os -std=c11 -Wall -Wextra -Werror \
+            device/xiaomi/wayne/init/wayne-early.c -o "$RUNNER_TEMP/wayne-early"
+          readelf -h "$RUNNER_TEMP/wayne-early"
+          args=(--early-helper "$RUNNER_TEMP/wayne-early")
+          if [ -n "$WAYNE_RESCUE_PASSWORD_HASH" ]; then
+            umask 077
+            printf '%s\n' "$WAYNE_RESCUE_PASSWORD_HASH" > "$RUNNER_TEMP/wayne-rescue.hash"
+            args+=(--password-hash-file "$RUNNER_TEMP/wayne-rescue.hash")
+          else
+            echo '::warning::No rescue credential: USB root is locked; not a managed bring-up image'
+          fi
+          # A later protected job may stage capture_userdata_evidence output here.
+          # Never commit a private device capture or fetch a large rootfs in this job.
+          if [ -d "$RUNNER_TEMP/wayne-userdata-evidence" ]; then
+            args+=(--userdata-evidence "$RUNNER_TEMP/wayne-userdata-evidence")
+          else
+            echo '::warning::No Android encryption evidence: switch_root will fail closed into rescue'
+          fi
           python3 .github/scripts/sfos_image.py ramdisk \
             --busybox "$BUSYBOX_ARM64" --device-init device/xiaomi/wayne/init \
-            --output "$RUNNER_TEMP/sfos-ramdisk.cpio.gz"
+            "${args[@]}" --output "$RUNNER_TEMP/sfos-ramdisk.cpio.gz"
           git clone --depth 1 --branch android-12.1.0_r27 \
             https://android.googlesource.com/platform/system/tools/mkbootimg mkbootimg
 
@@ -328,7 +363,7 @@ jobs:
             echo '### Experimental flashable boot container built and verified'
             echo 'boot.img and hybris-boot.img are identical Android v0 images; not device-boot-tested.'
             echo 'No complete Sailfish rootfs is included. A real rootfs must exist at /data/.stowaways/sailfishos.'
-            echo 'No device was flashed. See README-sfos-ci.md for limits and the rootfs TODO.'
+            echo 'No device was flashed. See docs/rootfs-bringup.md for evidence, credentials and rootfs gates.'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Name the successful artifact

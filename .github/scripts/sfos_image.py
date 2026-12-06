@@ -24,12 +24,15 @@ PARTITION_SIZE = 67108864
 ENABLED = (
     "BLK_DEV_INITRD", "RD_GZIP", "DEVTMPFS", "TMPFS", "PROC_FS", "SYSFS",
     "BINFMT_ELF", "BINFMT_SCRIPT", "EXT4_FS", "F2FS_FS", "MMC", "MMC_BLOCK",
-    "MMC_SDHCI_MSM", "SYNC_FILE", "MEMFD_CREATE", "CGROUP_PIDS", "CGROUP_CPUACCT",
+    "MMC_SDHCI_MSM", "FHANDLE", "CGROUPS", "IKCONFIG", "IKCONFIG_PROC",
+    "USB_GADGET", "CONFIGFS_FS", "USB_CONFIGFS", "USB_CONFIGFS_ACM", "TTY", "UNIX98_PTYS", "SYNC_FILE", "MEMFD_CREATE", "CGROUP_PIDS", "CGROUP_CPUACCT",
     "NF_TABLES_INET", "NFT_MASQ", "NFT_NAT", "ANDROID_BINDER_IPC", "ANDROID_BINDERFS",
     "ASHMEM", "NAMESPACES", "PID_NS", "NET_NS", "VETH", "BRIDGE", "QCOM_KGSL", "FB_MSM_MDSS",
 )
 DISABLED = ("DM_VERITY", "DM_ANDROID_VERITY", "DM_VERITY_AVB", "DM_VERITY_FEC", "CMDLINE_FORCE")
-APPLETS = ("sh", "mount", "mdev", "blkid", "sleep", "readlink", "switch_root")
+APPLETS = ("sh", "mount", "mdev", "blkid", "sleep", "readlink", "switch_root",
+           "awk", "cat", "chmod", "chroot", "cmp", "cp", "getty", "grep", "ln",
+           "login", "mkdir", "mkpasswd", "mountpoint", "sync", "umount", "zcat")
 
 
 def require(condition, message):
@@ -102,17 +105,22 @@ def read_newc(data):
 
 def check_ramdisk(data):
     entries = read_newc(gzip.decompress(data))
-    for path in ("init", "bin/busybox", "fstab.wayne", "etc/device/xiaomi/wayne/init.wayne.rc"):
+    for path in ("init", "bin/busybox", "bin/wayne-early", "fstab.wayne",
+                 "etc/wayne/userdata-policy.sh", "etc/wayne/usb-serial.sh", "etc/wayne/rescue.sh",
+                 "etc/shadow", "etc/passwd", "etc/device/xiaomi/wayne/init.wayne.rc"):
         require(path in entries, f"Missing ramdisk entry: {path}")
-    for path in ("init", "bin/busybox"):
+    for path in ("init", "bin/busybox", "bin/wayne-early"):
         require(stat.S_ISREG(entries[path]["mode"]) and entries[path]["mode"] & 0o111,
                 f"{path} must be executable")
     init = entries["init"]["data"]
     require(init.startswith(b"#!/bin/busybox sh\n") and b"/data/.stowaways/sailfishos" in init,
             "Wrong switchroot init")
-    require(b"/dev/mmcblk0p64" in init and b"switch_root /newroot /sbin/init" in init,
+    require(b"/dev/mmcblk0p64" in init and b"exec /bin/wayne-early switch-root" in init,
             "Missing raw-userdata/switchroot wiring")
     check_elf(entries["bin/busybox"]["data"])
+    check_elf(entries["bin/wayne-early"]["data"])
+    require(stat.S_IMODE(entries["etc/shadow"]["mode"]) == 0o600, "Rescue shadow must be private")
+    require(entries["etc/shadow"]["data"].startswith((b"root:!:", b"root:$6$")), "Unsafe rescue account")
     fstab = entries["fstab.wayne"]["data"].decode()
     require(fstab == "/dev/mmcblk0p64 /data auto rw,noatime 0 0\n", "Unexpected initramfs mount policy")
     for applet in APPLETS:
@@ -128,17 +136,44 @@ def check_ramdisk(data):
 def make_ramdisk(args):
     busybox = args.busybox.read_bytes()
     check_elf(busybox)
+    check_elf(args.early_helper.read_bytes())
+    # Credentials and current-device evidence are supplied privately by the caller.
+    # Missing credentials deliberately lock rescue; missing evidence stops handoff.
+    root_hash = "!"
+    if args.password_hash_file:
+        from prepare_wayne_rootfs import password_hash
+        root_hash = password_hash(args.password_hash_file)
+    evidence = {}
+    if args.userdata_evidence:
+        directory = args.userdata_evidence
+        manifest = json.loads((directory / "capture.json").read_text())
+        require(manifest.get("device") == "wayne", "Evidence is not from wayne")
+        for name in ("android.fstab", "android.properties", "userdata.blkid"):
+            payload = (directory / name).read_bytes()
+            require(manifest.get("sha256", {}).get(name) == sha(payload), f"Evidence hash mismatch: {name}")
+            evidence[name] = payload
     device = args.device_init
     entries = [(d, stat.S_IFDIR | 0o755, b"", 0, 0) for d in (
-        "bin", "sbin", "dev", "proc", "sys", "data", "newroot", "etc", "etc/device",
+        "bin", "sbin", "dev", "dev/pts", "proc", "sys", "data", "run", "root", "newroot", "etc", "etc/wayne", "etc/device",
         "etc/device/xiaomi", "etc/device/xiaomi/wayne")]
     entries.extend([
         ("dev/console", stat.S_IFCHR | 0o600, b"", 5, 1),
         ("dev/null", stat.S_IFCHR | 0o666, b"", 1, 3),
         ("bin/busybox", stat.S_IFREG | 0o755, busybox, 0, 0),
+        ("bin/wayne-early", stat.S_IFREG | 0o755, args.early_helper.read_bytes(), 0, 0),
+        ("etc/passwd", stat.S_IFREG | 0o644, b"root:x:0:0:Rescue root:/root:/bin/sh\n", 0, 0),
+        ("etc/group", stat.S_IFREG | 0o644, b"root:x:0:\n", 0, 0),
+        ("etc/shadow", stat.S_IFREG | 0o600, f"root:{root_hash}:1:0:99999:7:::\n".encode(), 0, 0),
+        ("etc/securetty", stat.S_IFREG | 0o644, b"console\nttyGS0\n", 0, 0),
+        ("etc/issue", stat.S_IFREG | 0o644, b"Wayne bring-up STOPPED. Root password required; no default password.\nLog: /run/wayne-initramfs.log or /data/.stowaways/bootlogs/last-initramfs.log\n", 0, 0),
         ("init", stat.S_IFREG | 0o755, (device / "init.sfos").read_bytes(), 0, 0),
         ("fstab.wayne", stat.S_IFREG | 0o644, b"/dev/mmcblk0p64 /data auto rw,noatime 0 0\n", 0, 0),
     ])
+    for name in ("userdata-policy.sh", "usb-serial.sh", "rescue.sh"):
+        entries.append((f"etc/wayne/{name}", stat.S_IFREG | 0o755, (device / name).read_bytes(), 0, 0))
+    for name in ("android.fstab", "android.properties", "userdata.blkid"):
+        entries.append((f"etc/wayne/{name}", stat.S_IFREG | 0o600,
+                        evidence.get(name, b"# MISSING: encryption state unknown; handoff prohibited\n"), 0, 0))
     for applet in APPLETS:
         entries.append((f"bin/{applet}", stat.S_IFLNK | 0o777, b"busybox", 0, 0))
     for name in ("init.wayne.rc", "touch.idc"):
@@ -148,7 +183,7 @@ def make_ramdisk(args):
     count = check_ramdisk(data)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(data)
-    print(f"Ramdisk verified: {count} entries; AArch64 static BusyBox; no verity/fs_mgr")
+    print(f"Ramdisk verified: {count} entries; AArch64 static BusyBox + helper; encryption gate + authenticated USB rescue")
 
 
 def check_kernel(kernel):
@@ -250,6 +285,9 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     rd = commands.add_parser("ramdisk")
     rd.add_argument("--busybox", type=Path, required=True)
+    rd.add_argument("--early-helper", type=Path, required=True)
+    rd.add_argument("--userdata-evidence", type=Path)
+    rd.add_argument("--password-hash-file", type=Path)
     rd.add_argument("--device-init", type=Path, default=Path("device/xiaomi/wayne/init"))
     rd.add_argument("--output", type=Path, required=True)
     rd.set_defaults(func=make_ramdisk)
