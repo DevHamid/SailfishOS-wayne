@@ -27,8 +27,12 @@
     <project path="device/xiaomi/wayne-common"     name="SailfishOS-MI-A2/android_device_xiaomi_wayne-common"  revision="hybris-17.1" />
     <!-- TODO(Phase1): author device/xiaomi/wayne (wayne-specific) in SailfishOS-wayne org -->
 
-    <!-- vendor blobs (proprietary; extraction + licensing to be reviewed) -->
-    <project path="vendor/xiaomi/wayne"            name="SailfishOS-MI-A2/android_vendor_xiaomi_wayne"         revision="hybris-17.1" />
+    <!-- vendor blobs (proprietary; extraction + licensing to be reviewed)
+         NOTE: android_vendor_xiaomi_wayne (Mi 6X-specific) only publishes hybris-16.0, NOT
+         hybris-17.1 (verified 2026-12-06). Referencing it at hybris-17.1 breaks repo sync.
+         The wayne-common + sdm660-common vendor trees DO have hybris-17.1 and cover the SoC.
+         Bringing up the Mi 6X-specific vendor on 17.1 is an OPEN Phase 1 task. -->
+    <!-- <project path="vendor/xiaomi/wayne" name="SailfishOS-MI-A2/android_vendor_xiaomi_wayne" revision="hybris-16.0" /> -->
     <project path="vendor/xiaomi/wayne-common"     name="SailfishOS-MI-A2/android_vendor_xiaomi_wayne-common"  revision="hybris-17.1" />
     <project path="vendor/xiaomi/sdm660-common"    name="SailfishOS-MI-A2/android_vendor_xiaomi_sdm660-common" revision="hybris-17.1" />
 
