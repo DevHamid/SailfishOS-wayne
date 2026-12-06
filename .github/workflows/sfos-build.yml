@@ -73,7 +73,11 @@ jobs:
           set -euo pipefail
           mkdir -p tc/clang && cd tc/clang
           wget -q "$CLANG_URL" -O clang.tar.gz
-          tar -xzf clang.tar.gz --strip-components=1 2>/dev/null || tar -xzf clang.tar.gz
+          # This tarball has NO single top dir: plain extraction puts bin/clang at
+          # ./bin/clang. --strip-components=1 would strip the 'bin' layer and break
+          # ./bin/clang. Verify the binary directly instead of assuming a layout.
+          tar -xzf clang.tar.gz
+          test -x bin/clang || { echo "::error::clang not at bin/clang after extract"; ls; exit 1; }
           ./bin/clang --version
           rm clang.tar.gz
           echo "CLANG_PATH=$GITHUB_WORKSPACE/tc/clang/bin" >> "$GITHUB_ENV"
