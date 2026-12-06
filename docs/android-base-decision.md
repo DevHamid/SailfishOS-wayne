@@ -212,3 +212,35 @@ base selection and host suite passed.
 - **[S7] Existing researched comparison and resource gates:** [technical plan](technical-plan.md), sections 1.1–1.3, 5.1–5.4, 6.3. Historical conditional recommendations are now narrowed by the corrected owner report, not converted into runtime facts.
 - **[S8] Fallback base:** [A11 default at 7038420aaaef5c162469a632afd44d5fd3b43f7e](https://github.com/mer-hybris/android/blob/7038420aaaef5c162469a632afd44d5fd3b43f7e/default.xml), observed raw SHA256 `00805fdea82d22a2f663aae95193f0578d60366436df8c45793700f05020f4ce`. Observation only; fallback not selected.
 - **[S9] Newer community instructions:** [HADK-Hot, hybris-20 WIP](https://sailfishos.wiki/books/hardware/page/hadk-hot#bkmrk-hybris-20-wip). Page explicitly calls itself unofficial; its live HTML was checked for the exact task-profile, current-patch and `libui_compat_layer` statements. Treat as engineering prerequisites, not certification or permission to copy its unrelated formatting advice.
+
+## Upstream base ceiling (read-only research, 2026-12-06)
+
+Question: can we target Android 16? Answer, with cited upstream evidence — the
+achievable droid-hal base is bounded by which **wayne vendor/device/kernel** trees
+actually exist, **not** by the handset's Android 17 GSI (a GSI replaces `system`
+only; libhybris must match the **vendor** blob version it loads).
+
+| Android / hybris | Real wayne sources | Kernel | Verdict |
+|---|---|---|---|
+| 10 / 17.1 | Mi A2 donor `SailfishOS-MI-A2/*wayne-common` | 4.4.247 | **NO** for this A13-vendor/4.19 device |
+| 11 / 18.1 | `xiaomi-sdm660/*wayne*` branch `11`; `Jasmine-Wayne-4-19` | 4.4 or 4.19 | **CONDITIONAL** separate older-vendor lane |
+| **13 / 20.0** | `xiaoleGun/android_device_xiaomi_wayne-4.19` `lineage-20.0` + `android_vendor_xiaomi_wayne-4.19` | **4.19** | **GO — selected baseline** (matches installed A13 vendor) |
+| 14 / 21.0 | `lineageos-sdm660/*wayne*` `lineage-21` | **4.19.325** | **CONDITIONAL** |
+| 15 / 22.2 | `lineageos-sdm660/*wayne*` `lineage-22.2` (real `.so` + generated makefiles verified) | **4.19.325** | **CONDITIONAL — highest evidenced source candidate** |
+| 16 / 23.2 | generic hybris manifest only; **no wayne `lineage-23.2` device/vendor/kernel family** (404) | none | **NO ready upstream lane** |
+
+**Conclusion:** **A13/`hybris-20.0` stays the selected baseline** (it is the only
+candidate that matches the installed A13 vendor *and* the 4.19 kernel). **A15 is
+the highest research-backed alternative**, but is a separate, not-yet-qualified
+complete tuple — not a relabel of the installed A13 vendor. **A16 is not currently
+reachable** for wayne; reaching it would be new porting work, not a manifest-branch
+bump. Version-number matches do not prove the captured 4.19.325 kernel has
+identical source, config or ABI.
+
+**Partition note (source vs device):** the `xiaoleGun` `lineage-20.0` tree sets
+`PRODUCT_USE_DYNAMIC_PARTITIONS := true` **and**
+`PRODUCT_RETROFIT_DYNAMIC_PARTITIONS := true` — i.e. real dynamic logical
+partitions implemented via retrofit over physical `system`/`vendor`/`cust`. This
+describes *that build tree*. It is **not** evidence of the owner's installed
+layout, which the owner reports as a normal non-dynamic ROM. Always confirm the
+live partition model on-device before designing an installer.

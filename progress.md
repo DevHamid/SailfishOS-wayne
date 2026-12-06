@@ -25,6 +25,15 @@ We also fixed a mistake of our own: we had briefly described your phone as using
 dynamic partitions. It does not. The docs now record your actual layout as the
 source of truth.
 
+**Can we jump to Android 16 (you asked)?** We checked every real Mi 6X source tree
+upstream. Short answer: **not yet.** Android 16 build files exist generically, but
+nobody has published the full Mi 6X hardware package for it. **Android 13 is the
+right base for your phone right now** — it's the only one that matches both your
+hardware drivers (Android 13) and your kernel (4.19). Android 15 is the newest
+that real Mi 6X sources exist for, but it would mean building and proving a whole
+separate hardware package from scratch. So we're staying on Android 13 and moving
+forward, rather than chasing a version number that isn't actually supported yet.
+
 **Status is unchanged on safety:** everything is still boot-only, nothing is
 flashed, and the readiness checks still correctly report "not ready" — but now for
 the *right* reasons (the hardware-software combination is genuinely unverified),
