@@ -119,6 +119,14 @@ jobs:
           # brackets, so clang cannot find it. Rewrite the angle include to a
           # quoted one (same-dir search). Scoped to exactly that file, non-fatal
           # if a future tree already fixed it.
+          # KernelSU sucompat auto-patch: drivers/Makefile runs
+          # 'patch -p1 < $(srctree)/patch_sucompat_standalone.patch'. Out-of-tree
+          # (O=build) resolves srctree to this kernel/ dir, where the patch is
+          # absent (it lives at the repo root), so the patch step errors. Copy it
+          # in so the sucompat patch applies cleanly (needed for KernelSU root).
+          if [ -f ../patch_sucompat_standalone.patch ]; then
+            cp ../patch_sucompat_standalone.patch .
+          fi
           CAM_SMMU=drivers/media/platform/msm/camera_v2-oss/common/cam_smmu_api.c
           if [ -f "$CAM_SMMU" ]; then
             sed -i 's|#include <msm_camera_tz_util.h>|#include "msm_camera_tz_util.h"|' "$CAM_SMMU"
