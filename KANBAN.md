@@ -63,10 +63,10 @@ it is always tested via `fastboot boot` (RAM-only), never flashed.
 Run **47667201451** — all **17/17 steps green** on free GitHub Actions. Produced a verified
 `sfos-wayne-camera-rootfs` image (32.7 MB) and `camera-build-diagnostics`. **Proven compiled-in
 (evidence, not a green check):**
-- **Camera ISP restored:** 102 `camera_v2-oss/*.o` objects; `CONFIG_MSM_CAMERA`,
+- **Camera ISP restored:** 51 `camera_v2-oss/*.o` objects (build's own CAMERA_OBJECTS counter); `CONFIG_MSM_CAMERA`,
   `MSMB_CAMERA_OSS`, `MSM_CPP`, `MSM_AVTIMER`, `AVTIMER_LEGACY` all `=y`; ISP↔audio link symbol
   `msm_isp_set_avtimer_fptr` present in `vmlinux`.
-- **Cellular-data datapath (IPA) retained:** 130 `ipa/*.o` objects; `CONFIG_IPA/IPA3/RNDIS_IPA/ECM_IPA=y`.
+- **Cellular-data datapath (IPA) retained:** 65 `ipa/*.o` objects (build's own IPA_OBJECTS counter); `CONFIG_IPA/IPA3/RNDIS_IPA/ECM_IPA=y`.
 - **Rootfs bring-up initramfs** packed + byte-verified (still `rootfs_included: false`).
 
 It took 6 CI rounds to get here; the failures were all real and each was root-caused:
@@ -120,6 +120,27 @@ marked UNKNOWN). Three of our earlier assumptions were CORRECTED.
   plausible but **unverified**. Software fallback (SwiftShader/llvmpipe) works but isn't accel.
 - Waydroid **on Sailfish is officially supported** (community integration listed in Waydroid docs).
   Latest tools **1.6.3**. A software-rendered PoC is realistic once the Sailfish base boots.
+
+## 🔧 SELF-CORRECTION + two more milestones (2026-12-06 late night)
+- **Correction (object counts):** earlier entries said "102 camera + 130 IPA objects". The
+  **build's own authoritative counters** (`CAMERA_OBJECTS` / `IPA_OBJECTS` in the diagnostics)
+  report **51 camera + 65 IPA** — on both the baseline (47667201451) and the new BT run. My
+  earlier grep counted each object under **two path forms** (`sort -u` saw both), inflating by
+  exactly 2×. The **substance is unchanged and still true** (drivers genuinely compiled in,
+  configs `=y`, `msm_isp_set_avtimer_fptr` linked, identical object sets, none removed) — only the
+  quoted NUMBERS were wrong. All docs corrected 102→51 / 130→65. Lesson: trust the build's own
+  reported counters over an ad-hoc grep.
+- **Bluetooth gap closed:** `CONFIG_BT_HCIVHCI=y` added via the config-fragment mechanism
+  (`patches/kernel/wayne-4.19-hybris-waydroid.config`), proven by green run **47674763168**
+  (commit `b4cd88f`) — resolved config line has `CONFIG_BT_HCIVHCI=y` and the build log shows the
+  real `hci_vhci.o` clang invocation. This is the endpoint Sailfish's bluebinder (Android-BT)
+  bridge needs. Camera/IPA unchanged. Firmware/pairing/profile qualification still unverified.
+- **Release automation upgraded (wayne-openwrt quality):** `release.yml` (commit `e528e26`) now
+  emits a linked asset inventory with per-asset size + SHA256 (incl. `SHA256SUMS`), keeps the
+  scoped changelog / commit-compare links / contributors, and **preserves the BOOT-ONLY
+  'fastboot boot ONLY, DO NOT FLASH' warning verbatim at the top** with publish gated on
+  `needs.build.result == success` + `sfos_image.py verify` + `sha256sum --check`. Lint-clean
+  (yamllint, actionlint 1.7.12, bash -n, AST). **No release published** — refactor only.
 
 ---
 *Updated 2026-12-06 evening after the first flashable boot image + IPA datapath restoration.*
