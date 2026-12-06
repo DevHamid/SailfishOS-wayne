@@ -34,6 +34,16 @@ that real Mi 6X sources exist for, but it would mean building and proving a whol
 separate hardware package from scratch. So we're staying on Android 13 and moving
 forward, rather than chasing a version number that isn't actually supported yet.
 
+**What's inside your phone's hardware drivers — first real look.** We pulled the
+actual Android hardware driver files (the "blobs") from the Android 13 source tree
+we selected, and fingerprinted 20 of them. Important honest finding: those
+sampled driver files are actually **older** Android versions underneath (they
+carry Android 9–12 markers, none are marked Android 13). So even though the source
+tree *targets* Android 13, we **cannot yet assume** its drivers are true Android-13
+files that will work with our bridge. This is exactly the kind of trap that would
+have caused a black screen later — so we caught it now, before building anything.
+Proving (or replacing) those drivers is the next real hurdle.
+
 **Status is unchanged on safety:** everything is still boot-only, nothing is
 flashed, and the readiness checks still correctly report "not ready" — but now for
 the *right* reasons (the hardware-software combination is genuinely unverified),

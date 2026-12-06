@@ -62,6 +62,18 @@ Two independent prerequisites now have executable checks:
    only as **historical reference evidence**, not as the selected lane — it is not
    a known-booting wayne tuple. The Android 17 system image on the handset does
    not change the Android 13 vendor the bridge must match.
+   **Bounded vendor provenance (first evidence):** the selected A13 vendor tree is
+   bound to immutable commit `ee06a2e3` (`android_vendor_xiaomi_wayne-4.19`
+   lineage-20.0). 20 sampled hardware blobs are hashed and their ELF
+   `android_note` API levels measured: **{28, 29, 30, 31, None} — none at API 33
+   (Android 13)**. So the sampled legacy blobs are **not proven Android-13-origin
+   and not proven compatible with hybris-20.0**. See
+   [A13 vendor provenance](bsp/vendor-provenance-a13.md). This is why
+   `vendor-tuple` stays blocked; installed-vendor identity comparison, full vendor
+   enumeration (beyond 20 blobs) and ABI/linker-namespace review remain open.
+   **A13 config prerequisites landed:** `android_version_major 13` in the
+   droid-config spec, plus hybris-20 `task_profiles` packaging and the
+   `libui_compat_layer` build-time note ([details](docs/wayne-android13-config.md)).
 
 **SDK engine gate passed:** [run 47683933267](https://github.com/DevHamid/SailfishOS-wayne/actions/runs/47683933267)
 verified Python 3.11.15, RPM 4.16.1.3, MIC 1.0.15/backend, namespaces, CLI options
