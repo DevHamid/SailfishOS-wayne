@@ -65,7 +65,7 @@ Two independent prerequisites now have executable checks:
    a known-booting wayne tuple. The Android 17 system GSI on the handset does not
    change the vendor the bridge must match.
    **Why A15 (and why the ceiling is the vendor's blobs, not upstream trees):** the
-   installed vendor was reconstructed from a real on-device flashable, and all 59
+   installed vendor was reconstructed from a real on-device vendor package, and all 59
    HAL blobs had their ELF `android_note` API measured: distinct APIs
    **{28, 29, 30, 33, 35}**, with **40/58 blobs at API 35** and the **hybris-critical
    set entirely API 35** (hwcomposer, gralloc, primary + bluetooth audio, graphics
