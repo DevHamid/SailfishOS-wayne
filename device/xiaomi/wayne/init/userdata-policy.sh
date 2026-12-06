@@ -28,13 +28,9 @@ sfos_data_policy() {
             else print "candidate"
         }' "$1") || return 1
     [ "$policy" = candidate ] || { echo "$policy: Android /data fstab policy" >&2; return 1; }
-    state=$(awk -F '\]: \[|\]:? *$' '
-        /^\[ro.crypto.state\]:/ { count++; state=$2 }
-        END { if (count == 1) print state; else print "unknown" }' "$2")
+    state=$(sfos_prop_value "$2" ro.crypto.state)
     [ "$state" = unencrypted ] || { echo "encrypted-or-unknown: ro.crypto.state=$state" >&2; return 1; }
-    crypto_type=$(awk -F '\]: \[|\]:? *$' '
-        /^\[ro.crypto.type\]:/ { count++; type=$2 }
-        END { if (count==1) print type; else print "unknown" }' "$2")
+    crypto_type=$(sfos_prop_value "$2" ro.crypto.type)
     [ -z "$crypto_type" ] || { echo "encrypted-or-unknown: ro.crypto.type=$crypto_type" >&2; return 1; }
     old_uuid=$(sfos_blkid_uuid "$3")
     new_uuid=$(sfos_blkid_uuid "$4")
@@ -42,6 +38,28 @@ sfos_data_policy() {
         echo 'unknown: userdata UUID absent or changed since Android capture' >&2; return 1
     fi
     printf 'unencrypted\n'
+}
+
+# Extract a single getprop-style value from a captured Android properties snapshot.
+# Expected line shape: "[<name>]: [<value>]". Deliberately POSIX-portable awk using only
+# index/substr (NO "\[" escapes, NO -F alternation) so it behaves identically on gawk, the
+# runner's mawk and busybox awk. A missing OR duplicated property yields "unknown" (not
+# empty) so every caller fails closed.
+sfos_prop_value() {
+    awk -v key="$2" '
+        index($0, "[" key "]:") == 1 {
+            count++
+            i = index($0, "]: [")
+            if (i > 0) {
+                v = substr($0, i + 4)
+                sub(/[ \t]+$/, "", v)
+                n = length(v)
+                if (n > 0 && substr(v, n, 1) == "]") v = substr(v, 1, n - 1)
+            } else v = ""
+            val = v
+        }
+        END { if (count == 1) print val; else print "unknown" }
+    ' "$1"
 }
 
 sfos_blkid_uuid() {
