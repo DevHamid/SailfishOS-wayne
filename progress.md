@@ -5,6 +5,35 @@ Technical detail lives in [docs/](docs/). Newest entries at the top.
 
 ---
 
+## 2026-12-06 — Phase 1 started: disk-feasibility measured (big correction)
+
+### The worry, put to rest with real data
+The biggest fear was "the giant Sailfish build won't fit on free GitHub Actions." We built a
+measurement job (`phase1-disk-feasibility`) that cleans the runner, syncs the actual wayne
+adaptation projects, and reports the real numbers. Result — **the fear was based on a wrong
+number.**
+
+### What we actually measured (CI run 47593432344)
+- The runner has **~104 GB free**, not the "14 GB" we kept repeating. Disk was never the wall.
+- Syncing the wayne adaptation projects (device/vendor/kernel/hybris — **not** all of Android)
+  takes **47 seconds** and uses **1.9 GB**.
+
+### What we fixed to get a clean sync
+- The manifest referenced `android_vendor_xiaomi_wayne` at branch `hybris-17.1`, but that repo
+  **only publishes `hybris-16.0`** — so the sync failed. Verified against every referenced repo
+  and corrected. The `-common` trees cover the SoC on 17.1; the Mi 6X-specific vendor is a
+  tracked open task.
+
+### What this changes
+- **Free GitHub Actions is viable for Phase 1.** No rented server, no exotic disk tricks.
+- The real Phase 1 work is **not** build-environment — it's **authoring the missing
+  wayne-specific repos** (device tree, droid-hal packaging, droid-config) and then the
+  **hardware bring-up on a real device**, which is the genuine long pole.
+
+Full data: `docs/phase1-disk-feasibility.md`.
+
+---
+
 ## 2026-12-06 — Research corrections folded in (important)
 
 The deep research pass corrected **two assumptions** we'd been carrying. Both are now captured

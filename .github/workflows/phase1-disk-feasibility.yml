@@ -76,7 +76,7 @@ jobs:
         run: |
           set -o pipefail
           # Sync only the projects named in our manifest (not the whole base).
-          PROJECTS=$(grep -oE 'path="[^"]+"' .repo/local_manifests/wayne.xml | cut -d'"' -f2)
+          PROJECTS=$(grep -vE '^\s*<!--|^\s*-->' .repo/local_manifests/wayne.xml | grep -oE 'path="[^"]+"' | cut -d'"' -f2)
           echo "syncing projects:"; echo "$PROJECTS" | sed 's/^/  /'
           START=$(date +%s)
           # Some wayne-specific repos don't exist yet (we author them in Phase 1), so repo
