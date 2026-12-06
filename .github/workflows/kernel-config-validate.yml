@@ -1,0 +1,106 @@
+name: kernel-config-validate
+
+# Phase 0 proof: validate that the hybris + Waydroid defconfig fragment
+# applies cleanly to the wayne 4.19 tree and that every added symbol
+# resolves to =y in the real build .config.
+#
+# Runs on the free tier (ubuntu-latest, 14 GB). A kernel build fits easily.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'patches/kernel/**'
+      - '.github/workflows/kernel-config-validate.yml'
+  pull_request:
+    paths:
+      - 'patches/kernel/**'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      KERNEL_REPO: DevHamid/LKGeek_sdm660
+      KERNEL_BRANCH: adios-wayne
+      DEFCONFIG: vendor/wayne-oss-perf_defconfig
+    steps:
+      - name: Checkout this repo (has the fragment)
+        uses: actions/checkout@v4
+
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential bc bison flex libssl-dev libelf-dev \
+            clang llvm lld ccache python3
+
+      - name: Fetch kernel tree (shallow)
+        run: |
+          git clone --depth 1 --branch "$KERNEL_BRANCH" \
+            "https://github.com/${KERNEL_REPO}.git" kernel
+          echo "KERNEL_SHA=$(git -C kernel rev-parse --short HEAD)" >> $GITHUB_ENV
+
+      - name: Show kernel version
+        run: |
+          grep -E "^VERSION|^PATCHLEVEL|^SUBLEVEL" kernel/Makefile
+
+      - name: Append hybris+Waydroid fragment to defconfig
+        run: |
+          DEF="kernel/arch/arm64/configs/${DEFCONFIG}"
+          cp "$DEF" "${DEF}.orig"
+          # strip comment header lines from the fragment, keep CONFIG_ lines
+          grep -E "^CONFIG_" patches/kernel/wayne-4.19-hybris-waydroid.config >> "$DEF"
+          echo "--- appended lines ---"
+          grep -E "^CONFIG_" patches/kernel/wayne-4.19-hybris-waydroid.config
+          echo "defconfig lines: $(wc -l < "$DEF")"
+
+      - name: Generate .config from defconfig
+        working-directory: kernel
+        run: |
+          make ARCH=arm64 "${DEFCONFIG}" 2>&1 | tail -20
+          test -f .config || { echo "::error::.config not generated"; exit 1; }
+
+      - name: Verify each added symbol resolved to =y
+        working-directory: kernel
+        run: |
+          set -o pipefail
+          FAIL=0
+          for sym in SYNC SYNC_FILE SW_SYNC MEMFD_CREATE \
+                     ANDROID_LOW_MEMORY_KILLER CGROUP_PIDS CGROUP_CPUACCT \
+                     NF_TABLES_INET NFT_MASQ NFT_NAT; do
+            line=$(grep -E "^CONFIG_${sym}=" .config || true)
+            if echo "$line" | grep -q "=y"; then
+              echo "OK   CONFIG_${sym}=y"
+            else
+              echo "MISS CONFIG_${sym}  (resolved: '${line:-<absent>}')"
+              echo "::warning::CONFIG_${sym} did not resolve to =y — check Kconfig deps"
+              FAIL=1
+            fi
+          done
+          # sanity: the pre-existing foundation must still be on
+          for sym in ANDROID_BINDER_IPC ANDROID_BINDERFS ASHMEM \
+                     NAMESPACES PID_NS NET_NS VETH BRIDGE QCOM_KGSL FB_MSM_MDSS; do
+            grep -qE "^CONFIG_${sym}=y" .config \
+              && echo "OK   foundation CONFIG_${sym}=y" \
+              || { echo "::error::foundation symbol CONFIG_${sym} lost!"; FAIL=1; }
+          done
+          if [ "$FAIL" -ne 0 ]; then
+            echo "::error::One or more symbols did not resolve. See warnings above."
+            exit 1
+          fi
+          echo "ALL SYMBOLS RESOLVED =y"
+
+      - name: Attempt full kernel build (AnyKernel-free, just bzImage/dtb)
+        working-directory: kernel
+        run: |
+          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-gnu- -j"$(nproc)" 2>&1 | tail -40
+          echo "build exit: $?"
+        continue-on-error: true   # report but don't fail the run on toolchain quirks
+
+      - name: Upload resolved config
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wayne-oss-perf-resolved-config
+          path: kernel/.config
