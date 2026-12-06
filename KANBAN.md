@@ -79,5 +79,47 @@ It took 6 CI rounds to get here; the failures were all real and each was root-ca
 2026-12-06 incident rule is NOT being released for device testing. The gate to a bootable
 system remains the **Sailfish rootfs** (Phase 1, the #1 blocker).
 
+## 🔬 THREE RESEARCH TRACKS COMPLETED (2026-12-06 night) — commits 7b00cd0 / 40a00b8 / 3796ad9
+Parallel, grounded (every claim line-linked to the real resolved config or a cited URL; unknowns
+marked UNKNOWN). Three of our earlier assumptions were CORRECTED.
+
+### Track 1 — Sailfish ROOTFS (the #1 blocker): BLOCKED for a qualified CI rootfs (correctly fail-closed)
+- Mi A2 (`jasmine_sprout`, same SDM660) Sailfish port EXISTS but is **archived**; its newer
+  4.1.0.24 candidate is **explicitly non-booting**; latest non-prerelease is the 4.0.1.48 ARM64
+  preview. **No current signed `droid-hal-wayne`/`jasmine_sprout` RPM repo or exact NEVRAs resolved.**
+- **Correction:** upstream latest SailfishOS is **5.2.0.22** (released Oct 26), **not 5.1.x**.
+- 🚨 **SAFETY:** the donor's flashing config maps `boot` to **mmcblk0p62 — which is VENDOR on
+  wayne**. **Do NOT reuse the donor's partition config** (would brick). wayne is A-only, boot=p58.
+- Donor tuple is Android 10 / hybris-17.1 / kernel 4.4.247 — **not automatically compatible** with
+  our custom 4.19.325 or the saved Android-15 vendor files.
+- `scripts/build_sailfish_rootfs` stays **fail-closed** (`ready=false`), 29 host tests pass, no
+  fake build, no CI/release dispatched. Precise unblock list recorded in `rootfs/upstream-sources.json`.
+- **Unblock needs (human-supplied):** a qualified release/SDK lane (5.1.0.11 has real Platform SDK
+  3.13.5) + signed `droid-hal-wayne`/`droid-config-wayne`/`droid-hal-version-wayne` RPMs with exact
+  NEVRAs + the full wayne Android/kernel/config/vendor/firmware tuple.
+
+### Track 2 — KERNEL AUDIT: 18 subsystems, 143 line-linked claims (docs/kernel-audit.md)
+- **In good shape (enabled):** MDSS/WLED display+backlight, KGSL/ION/fences, Novatek touch,
+  CLD/ICNSS Wi-Fi, modem transports/RMNET, ASoC/QDSP6v2/avtimer, FPC fingerprint, SSC sensors,
+  DWC3/configfs USB, charging/thermal/PM, binder + container networking. (These are build/config
+  foundations, NOT Sailfish runtime passes.)
+- **Concrete kernel gap:** `CONFIG_BT_HCIVHCI` disabled — needed for Sailfish's bluebinder
+  (Android-BT) route. USB ECM disabled but conditional (ACM/NCM/RNDIS are on).
+- **Correction (panel):** captured NT36672 Tianma 1080×2160 + `bl_ctrl_wled` = **WLED-backlit LCD
+  (FHD+), NOT AMOLED**. AMOLED is not verified — do not enable AMOLED regulators from that premise.
+- **P0 gaps:** qualified rootfs/BSP handoff + authed mgmt; actual USB UDC binding; display/touch
+  resume; carrier-qualified calls/SMS/data + call audio + proximity; safe charging/suspend/wake.
+
+### Track 3 — WAYDROID: conditional GO (after Sailfish base works)
+- ✅ **Good news:** the wayne 4.19.325 kernel **already has binderfs** (`CONFIG_ANDROID_BINDER_IPC=y`,
+  `CONFIG_ANDROID_BINDERFS=y`) — **no backport needed**. Waydroid needs independent binder contexts
+  mapped into the container (binder/vndbinder/hwbinder).
+- **Adreno 512 = A5xx:** Mesa **Turnip (Vulkan) excludes A5xx** → no Vulkan accel. Freedreno Gallium
+  supports A512 GLES **but upstream Gallium does NOT support this downstream KGSL interface**
+  (MR !21570 closed/unmerged) → hardware GLES via vendor libs + a HALIUM/Wayland bridge is
+  plausible but **unverified**. Software fallback (SwiftShader/llvmpipe) works but isn't accel.
+- Waydroid **on Sailfish is officially supported** (community integration listed in Waydroid docs).
+  Latest tools **1.6.3**. A software-rendered PoC is realistic once the Sailfish base boots.
+
 ---
 *Updated 2026-12-06 evening after the first flashable boot image + IPA datapath restoration.*
