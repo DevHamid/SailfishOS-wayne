@@ -63,9 +63,11 @@ Two independent prerequisites now have executable checks:
 Both observations and the first real execution result are recorded in
 [SDK runner evidence](docs/sdk-probe/runs.md): acquisition succeeded with actual
 SHA256 `7b2c351b888f6a3d1a9ff8ced5a341805d87b14f056f00e391c15e194b786e4f`;
-the complete engine probe failed on the emulator/help checks while Python 3.11.15,
-RPM 4.16.1.3 and MIC 1.0.15/backend ran successfully. Do not call that a qualified
-SDK or rootfs.
+the initial complete engine probe failed on emulator/help checks while Python
+3.11.15, RPM 4.16.1.3 and MIC 1.0.15/backend ran successfully. A corrected run
+passed the MIC help check and proved the QEMU package/binary already exists;
+its static classification still fails and is under investigation. Do not call
+that a qualified SDK or rootfs.
 
 The first source repairs are implemented and regression-tested: BoardConfig and
 RPM specs are no longer inherited as Android product makefiles; the nonexistent

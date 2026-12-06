@@ -39,7 +39,12 @@ print(json.dumps({'mic_source': mic.__file__, 'search_patterns': patterns,
 for command in (['rpm', '-qa', '--qf', '%{NAME} %{VERSION}-%{RELEASE}.%{ARCH}\\n'],
                 ['rpm', '-ql', 'qemu-usermode-static'],
                 ['rpm', '-ql', 'qemu-usermode'],
-                ['rpm', '-qf', '/usr/bin/qemu-aarch64', '/usr/bin/qemu-aarch64-static']):
+                ['rpm', '-qf', '/usr/bin/qemu-aarch64', '/usr/bin/qemu-aarch64-static'],
+                ['file', '/usr/bin/qemu-aarch64-static'],
+                ['readelf', '-l', '-d', '/usr/bin/qemu-aarch64-static'],
+                ['sha256sum', '/usr/bin/qemu-aarch64-static'],
+                ['/usr/bin/qemu-aarch64-static', '--version'],
+                ['/usr/bin/qemu-aarch64-static', '/probe/hello-aarch64']):
     print('DIAGNOSTIC COMMAND: ' + repr(command), flush=True)
     subprocess.run(command, check=False)
 '''

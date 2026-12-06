@@ -43,6 +43,24 @@ separate qualification run. The production lock was not approved or changed.
   [failed verdict](runs/47682254585/verdict.json). The failed verdict is preserved,
   not rewritten into a passing result.
 
+## Corrected native probe: package present, classification still fails
+
+[Run 47683187056](https://github.com/DevHamid/SailfishOS-wayne/actions/runs/47683187056)
+executed source `dd4a5ff7bc2449232673e8ff917462479e174dc6` against the same
+reviewed SDK archive. The corrected `mic create --help` check passed.
+
+The [actual inventory](runs/47683187056/runtime.json) lists
+`qemu-usermode-static-5.1.0+git4-1.7.5.jolla.i486` installed, with
+`/usr/bin/qemu-aarch64-static` present. MIC's `is_statically_linked()` returns
+false for it; that function matches the text `, statically linked, ` from `file`.
+The [verdict remains failed](runs/47683187056/verdict.json). A missing package is
+**not** the established cause; installing another copy is not justified.
+
+The next diagnostic records `file`, ELF headers, binary SHA256, emulator version
+and a direct fixture execution separately from the strict gate. This separates a
+classification defect from an actual executable/runtime defect without masking
+or overwriting the failed native evidence.
+
 ## Engineering follow-up
 
 Correct the MIC help-level probe with a regression test, preserve both native

@@ -23,7 +23,10 @@
   Qualification run [47682254585](https://github.com/DevHamid/SailfishOS-wayne/actions/runs/47682254585)
   **failed** on native emulator selection and a wrong-level MIC help assertion;
   Python 3.11.15, RPM 4.16.1.3, MIC 1.0.15/backend and netns executed successfully.
-  [Raw reports and follow-up](docs/sdk-probe/runs.md). Production lock unchanged.
+  [Raw reports and follow-up](docs/sdk-probe/runs.md). Corrected run 47683187056
+  passed MIC help and proved the static-QEMU package/file exists, but MIC's static
+  classifier rejects it; inspect ELF/runtime before adding packages. Production
+  lock unchanged.
 - **Source repairs integrated:** invalid BoardConfig/RPM product inheritance,
   nonexistent module copy and URL-valued kernel source corrected; installer
   packaging disabled by removing the macro definition entirely. Existing 4.19

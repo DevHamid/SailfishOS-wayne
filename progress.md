@@ -45,10 +45,12 @@ are unchanged; this is not a complete hardware bridge yet.
 
 The real GitHub check acquired the official kit,
 recorded its fingerprint and executed it on a disposable runner. Python and the
-RPM/image-builder backend work. The complete check **failed**, honestly: one
-help check used the wrong command level, and the two checked locations did not
-provide the required ARM64 emulator. We are correcting the probe and engineering
-an explicit, traceable emulator setup—not pretending an OS was built. Actual
+RPM/image-builder backend work. The initial check **failed**, honestly: one
+help check used the wrong command level, and no emulator passed its static check.
+The corrected cloud run passed the help check and showed that the emulator
+package and file **are already installed**. Our static-binary check rejects it;
+we are now distinguishing a checker problem from a real executable problem before
+adding anything to the kit. No OS has been built. Actual
 [run results and reports](docs/sdk-probe/runs.md) are saved for reuse.
 
 ---
