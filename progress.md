@@ -1,3 +1,42 @@
+## 2026-12-06 — Boot image shipped as a Release + the data path restored (milestone)
+
+### What you can now download
+The project publishes **real, verified boot images as GitHub Releases**. Two are live:
+- **`hybris-boot-v0.1.0`** — the first flashable `hybris-boot.img` (our kernel + a Sailfish
+  initramfs), byte-verified (valid `ANDROID!` header, kernel + 2 device-tree blobs, a 946 KB
+  initramfs with a real `init`, `fstab.wayne`, touch config, and the helper tools).
+- **`hybris-boot-v0.1.1`** — same image but with the **cellular-data path (IPA) compiled in**.
+
+### A release made itself
+A new workflow (`release.yml`) now turns a tagged build into a polished GitHub Release —
+friendly summary, the image's SHA-256, a checksum file, and a flashing-safety warning —
+reusing the existing build workflow instead of duplicating it.
+
+### The important fix: the "mobile data" path is genuinely in now
+A previous step had **silently disabled IPA** (the kernel subsystem that offloads cellular
+data) just to get a clean compile. A build that links but has the data path switched off looks
+perfectly healthy — that's the trap. We restored it properly and **proved it**:
+- The built config now says `CONFIG_IPA`, `CONFIG_IPA3`, `CONFIG_RNDIS_IPA`, `CONFIG_ECM_IPA = y`.
+- Real compiled objects exist: `ipa_api.o` plus every data-path client (`rndis_ipa`, `ecm_ipa`,
+  `ipa_usb`, `ipa_wdi3`/`ipa_wigig`/`ipa_gsb`, `ipa_mhi_client`, `ipa_uc_offload`, `odu_bridge`).
+- The kernel grew by **+593 KB** of actual IPA code.
+
+Getting it to compile took fixing a real bug three times over (the honest version):
+1. The feature was still **switched off in the config** — turning on the Makefile did nothing.
+2. The first fix for a missing trace header used a flag the **4.19 build system ignores**
+   (`EXTRA_CFLAGS`) — a silent no-op that cost a whole build cycle. The real knob is `ccflags-y`.
+3. The header lived in **two subfolders**, so the include path had to point at each one.
+
+### Where this leaves us (honest)
+Still **boot-only** and **not device-boot-tested** — there's no Sailfish system behind the image
+yet, so the first boot is a *"does the kernel + init start?"* check, not a working OS. Compiling
+the data path is **necessary for mobile data, not proof** that calls/SMS/data work — that needs
+the rootfs, the hardware bridge, and a real phone. **Camera drivers are still switched off**
+(that's the next kernel task), and the big one — **getting a Sailfish system to boot and reach
+its startup manager, controllable over USB/Wi-Fi without the screen** — is now the main focus.
+
+---
+
 ## 2026-12-06 — Cellular-data datapath (IPA) restored for real
 
 ### Why this matters

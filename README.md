@@ -9,7 +9,7 @@
 >
 > Doubles as a **reusable device-porting knowledge base** for future phones.
 
-![status](https://img.shields.io/badge/status-Phase%200%20done%20·%20boot--image%20CI%20in%20progress-blue)
+![status](https://img.shields.io/badge/status-boot%20image%20built%20%2B%20releases%20v0.1.1%20·%20rootfs%20bring--up%20next-blue)
 ![device](https://img.shields.io/badge/device-Xiaomi%20Mi%206X%20(wayne)-green)
 ![soc](https://img.shields.io/badge/SoC-Qualcomm%20SDM660-orange)
 
@@ -51,12 +51,19 @@ See **[progress.md](progress.md)** for the human-friendly changelog and
 | Phase | Goal | Status |
 |---|---|---|
 | 0 | Kernel prep (hybris + Waydroid config) | **complete — compiles + links, CI green** |
-| 0.5 | Build flashable `hybris-boot.img` (kernel + initramfs) on CI | **in progress — first image** |
-| 1 | droid-hal boots to a shell | not started |
-| 2 | Sailfish UI (Lipstick) up | not started |
-| 3 | Waydroid (Android apps) | not started |
-| 4 | Modem / RIL (calls, SMS, data) | not started |
+| 0.5 | Build flashable `hybris-boot.img` + release automation | **done — verified image + Releases `v0.1.0`/`v0.1.1`** |
+| 0.6 | Cellular-data datapath (IPA) compiled in | **done — `CONFIG_IPA/IPA3/RNDIS_IPA/ECM_IPA=y`, real `.o` objects (v0.1.1)** |
+| 0.7 | Camera ISP drivers compiled in (un-gate + fix clang) | **in progress** |
+| 1 | Sailfish rootfs + droid-hal **boots to systemd** (headless mgmt shell) | **in progress — the #1 blocker** |
+| 2 | Display + touch up (measured from a shell) | not started |
+| 3 | Waydroid (Android apps) — note Adreno 512 = **A5xx**, Turnip does **not** apply | not started |
+| 4 | Modem / RIL (calls, SMS, data) — native pocket modem | not started |
 | 5 | Daily-driver hardening | not started |
+
+> **The image is currently BOOT-ONLY** (`rootfs_included: false`): kernel + initramfs, no
+> Sailfish rootfs behind it. The first `fastboot boot` is a *liveness test*, not a working OS.
+> Phase 1 (rootfs reaching systemd) is the real gate to everything after it — see
+> [`KANBAN.md`](KANBAN.md) and [`docs/research-daily-driver.md`](docs/research-daily-driver.md).
 
 ## Repository layout
 
@@ -65,6 +72,8 @@ README.md               this file — technical overview + quick start
 progress.md             consumer-friendly progress log (plain English)
 docs/
   corrections-and-caveats.md  READ FIRST — findings that correct earlier assumptions
+  research-daily-driver.md    43KB cited feasibility report (drove the P0 re-order)
+  rootfs-bringup.md           rootfs -> systemd handoff + encryption gate + mgmt shell
   technical-plan.md     the full researched porting plan (deep, cited)
   porting-methodology.md  reusable ground-up methodology for ANY device
   device-hw-profile.md    VERIFIED hardware (partition map, display, A-only) from live device
