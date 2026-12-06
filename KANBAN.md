@@ -47,5 +47,17 @@
 - **Build-identity:** the workflow uses `vendor/wayne-oss-perf_defconfig` on `adios-wayne` (not the `Wayne_4.19_hybris_defconfig` name). Track the *actual* config for provenance.
 - **Android version mismatch:** working Android is 15; hybris references are Android 10 — needs explicit compat testing.
 
+
+## 🚨 INCIDENT (2026-12-06) — boot-only image was flashed, device bootlooped (RECOVERED)
+The first device test was done with `fastboot flash boot` (not the intended RAM-only
+`fastboot boot`). Because every image so far is BOOT-ONLY (kernel + starter ramdisk, **no
+Sailfish rootfs**), the device hung on the Xiaomi logo and bootlooped. **Recovery:**
+`fastboot flash boot <stock-backup>.img` restored Android — bootloader was alive throughout,
+only `boot` (p58) was ever touched. Root cause of the scare: the releases were labelled
+"flashable", which is wrong for a boot-only image. **Both releases now titled "⚠️ BOOT-ONLY —
+`fastboot boot` ONLY, DO NOT FLASH"** with a STOP block at the top. **Going forward:** no image
+is shared for device testing until it can boot to *something* (needs the Sailfish rootfs), and
+it is always tested via `fastboot boot` (RAM-only), never flashed.
+
 ---
 *Updated 2026-12-06 evening after the first flashable boot image + IPA datapath restoration.*
