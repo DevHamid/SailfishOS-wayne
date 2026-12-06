@@ -1,0 +1,114 @@
+name: phase1-disk-feasibility
+
+# Phase 1 measurement job.
+#
+# PURPOSE: produce REAL data on whether a pruned mer-hybris Android adaptation checkout
+# fits a free 14 GB runner, and how long a shallow sync takes. This is the feasibility gate
+# the technical plan (docs/technical-plan.md §5) requires BEFORE attempting any compile.
+#
+# This job deliberately does NOT build anything. It:
+#   1. cleans disposable preinstalled SDKs (narrow, reviewed recipe),
+#   2. records free disk at each stage,
+#   3. `repo init` + shallow-syncs ONLY the device/vendor/kernel/libhybris projects from
+#      manifests/wayne.xml (not a full AOSP tree),
+#   4. reports measured usage + timing so we can size the real cold-stage job.
+#
+# Run it, read the numbers, then decide. Do not assume; measure.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'manifests/**'
+      - '.github/workflows/phase1-disk-feasibility.yml'
+
+env:
+  ANDROID_ROOT: /home/runner/android
+  MANIFEST_BRANCH: hybris-17.1
+
+jobs:
+  measure:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout this repo (has manifests/)
+        uses: actions/checkout@v4
+
+      - name: Report baseline disk
+        run: |
+          echo "=== baseline ==="
+          df -h "$GITHUB_WORKSPACE" /  | sed 's/^/  /'
+          echo "WORKSPACE_FREE_BYTES=$(stat -f -c %a "$GITHUB_WORKSPACE")" >> $GITHUB_ENV || true
+
+      - name: Clean disposable preinstalled SDKs (narrow recipe)
+        run: |
+          set -euo pipefail
+          echo "=== before cleanup ==="
+          df -h / | tail -1
+          sudo du -x -h -d1 /usr/local/lib /usr/share /opt 2>/dev/null | sort -rh | head -10 || true
+          # App-development SDKs only; NOT the build toolchain we may need later.
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get clean
+          docker image prune -af >/dev/null 2>&1 || true
+          echo "=== after cleanup ==="
+          df -h / | tail -1
+
+      - name: Install repo + git-lfs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq repo git-lfs python3 || true
+          repo --version 2>/dev/null | head -1 || { echo "::error::repo not installed"; exit 1; }
+
+      - name: Init repo with wayne manifest
+        working-directory: /home/runner
+        run: |
+          mkdir -p "$ANDROID_ROOT" && cd "$ANDROID_ROOT"
+          repo init -u https://github.com/mer-hybris/android.git -b "$MANIFEST_BRANCH" \
+            --depth=1 2>&1 | tail -5
+          mkdir -p .repo/local_manifests
+          cp "$GITHUB_WORKSPACE/manifests/wayne.xml" .repo/local_manifests/wayne.xml
+          echo "=== local manifest ==="
+          cat .repo/local_manifests/wayne.xml | grep -E 'name=' | sed 's/^/  /'
+          echo "=== disk after init ==="
+          df -h / | tail -1
+
+      - name: Shallow-sync ONLY the adaptation projects (measure time + size)
+        working-directory: /home/runner/android
+        run: |
+          set -o pipefail
+          # Sync only the projects named in our manifest (not the whole base).
+          PROJECTS=$(grep -oE 'path="[^"]+"' .repo/local_manifests/wayne.xml | cut -d'"' -f2)
+          echo "syncing projects:"; echo "$PROJECTS" | sed 's/^/  /'
+          START=$(date +%s)
+          repo sync -c --no-clone-bundle --depth=1 -j2 $PROJECTS 2>&1 | tail -25
+          END=$(date +%s)
+          echo "SYNC_SECONDS=$((END-START))" >> $GITHUB_ENV
+          echo "sync took $((END-START))s"
+          echo "=== disk after sync ==="
+          df -h / | tail -1
+          du -sh "$ANDROID_ROOT" 2>/dev/null | sed 's/^/  android root: /'
+
+      - name: Record measured numbers
+        if: always()
+        run: |
+          {
+            echo "### Phase 1 disk-feasibility measurement"
+            echo
+            echo "| stage | free disk |"
+            echo "|---|---|"
+            echo "| after cleanup | $(df -h / | tail -1 | awk '{print $4}') |"
+            echo
+            echo "- shallow adaptation sync time: **${SYNC_SECONDS:-n/a}s**"
+            echo "- android root size: **$(du -sh "$ANDROID_ROOT" 2>/dev/null | cut -f1 || echo n/a)**"
+            echo "- final free: **$(df -h / | tail -1 | awk '{print $4}')**"
+            echo
+            echo "Compare against the compile-stage requirement before attempting job A."
+          } >> $GITHUB_STEP_SUMMARY
+          cat $GITHUB_STEP_SUMMARY
+
+      - name: Save sync log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase1-sync-log
+          path: /home/runner/android/.repo/**/*.log
+          if-no-files-found: ignore
