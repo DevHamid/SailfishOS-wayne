@@ -1,3 +1,5 @@
+> Plain-language progress for non-coders: [PROGRESS.md](PROGRESS.md) · Live board: [KANBAN.md](KANBAN.md)
+
 > See [KANBAN.md](KANBAN.md) for the live board + decision record.
 
 # SailfishOS-wayne
@@ -64,6 +66,9 @@ docs/
   corrections-and-caveats.md  READ FIRST — findings that correct earlier assumptions
   technical-plan.md     the full researched porting plan (deep, cited)
   porting-methodology.md  reusable ground-up methodology for ANY device
+  device-hw-profile.md    VERIFIED hardware (partition map, display, A-only) from live device
+  device-bringup-data.md  root-captured kernel cmdline, input devices, SoC info
+  blob-inventory.md       verified proprietary driver coverage (Adreno GPU, qcrild modem)
   kernel-audit.md       defconfig audit: what's on / what we add and why
 patches/
   kernel/               defconfig fragments (hybris + Waydroid enablement)
