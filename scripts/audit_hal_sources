@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Read-only offline source audit. Never syncs, builds or qualifies a rootfs."""
+import json
+import pathlib
+import re
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROLES = {"base_manifest", "device_wayne", "device_sdm660", "device_wayne_common",
+         "vendor_sdm660", "vendor_wayne_common", "kernel", "dhd", "droid_configs",
+         "droid_hal_version"}
+PARTITIONS = {"boot": "mmcblk0p58", "recovery": "mmcblk0p59",
+              "vendor": "mmcblk0p62", "userdata": "mmcblk0p64"}
+
+
+def safe_path(value):
+    return (isinstance(value, str) and bool(value)
+            and not pathlib.PurePosixPath(value).is_absolute()
+            and all(p not in ("", ".", "..") for p in value.split("/"))
+            and "\\" not in value)
+
+
+def validate_lock(lock):
+    """Check reference identity, not compatibility or reproducible-build closure."""
+    errors = []
+    if (lock.get("schema") != 1 or lock.get("status") != "reference-only"
+            or lock.get("qualified_for_wayne") is not False):
+        errors.append("source lock must remain schema 1, reference-only and unqualified")
+    lane = lock.get("lane", {})
+    if any(lane.get(k) != v for k, v in {
+            "android_version": "10", "hybris_branch": "hybris-17.1",
+            "kernel_version": "4.4.247", "kernel_config": "wayne_defconfig"}.items()):
+        errors.append("reference lane is Android 10 / hybris-17.1 / 4.4.247 / wayne_defconfig; mixed lanes need a new review")
+    if lock.get("partition_map") != PARTITIONS:
+        errors.append("wayne partition identity must remain A-only: boot p58, recovery p59, vendor p62, userdata p64")
+    sources = lock.get("sources", [])
+    roles = [s.get("role") for s in sources]
+    if set(roles) != ROLES or len(roles) != len(ROLES):
+        errors.append("missing or duplicate required source roles")
+    by_role = {s.get("role"): s for s in sources}
+    for source in sources:
+        if not re.fullmatch(r"[0-9a-f]{40}", str(source.get("commit", ""))):
+            errors.append("source commit is not an exact lowercase 40-hex SHA: " + str(source.get("role")))
+        if not re.fullmatch(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", str(source.get("repository", ""))):
+            errors.append("source repository must be a public HTTPS GitHub coordinate")
+        path = source.get("android_path")
+        if path is not None and not safe_path(path):
+            errors.append("unsafe Android source path")
+    probes = lock.get("probes", [])
+    if not probes:
+        errors.append("source probes missing")
+    seen = set()
+    for probe in probes:
+        source = by_role.get(probe.get("role"), {})
+        expected = (str(source.get("repository", "")).replace("https://github.com/", "https://raw.githubusercontent.com/")
+                    + "/" + str(source.get("commit", "")) + "/" + str(probe.get("file", "")))
+        if not safe_path(probe.get("cache_path")) or not safe_path(probe.get("file")):
+            errors.append("unsafe source probe path")
+        if probe.get("cache_path") in seen:
+            errors.append("duplicate source probe cache path")
+        seen.add(probe.get("cache_path"))
+        if (probe.get("role") not in by_role or probe.get("url") != expected
+                or not re.fullmatch(r"[0-9a-f]{64}", str(probe.get("sha256", "")))):
+            errors.append("probe must bind repository, immutable commit, file and SHA256")
+    return errors
+
+
+def verify_cache(lock, cache):
+    """Hash only caller-staged bounded source files, never fetch or run them."""
+    import hashlib
+    errors, verified = [], 0
+    cache = pathlib.Path(cache).resolve()
+    for probe in lock["probes"]:
+        relative = probe["cache_path"]
+        if not safe_path(relative):
+            errors.append("unsafe cache path: " + str(relative))
+            continue
+        path = cache / relative
+        try:
+            if not path.resolve().is_relative_to(cache) or path.is_symlink():
+                raise ValueError("source cache escapes or redirects its path")
+            import stat
+            metadata = path.stat()
+            if not stat.S_ISREG(metadata.st_mode):
+                raise ValueError("source probe must be a regular file")
+            if metadata.st_size > 1024 * 1024:
+                raise ValueError("source probe exceeds 1 MiB limit")
+            if hashlib.sha256(path.read_bytes()).hexdigest() != probe["sha256"]:
+                raise ValueError("source probe SHA256 mismatch")
+            verified += 1
+        except (OSError, ValueError) as error:
+            errors.append(f"{relative}: {error}")
+    return errors, verified
+
+
+def inspect_tree(root, lock):
+    """Conservative checks of this monorepo scaffold, not a Make/repo interpreter."""
+    import xml.etree.ElementTree as ET
+    root = pathlib.Path(root)
+    findings = []
+
+    def add(identifier, detail):
+        findings.append({"id": identifier, "detail": detail})
+
+    def active(relative):
+        path = root / relative
+        if not path.is_file():
+            return ""
+        return "\n".join(line.split("#", 1)[0] for line in path.read_text().splitlines())
+
+    manifest = ET.parse(root / "manifests/wayne.xml").getroot()
+    projects = {p.get("path", "").rstrip("/"): p for p in manifest.findall("project")}
+    for path, project in projects.items():
+        if not re.fullmatch(r"[0-9a-f]{40}", project.get("revision", "")):
+            add("manifest-floating", f"{path}: manifest revision is not an immutable commit")
+    for path, identifier in [("device/xiaomi/wayne", "manifest-device"),
+                             ("hybris/droid-configs", "manifest-configs"),
+                             ("hybris/droid-hal-version-wayne", "manifest-version")]:
+        if path not in projects:
+            add(identifier, f"{path} missing; use a real repository or explicit reviewed monorepo staging")
+    rpm = projects.get("rpm")
+    if rpm is not None and rpm.get("name") == "DevHamid/SailfishOS-wayne":
+        add("manifest-rpm-layout", "Cloning this monorepo at rpm/ nests the spec under rpm/droid-hal-wayne/; it does not populate rpm/dhd or rpm/droid-hal-wayne.spec")
+    kernel = next(source for source in lock["sources"] if source["role"] == "kernel")
+    if ("kernel/xiaomi/sdm660" not in projects or
+            projects["kernel/xiaomi/sdm660"].get("revision") != kernel["commit"]):
+        add("kernel-lane", "Current manifest does not use the reference 4.4.247 donor kernel; standalone 4.19 success does not qualify Android-10 HAL ABI")
+
+    board = active("device/xiaomi/wayne/BoardConfig.mk")
+    product = active("device/xiaomi/wayne/device.mk")
+    top = active("device/xiaomi/wayne/wayne.mk")
+    if re.search(r"TARGET_KERNEL_SOURCE\s*:?=\s*https?://", board):
+        add("board-kernel-source", "TARGET_KERNEL_SOURCE must be kernel/xiaomi/sdm660, not a URL")
+    if not re.search(r"^\s*include\s+device/xiaomi/wayne-common/BoardConfigCommon\.mk", board, re.M):
+        add("board-inheritance", "BoardConfig omits wayne-common -> sdm660-common -> vendor BoardConfig inheritance")
+    if re.search(r"inherit-product[^\n]*BoardConfig\.mk", product + top):
+        add("product-boardconfig", "BoardConfig is not a product makefile")
+    if re.search(r"inherit-product[^\n]*\.spec", product + top):
+        add("product-rpm", "RPM spec files must not be inherited as Android makefiles")
+    if "device/xiaomi/wayne-common/wayne.mk" not in product:
+        add("product-base", "Device product omits wayne-common/wayne.mk -> sdm660.mk and vendor inheritance")
+    for match in re.finditer(r"(device/xiaomi/wayne/[^\s:]+):[^\s]+", product + top):
+        if not (root / match[1]).is_file():
+            add("copy-source", f"PRODUCT_COPY_FILES source absent or not a file: {match[1]}")
+    for path, identifier in [
+            ("droid-hal-wayne/dhd/droid-hal-device.inc", "hal-helper"),
+            ("droid-config-wayne/droid-configs-device/droid-configs.inc", "configs-helper"),
+            ("droid-hal-version-wayne/rpm/droid-hal-version-wayne.spec", "version-spec")]:
+        if not (root / path).is_file():
+            add(identifier, f"Missing {path}; .gitmodules text alone does not materialize a pinned helper")
+    if re.search(r"^\s*%(?:define|global)\s+installable_zip\b", active("droid-hal-wayne/droid-hal-wayne.spec"), re.M):
+        add("installer-unreviewed", "installable_zip is enabled before wayne updater/flashing policy has been reviewed; do not copy jasmine boot p62")
+    if not (root / "device/xiaomi/wayne/rootdir/etc/fstab.qcom").is_file():
+        add("android-fstab", "No Android fs_mgr fstab.qcom source; droid-config sparse/etc/fstab.wayne is Linux fstab, not the Android input used by dhd makefstab")
+    # Only active source/config lines count; comments about A/B must not trigger.
+    texts = []
+    for folder in ("device/xiaomi/wayne", "droid-config-wayne"):
+        for file in (root / folder).rglob("*"):
+            if file.is_file() and (file.suffix in (".mk", ".rc") or "fstab" in file.name or file.name == "device-info"):
+                texts.append(active(file.relative_to(root)))
+    text = "\n".join(texts)
+    if (re.search(r"\b(?:AB_OTA_UPDATER|BOARD_USES_RECOVERY_AS_BOOT|TARGET_NO_RECOVERY)\s*:?=\s*true\b", text)
+            or re.search(r"\bslotselect\b|by-name/\w+_[ab]\b", text)
+            or re.search(r"PART_REAL_1\s*=\s*[\"']?mmcblk0p62", text)):
+        add("a-only", "A/B, slotselect, recovery-as-boot or jasmine boot p62 mapping detected; wayne is A-only boot p58, recovery p59")
+    return findings
+
+
+def main():
+    import argparse
+    import xml.etree.ElementTree as ET
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=pathlib.Path, default=ROOT)
+    parser.add_argument("--lock", type=pathlib.Path)
+    parser.add_argument("--source-cache", type=pathlib.Path,
+                        help="Read pre-staged probe files listed by cache_path; never download")
+    args = parser.parse_args()
+    report = {
+        "ready": False,
+        "source_preflight_passed": False,
+        "network": "none",
+        "qualification": "source audit only; no build, RPM, rootfs or device qualification",
+        "lock_valid": False,
+        "verified_probes": 0,
+        "blockers": [],
+    }
+    blockers = report["blockers"]
+    try:
+        lock = json.loads((args.lock or args.root / "bsp/source-inputs.lock.json").read_text())
+        errors = validate_lock(lock)
+        blockers.extend({"id": "source-lock", "detail": error} for error in errors)
+        report["lock_valid"] = not errors
+        if not errors:
+            if args.source_cache is None:
+                blockers.append({"id": "source-cache", "detail": "Probe bytes not checked; pass --source-cache with pre-staged files"})
+            else:
+                cache_errors, report["verified_probes"] = verify_cache(lock, args.source_cache)
+                blockers.extend({"id": "source-cache", "detail": error} for error in cache_errors)
+            blockers.extend(inspect_tree(args.root, lock))
+            blockers.append({"id": "manifest-closure", "detail": "Reference pins do not resolve all repo manifest includes, patch inputs, projects and submodules; acquire reviewed repo manifest -r before any build"})
+            if lock["lane"].get("vendor_android_version") != "10":
+                blockers.append({"id": "vendor-tuple", "detail": "No Android-10-compatible wayne vendor extraction qualified; neither hybris-16 monolithic vendor nor captured Android 15 is accepted"})
+            if not re.fullmatch(r"[0-9a-f]{64}", str(lock["lane"].get("firmware_snapshot_sha256", ""))):
+                blockers.append({"id": "firmware-tuple", "detail": "Firmware provenance and snapshot remain unresolved"})
+            blockers.extend({"id": "unresolved", "detail": item} for item in lock.get("unresolved", []))
+    except (OSError, ValueError, TypeError, AttributeError, KeyError, ET.ParseError) as error:
+        blockers.insert(0, {"id": "input-error", "detail": str(error)})
+    report["source_preflight_passed"] = not blockers
+    print(json.dumps(report, indent=2))
+    return 2 if blockers else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
