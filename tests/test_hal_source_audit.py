@@ -84,11 +84,28 @@ def test_actual_tree_reports_source_and_packaging_blockers():
     ids = {item["id"] for item in findings}
     assert {
         "manifest-floating", "manifest-device", "manifest-configs", "manifest-version",
-        "manifest-rpm-layout", "kernel-lane", "board-kernel-source",
-        "board-inheritance", "product-boardconfig", "product-rpm",
-        "product-base", "copy-source", "hal-helper", "configs-helper",
-        "version-spec", "installer-unreviewed", "android-fstab",
+        "manifest-rpm-layout", "kernel-lane", "board-inheritance",
+        "product-base", "hal-helper", "configs-helper",
+        "version-spec", "android-fstab",
     } <= ids
+    assert not {"board-kernel-source", "product-boardconfig", "product-rpm",
+                "copy-source", "installer-unreviewed"} & ids
+
+
+@pytest.mark.parametrize("relative,invalid_line,expected", [
+    ("device/xiaomi/wayne/BoardConfig.mk", "TARGET_KERNEL_SOURCE := https://example.invalid/kernel", "board-kernel-source"),
+    ("device/xiaomi/wayne/device.mk", "$(call inherit-product, device/xiaomi/wayne/BoardConfig.mk)", "product-boardconfig"),
+    ("device/xiaomi/wayne/wayne.mk", "$(call inherit-product-if-exists, droid-hal-wayne/droid-hal-wayne.spec)", "product-rpm"),
+    ("device/xiaomi/wayne/device.mk", "PRODUCT_COPY_FILES += device/xiaomi/wayne/kernel-modules:root/lib/modules", "copy-source"),
+])
+def test_repaired_constructs_still_fail_audit_if_reintroduced(tmp_path, relative, invalid_line, expected):
+    import shutil
+    for directory in ("device", "manifests", "droid-hal-wayne", "droid-config-wayne"):
+        shutil.copytree(ROOT / directory, tmp_path / directory)
+    target = tmp_path / relative
+    target.write_text(target.read_text() + "\n" + invalid_line + "\n")
+    findings = api("inspect_tree")(tmp_path, json.loads(LOCK.read_text()))
+    assert expected in {item["id"] for item in findings}
 
 
 @pytest.mark.parametrize("value", ["0", "false", "1"])
@@ -97,7 +114,8 @@ def test_installer_guard_uses_rpm_macro_existence_not_boolean(tmp_path, value):
     for directory in ("device", "manifests", "droid-hal-wayne", "droid-config-wayne"):
         shutil.copytree(ROOT / directory, tmp_path / directory)
     spec = tmp_path / "droid-hal-wayne/droid-hal-wayne.spec"
-    spec.write_text(spec.read_text().replace("%define installable_zip 1", f"%define installable_zip {value}"))
+    # Inject a bad definition explicitly; the real spec now leaves it undefined.
+    spec.write_text(spec.read_text() + f"\n%define installable_zip {value}\n")
     findings = api("inspect_tree")(tmp_path, json.loads(LOCK.read_text()))
     assert "installer-unreviewed" in {item["id"] for item in findings}
 
@@ -141,7 +159,7 @@ def test_cli_reports_real_blockers_and_keeps_rootfs_lock_untouched():
     report = json.loads(result.stdout)
     assert report["lock_valid"] is True
     assert report["verified_probes"] == 0
-    assert {"source-cache", "vendor-tuple", "firmware-tuple", "manifest-closure", "product-rpm"} <= {f["id"] for f in report["blockers"]}
+    assert {"source-cache", "vendor-tuple", "firmware-tuple", "manifest-closure", "product-base"} <= {f["id"] for f in report["blockers"]}
     assert (ROOT / "rootfs/rootfs.lock.json").read_bytes() == before
 
 

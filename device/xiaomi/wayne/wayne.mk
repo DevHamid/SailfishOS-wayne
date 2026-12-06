@@ -9,9 +9,8 @@ PRODUCT_BRAND   := Xiaomi
 PRODUCT_MODEL   := MI 6X
 PRODUCT_MANUFACTURER := Xiaomi
 
-# droid-hal adaptation wiring (hybris)
-$(call inherit-product-if-exists, droid-hal-wayne/droid-hal-wayne.spec)
-$(call inherit-product-if-exists, droid-config-wayne/droid-config-wayne.spec)
+# HAL/config RPM specs are packaging inputs, not Android product makefiles.
+# Their separate HADK staging remains unresolved; see bsp/SOURCE-AUDIT.md.
 
 # Target boot image
 PRODUCT_COPY_FILES += \

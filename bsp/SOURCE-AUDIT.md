@@ -39,7 +39,24 @@ The LineageOS wayne-specific proprietary list contains only `vendor/etc/MIUI_Dua
 
 Do not uncomment the archived `android_vendor_xiaomi_wayne@bc15cac572d7166db9a7660597fff2004adb8dfa` (`hybris-16.0`) beside the newer common vendor without review. A literal `PRODUCT_COPY_FILES` destination comparison found 817 distinct destinations in this old wayne makefile, 783 in the hybris-17.1 wayne-common makefile, and **759 overlapping destinations**. This is an overlapping bulk vendor tree, not merely the small wayne-specific watermark delta.[8][9] Counts are lexical source-audit observations, not a Make evaluation or proof every duplicate has different bytes. Review binary hashes, ELF dependencies, VINTF/VNDK assumptions, extraction provenance and redistribution terms before accepting blobs. Firmware source and snapshot digest remain unresolved.
 
+## Bounded scaffold repairs after the source audit
+
+Follow-up scope: remove objectively invalid constructs, **not** reconstruct or qualify the Android product. The real A-only wayne product inherits wayne-common product and vendor inputs, while its BoardConfig separately includes common board configuration.[2][3] Those inputs cannot be imported indiscriminately: the pinned common BoardConfig selects a different kernel default and vendor includes, while the current manifest still selects the custom 4.19 lane.[18]
+
+Implemented in the local scaffold:
+
+- Removed the `installable_zip` definition entirely, not a definition with value 0. This preserves the pinned helper's existence-based semantics and leaves updater packaging disabled.[11]
+- Removed BoardConfig from `inherit-product` and removed both RPM specs from Android product inheritance. Kept the real `wayne.mk -> device.mk` product relationship.
+- Removed the nonexistent `device/xiaomi/wayne/kernel-modules:root/lib/modules` copy input without inventing an empty directory or copying unrelated modules. Module packaging remains tied to future reviewed build outputs.
+- Corrected only `TARGET_KERNEL_SOURCE` to the workspace path `kernel/xiaomi/sdm660`, as demonstrated by the common board source; this is not a kernel-selection change.[4]
+
+The current `adios-wayne` branch, `vendor/wayne-oss-perf_defconfig`, manifest tuple, 4.19 workflow, partition sizes/map, boot arguments, hardware properties and every rescue/init source remain unchanged. No common inheritance, vendor makefile, module payload, Android fstab or helper checkout was manufactured. Full reconstruction is deferred until the vendor/kernel decision and source closure are reviewed. Existing guessed HAL module names and init service assumptions are **not** made trustworthy by these syntax repairs.
+
+Four focused regression tests were run failing before their respective repairs, then passing. Integration assertions now require those five repaired audit IDs to be absent while retaining common-inheritance, product-base, source-layout, kernel-lane, vendor, firmware and manifest-closure blockers. Installer mutation tests explicitly inject definitions with values 0, false and 1, so the original safety guard remains exercised. The audit implementation and both lock files were not loosened or changed; `ready` remains false.
+
 ## Concrete local blockers and patch ordering
+
+The following is the original source-audit ordering. The bounded invalid-construct removals described above are now complete; full product reconstruction and all qualification work below remain outstanding.
 
 1. **Replace the synthetic Android product skeleton with a reviewed A-only wayne layer.** Use the pinned wayne tree as the reference, preserve existing rescue/early-init source separately, and inherit wayne-common BoardConfig/product layers. Remove `inherit-product` of BoardConfig and both RPM `.spec` files. `TARGET_KERNEL_SOURCE` must be the workspace path `kernel/xiaomi/sdm660`, not a Git URL; the reference common BoardConfig demonstrates this.[2][3][4] Reconcile the selected kernel's `wayne_defconfig`, boot header offsets and actual captured partition sizes; do not overwrite hardware evidence with donor guesses. Remove the nonexistent `device/xiaomi/wayne/kernel-modules` copy source. Replace guessed `gralloc.default`/`hwcomposer.default` and hand-written qcrild services with the chosen source tree's actual HAL/init/module definitions rather than treating panel/SoC identity as module-name evidence.
 
@@ -86,3 +103,4 @@ The real fetched probe cache for this investigation was `/opt/data/cache/scratch
 [15] https://raw.githubusercontent.com/mer-hybris/hadk-faq/master/README.rst
 [16] https://raw.githubusercontent.com/SailfishOS-MI-A2/droid-config-jasmine_sprout/c4ef076f0cf5008cb59a370ed1086eacada2bdca/sparse/var/lib/flash-partition/device-info
 [17] https://raw.githubusercontent.com/SailfishOS-MI-A2/android_kernel_xiaomi_sdm660/23caa3a67c005f0ed156bc98ad2f3f0bc3c28907/Makefile
+[18] https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/BoardConfigCommon.mk

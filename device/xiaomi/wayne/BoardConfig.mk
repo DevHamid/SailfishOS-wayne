@@ -49,7 +49,9 @@ BOARD_KERNEL_OFFSET         := 0x00008000
 BOARD_RAMDISK_OFFSET        := 0x01000000
 BOARD_KERNEL_TAGS_OFFSET    := 0x00000100
 TARGET_KERNEL_ARCH          := arm64
-TARGET_KERNEL_SOURCE        := https://github.com/DevHamid/LKGeek_sdm660
+# Android expects a checkout path here, not a clone URL. The unchanged local
+# manifest still selects DevHamid/LKGeek_sdm660 at adios-wayne (4.19 lane).
+TARGET_KERNEL_SOURCE        := kernel/xiaomi/sdm660
 TARGET_KERNEL_CONFIG        := vendor/wayne-oss-perf_defconfig
 TARGET_KERNEL_VARIANT       := perf
 TARGET_KERNEL_BRANCH        := adios-wayne

@@ -8,7 +8,9 @@
 %define vendor_pretty Xiaomi
 %define device_pretty Mi 6X
 
-%define installable_zip 1
+# Installer packaging intentionally disabled: leave installable_zip undefined.
+# The pinned dhd helper checks macro existence, so a value of 0 still enables it.
+# A-only wayne flashing/updater policy requires separate review.
 
 %define droid_target_aarch64 1
 %define android_version_major 10

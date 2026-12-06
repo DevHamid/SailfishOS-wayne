@@ -4,8 +4,11 @@
 # Every device-specific setting traces to a verified fact. This file is the
 # droid-hal device layer that pairs with droid-config-wayne + droid-hal-wayne.
 
-# Inherit board config
-$(call inherit-product, device/xiaomi/wayne/BoardConfig.mk)
+# BoardConfig.mk is loaded by Android's board configuration, not inherit-product.
+# This remains an incomplete product: the pinned A-only wayne reference inherits
+# device/xiaomi/wayne-common/wayne.mk and vendor/xiaomi/wayne/wayne-vendor.mk.
+# Do not add those inputs until the vendor/kernel lane is reviewed; see
+# bsp/SOURCE-AUDIT.md (bounded scaffold repairs).
 
 DEVICE_PACKAGE_OVERLAYS := device/xiaomi/wayne/overlay
 
@@ -82,9 +85,8 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.telephony.default_network=9,1 \
     persist.radio.multisim.config=dsds
 
-# --- Kernel modules / firmware from vendor (blob inventory) ---
-PRODUCT_COPY_FILES += \
-    device/xiaomi/wayne/kernel-modules:root/lib/modules
+# Kernel module packaging must use outputs of the reviewed kernel/vendor lane.
+# No device-local kernel-modules input exists; do not invent an empty placeholder.
 
 # KernelSU is baked into the running kernel (context=u:r:ksu:s0) — root for bring-up.
 PRODUCT_PROPERTY_OVERRIDES += \
