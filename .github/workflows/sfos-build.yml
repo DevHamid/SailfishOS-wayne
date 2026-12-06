@@ -143,27 +143,26 @@ jobs:
             echo "=== camera_v2 obj lines after gate (all should be commented) ==="
             grep -nE "camera_v2" "$MSM_MK"
           fi
-          # IPA (IP Accelerator) data-path HW offload driver: same clang
-          # TRACE_INCLUDE '.'-path bug class as camera (ipa_trace.h not found).
-          # Not needed for a hybris boot -- mobile data flows through qcrild/RIL,
-          # not this in-kernel offload driver. Gate it at the Makefile level
-          # (sed tested locally: comments obj-$(CONFIG_IPA) and obj-$(CONFIG_IPA3)).
-          PMSM_MK=drivers/platform/msm/Makefile
-          if [ -f "$PMSM_MK" ]; then
-            sed -i -E 's|^(obj-.*\+= ipa.*)$|#\1|' "$PMSM_MK"
-            echo "=== ipa obj lines after gate (should be commented) ==="
-            grep -nE "\+= ipa" "$PMSM_MK"
+          # RESTORE IPA (IP Accelerator) data-path driver -- the kernel datapath
+          # for cellular data. We previously GATED it to reach a green link, but a
+          # removed IPA is a boot-only compilation workaround, NOT a production
+          # data path. Un-gate ipa/ AND ipa_clients/ TOGETHER (so the ipa_* symbols
+          # resolve) and fix the REAL defect that forced the gate:
+          # TRACE_INCLUDE_PATH := . resolves to the wrong directory in O= builds,
+          # so ipa_trace.h is reported "not found". Fix = add the source tree to
+          # this subsystem's include path so the trace header resolves off srctree.
+          IPAMK=drivers/platform/msm/ipa/Makefile
+          if [ -f "$IPAMK" ]; then
+            if ! grep -q "IPA trace-include fix" "$IPAMK"; then
+              printf '\n# IPA trace-include fix: TRACE_INCLUDE_PATH "." resolves to the wrong\n# dir in O= builds (ipa_trace.h not found). Add the source tree to the\n# include path so the trace header resolves off srctree, not cwd.\nEXTRA_CFLAGS += -I$(srctree)/$(src)\n' >> "$IPAMK"
+            fi
+            echo "=== ipa Makefile trace-include fix present (IPA restored) ==="
+            grep -nE "IPA trace-include fix|EXTRA_CFLAGS" "$IPAMK"
+          else
+            echo "!! ipa Makefile not found at $IPAMK"
           fi
-          # Gating the ipa/ driver dir alone is not enough: the ipa_clients/
-          # (ipa_usb, ecm_ipa, rndis_ipa, ...) still compile and call the now-absent
-          # ipa_* symbols -> undefined-symbol link errors. Comment out the client
-          # obj lines too (sed tested against the real ipa_clients/Makefile).
-          IPAC_MK=drivers/platform/msm/ipa/ipa_clients/Makefile
-          if [ -f "$IPAC_MK" ]; then
-            sed -i -E 's|^obj-.*ipa.*$|#&|' "$IPAC_MK"
-            echo "=== ipa_clients obj lines after gate (all should be commented) ==="
-            grep -nE "^obj-" "$IPAC_MK" || echo "no obj- lines remain"
-          fi
+          # Sanity: confirm ipa obj line is PRESENT (not gated) in msm/Makefile.
+          grep -nE "\+= ipa" drivers/platform/msm/Makefile || echo "(no ipa obj line in msm/Makefile)"
           # Copy the WHOLE fragment, not just ^CONFIG_ lines: the fragment also
           # carries "# CONFIG_x is not set" overrides (e.g. MSM_CAMERA). A ^CONFIG_
           # grep silently DROPS those and the disable never takes effect.
@@ -198,7 +197,10 @@ jobs:
           set -euo pipefail
           export PATH="$CLANG_PATH:$GCC_PATH:$PATH"
           make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- LD=ld.lld \
-            CROSS_COMPILE=aarch64-linux-android- -j"$(nproc)" Image.gz-dtb
+            CROSS_COMPILE=aarch64-linux-android- -k KCFLAGS+=-w -j"$(nproc)" Image.gz-dtb
+          # -k + KCFLAGS+=-w: keep going past the first error and suppress warnings so a
+          # restored driver (IPA) surfaces its COMPLETE clang error list in ONE round,
+          # instead of one error per CI cycle. make still exits non-zero on any failure.
           test -s arch/arm64/boot/Image.gz-dtb
           # Never gzip this combined payload again: that would hide the appended DTBs.
           df -h "$GITHUB_WORKSPACE"
