@@ -6,6 +6,30 @@ FLASH**. Historical entries below record what we knew at the time; later
 corrections and this current summary supersede earlier installation advice,
 feature claims and progress estimates.
 
+## 2026-12-06 (later) — Corrected the Android base and the partition picture
+
+Two things you told us changed the plan for the better:
+
+- **Your vendor is Android 13** (the Android 17 on top is just a generic system
+  image; it does not change the hardware drivers underneath). So the bridge that
+  talks to your hardware must target **Android 13**, not the old Android 10 we had
+  inherited from the Mi A2 reference. We re-selected the build base accordingly
+  and documented why, with the evidence.
+- **Your phone runs a normal (non-dynamic) ROM.** The build config for one Android
+  13 ROM uses "dynamic partitions", but that describes how *that* ROM is assembled,
+  not what your phone actually runs. This is the simpler case for us: we do **not**
+  have to rebuild a combined "super" partition. Flashing stays the simple
+  boot-partition + system-files-in-user-data model.
+
+We also fixed a mistake of our own: we had briefly described your phone as using
+dynamic partitions. It does not. The docs now record your actual layout as the
+source of truth.
+
+**Status is unchanged on safety:** everything is still boot-only, nothing is
+flashed, and the readiness checks still correctly report "not ready" — but now for
+the *right* reasons (the hardware-software combination is genuinely unverified),
+not because of a stale internal setting. All automated checks pass.
+
 ## 2026-12-06 — Working on the missing system, without needing the phone yet
 
 The PC connection works and both phone tools are installed. The read-only ADB

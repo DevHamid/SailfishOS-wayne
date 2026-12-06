@@ -54,11 +54,14 @@ Two independent prerequisites now have executable checks:
    **5.2.0.22** as recorded in the [upstream observations](rootfs/upstream-sources.json).
    A 5.1 engine is not proof of a qualified 5.2 target or rootfs.
 2. **HAL/BSP source audit:** [findings](bsp/SOURCE-AUDIT.md),
-   [reference pins](bsp/source-inputs.lock.json), `scripts/audit_hal_sources`.
-   A real Android-10 A-only wayne tree exists. The experimental Android-10 /
-   hybris-17.1 / 4.4.247 reference lane is **not** a known-booting tuple and does
-   **not** replace the successful 4.19 workflow. Current Android-15 captures are
-   not automatically compatible with this older adaptation.
+   [reference pins](bsp/source-inputs.lock.json), `scripts/audit_hal_sources`,
+   [Android base decision](docs/android-base-decision.md).
+   The device's vendor is **Android 13**, so the selected bridge lane targets
+   **Android 13 / `hybris-20.0`** (documented wayne 4.19 `lineage-20.0` tree).
+   The archived Android-10 / hybris-17.1 / 4.4.247 Mi A2 donor tuple is retained
+   only as **historical reference evidence**, not as the selected lane — it is not
+   a known-booting wayne tuple. The Android 17 system image on the handset does
+   not change the Android 13 vendor the bridge must match.
 
 **SDK engine gate passed:** [run 47683933267](https://github.com/DevHamid/SailfishOS-wayne/actions/runs/47683933267)
 verified Python 3.11.15, RPM 4.16.1.3, MIC 1.0.15/backend, namespaces, CLI options
@@ -91,15 +94,16 @@ lock are refreshed.
 **Source pins closed:** the candidate manifest and audit now use immutable commits
 for 20 upstream sources with 32 checksummed probes, packaging staged at
 `adaptation/wayne` with explicit links into `rpm/` and `hybris/droid-configs/`.
-Offline audit blockers fell from 25 to 10 (`ready=false`, exit 2; 95 tests +
-54 subtests pass). Still open: full `repo manifest -r` closure, kernel ABI,
-Android-10 vendor and firmware provenance.
+Offline audit blockers fell from 25 to 10 (`ready=false`, exit 2). Still open:
+full `repo manifest -r` closure, kernel ABI, Android-13 vendor and firmware
+provenance.
 
-**Kernel lane is deliberately split.** The pinned Android-10 candidate selects the
-archived donor 4.4.247 kernel because hybris/BSP compatibility is evidenced there.
-Our own proven 4.19.325 boot lane is **not** mixed into it. Building a daily driver
-on 4.19 requires an explicit Android-10 vendor plus hybris/kernel ABI qualification
-plan; until then neither lane is qualified for the handset.
+**Kernel lane is deliberately split.** The selected Android-13 bridge lane still
+pins the archived donor 4.4.247 kernel source as *reference* because hybris/BSP
+compatibility is evidenced there. Our own proven 4.19.325 boot lane is **not**
+mixed into it. Building a daily driver on the captured 4.19.325 kernel requires an
+explicit Android-13 vendor plus hybris/kernel ABI qualification plan; until then
+neither lane is qualified for the handset.
 
 ### Gate order
 
