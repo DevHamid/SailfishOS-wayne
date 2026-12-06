@@ -59,5 +59,25 @@ only `boot` (p58) was ever touched. Root cause of the scare: the releases were l
 is shared for device testing until it can boot to *something* (needs the Sailfish rootfs), and
 it is always tested via `fastboot boot` (RAM-only), never flashed.
 
+## ✅ MILESTONE (2026-12-06 night) — first fully-GREEN combined build: camera + rootfs bring-up + IPA
+Run **47667201451** — all **17/17 steps green** on free GitHub Actions. Produced a verified
+`sfos-wayne-camera-rootfs` image (32.7 MB) and `camera-build-diagnostics`. **Proven compiled-in
+(evidence, not a green check):**
+- **Camera ISP restored:** 102 `camera_v2-oss/*.o` objects; `CONFIG_MSM_CAMERA`,
+  `MSMB_CAMERA_OSS`, `MSM_CPP`, `MSM_AVTIMER`, `AVTIMER_LEGACY` all `=y`; ISP↔audio link symbol
+  `msm_isp_set_avtimer_fptr` present in `vmlinux`.
+- **Cellular-data datapath (IPA) retained:** 130 `ipa/*.o` objects; `CONFIG_IPA/IPA3/RNDIS_IPA/ECM_IPA=y`.
+- **Rootfs bring-up initramfs** packed + byte-verified (still `rootfs_included: false`).
+
+It took 6 CI rounds to get here; the failures were all real and each was root-caused:
+(a) host-test portability (runner mawk vs gawk; glibc `MS_*` self-macro — fixed with private
+`WAYNE_MS_*`; kernel `<linux/fs.h>` before libc — fixed by include ordering; `chdir` unused-result),
+(b) a merge regression (main dropped camera commit `992bdfa`'s sensor/IO `ccflags-y` include),
+(c) BusyBox source-build issues (missing blkid/mountpoint probes; duplicate CBQ).
+
+**This proves the PIPELINE, not a bootable OS.** The image is still BOOT-ONLY and per the
+2026-12-06 incident rule is NOT being released for device testing. The gate to a bootable
+system remains the **Sailfish rootfs** (Phase 1, the #1 blocker).
+
 ---
 *Updated 2026-12-06 evening after the first flashable boot image + IPA datapath restoration.*
