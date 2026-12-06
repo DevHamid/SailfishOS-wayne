@@ -1,0 +1,10 @@
+# Pattern with packages for wayne (Xiaomi Mi 6X) configurations
+# Adapted from jolla-configuration-jasmine_sprout.yaml@hybris-17.1 (shared sdm660 layout).
+# Generated in HADK normally via: rpm/dhd/helpers/add_new_device.sh
+
+Description: Pattern with packages for wayne configurations
+Name: jolla-configuration-wayne
+Requires:
+- patterns-sailfish-device-configuration-wayne
+
+Summary: Jolla Configuration wayne
