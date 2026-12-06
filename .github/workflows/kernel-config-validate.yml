@@ -64,17 +64,22 @@ jobs:
         run: |
           mkdir -p tc/gcc64 && cd tc/gcc64
           # Primary: AOSP +archive tarball. Fallback: git clone the prebuilt.
-          wget -q --timeout=60 "$GCC64_URL" -O gcc.tar.gz && tar -xzf gcc.tar.gz 2>/dev/null \
-            || { echo "tarball route failed; cloning prebuilt gcc-4.9"; \
-                 git clone --depth 1 https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 clone; \
-                 mv clone/* . 2>/dev/null || true; }
-          GCCBIN="$(find "$PWD" -type f -name 'aarch64-linux-android-gcc' | head -1 | xargs dirname)"
-          if [ -n "$GCCBIN" ] && [ -x "$GCCBIN/aarch64-linux-android-gcc" ]; then
+          if wget -q --timeout=90 "$GCC64_URL" -O gcc.tar.gz; then
+            tar -xzf gcc.tar.gz 2>/dev/null || echo "tar extract produced nothing"
+          else
+            echo "tarball route failed; cloning prebuilt gcc-4.9"
+            git clone --depth 1 https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 clone || true
+            [ -d clone ] && mv clone/* . 2>/dev/null || true
+          fi
+          # Defensive: find may match nothing; never let dirname/no-operand kill the step.
+          GCCGCC="$(find "$PWD" -type f -name 'aarch64-linux-android-gcc' 2>/dev/null | head -1 || true)"
+          if [ -n "$GCCGCC" ] && [ -x "$GCCGCC" ]; then
+            GCCBIN="$(dirname "$GCCGCC")"
             echo "gcc-4.9 cross: $GCCBIN"
             echo "GCC_PATH=$GCCBIN" >> $GITHUB_ENV
+            echo "HAVE_CROSS_GCC=true" >> $GITHUB_ENV
           else
             # Non-fatal: symbol validation + defconfig only need clang.
-            # A full Image.gz-dtb link needs the cross-ld, so flag it for the build step.
             echo "::warning::gcc-4.9 cross unavailable; will validate config on clang only"
             echo "GCC_PATH=" >> $GITHUB_ENV
             echo "HAVE_CROSS_GCC=false" >> $GITHUB_ENV
