@@ -34,8 +34,10 @@ process can be re-applied to a different device later.
 | Shipped with | Android 8.1 |
 
 > **Note:** `wayne` is the Mi 6X. It is **not** the Mi 6 (`sagit`, SDM835) and **not** the
-> Mi A2 (`jasmine_sprout`) — though the Mi A2 is its sdm660 sibling and has a working
-> (archived) Sailfish port we lean on as prior art.
+> Mi A2 (`jasmine_sprout`) — though the Mi A2 is its sdm660 sibling and has an *archived*
+> Sailfish port we use as an **implementation reference only** (that build is non-booting, so
+> it is not a proven baseline — see
+> [`docs/corrections-and-caveats.md`](docs/corrections-and-caveats.md)).
 
 ## Current status
 
@@ -57,6 +59,7 @@ See **[progress.md](progress.md)** for the human-friendly changelog and
 README.md               this file — technical overview + quick start
 progress.md             consumer-friendly progress log (plain English)
 docs/
+  corrections-and-caveats.md  READ FIRST — findings that correct earlier assumptions
   technical-plan.md     the full researched porting plan (deep, cited)
   porting-methodology.md  reusable ground-up methodology for ANY device
   kernel-audit.md       defconfig audit: what's on / what we add and why

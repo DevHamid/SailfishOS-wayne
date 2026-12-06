@@ -5,6 +5,23 @@ Technical detail lives in [docs/](docs/). Newest entries at the top.
 
 ---
 
+## 2026-12-06 — Research corrections folded in (important)
+
+The deep research pass corrected **two assumptions** we'd been carrying. Both are now captured
+in `docs/corrections-and-caveats.md` so nobody builds on a wrong premise:
+
+1. **The Mi A2 sibling port is not a proven baseline.** Its Android-10 Sailfish build is
+   listed as **non-booting**. It's a useful *implementation reference*, but it does **not**
+   mean "sdm660 Sailfish already works." The hardware-bridge work is real greenfield effort.
+2. **wayne is likely A-only (no A/B dual-boot).** The Mi A2's slot-switching install can't be
+   copied. Our install path is a **switchroot on `/data`** instead, which means less safety
+   margin — so backups before any partition changes are mandatory.
+
+Net effect: Phases 1–4 are **harder and more open-ended** than first framed, not easier.
+Phase 0 (kernel config) is unaffected — it's complete and CI-verified on its own evidence.
+
+---
+
 ## 2026-12-06 — Phase 0 COMPLETE: kernel foundation validated by CI
 
 ### The headline
