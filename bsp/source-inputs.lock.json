@@ -86,6 +86,76 @@
       "commit": "8f869d7aa4e7d541f14c63afed71589d45939197",
       "observed_branch": null,
       "android_path": "hybris/droid-hal-version-wayne/droid-hal-version"
+    },
+    {
+      "role": "hybris_patches",
+      "repository": "https://github.com/mer-hybris/hybris-patches",
+      "commit": "909f62c465f458655eedc0b5c3417f5440c42976",
+      "observed_branch": "hybris-17.1",
+      "android_path": "hybris-patches"
+    },
+    {
+      "role": "hybris_boot",
+      "repository": "https://github.com/mer-hybris/hybris-boot",
+      "commit": "a456e5c89d1110da18314dc1f7a4b5712fc5279c",
+      "observed_branch": "master",
+      "android_path": "hybris/hybris-boot"
+    },
+    {
+      "role": "droidmedia",
+      "repository": "https://github.com/sailfishos/droidmedia",
+      "commit": "f045c162b469a7a3b052023b11f8a37ea54d9e93",
+      "observed_branch": "master",
+      "android_path": "external/droidmedia"
+    },
+    {
+      "role": "sepolicy_legacy_um",
+      "repository": "https://github.com/LineageOS/android_device_qcom_sepolicy",
+      "commit": "f8f8387170f4d153e0c25a76add08718da9eed5e",
+      "observed_branch": "lineage-17.1-legacy-um",
+      "android_path": "device/qcom/sepolicy-legacy-um"
+    },
+    {
+      "role": "kernel_check",
+      "repository": "https://github.com/mer-hybris/mer-kernel-check",
+      "commit": "e6b57641e65b8cd88b9daa92e668a2f389a32a4d",
+      "observed_branch": "master",
+      "android_path": "hybris/mer-kernel-check"
+    },
+    {
+      "role": "busybox",
+      "repository": "https://github.com/mer-hybris/android_external_busybox_prebuilt",
+      "commit": "43ddd0a269a817ea7d45e2622c685fb8a2b2fe66",
+      "observed_branch": "master",
+      "android_path": "external/busybox"
+    },
+    {
+      "role": "packaging",
+      "repository": "https://github.com/DevHamid/SailfishOS-wayne",
+      "commit": "5456c55caf1c5fffd141b0f4900c341977becaa2",
+      "observed_branch": "main",
+      "android_path": "adaptation/wayne"
+    },
+    {
+      "role": "libhybris",
+      "repository": "https://github.com/mer-hybris/libhybris",
+      "commit": "2b39e63191ad931a8440517f232a5f03beb692d3",
+      "observed_branch": "master",
+      "android_path": "external/libhybris"
+    },
+    {
+      "role": "selinux_stubs",
+      "repository": "https://github.com/mer-hybris/android_external_selinux_stubs",
+      "commit": "e63ed1f44eda1673f003155cbdaf146063c871a2",
+      "observed_branch": "master",
+      "android_path": "external/selinux_stubs"
+    },
+    {
+      "role": "libhybris_upstream",
+      "repository": "https://github.com/sailfishos-mirror/libhybris",
+      "commit": "02f9f62678ba2902d5fc0a180e0526525cca0a3b",
+      "observed_branch": null,
+      "android_path": null
     }
   ],
   "probes": [
@@ -221,12 +291,135 @@
       "cache_path": "wayne_defconfig",
       "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_kernel_xiaomi_sdm660/23caa3a67c005f0ed156bc98ad2f3f0bc3c28907/arch/arm64/configs/wayne_defconfig",
       "sha256": "c6350afb67dcece163f76a385bb7ea03c06e7947f8de17b8d749c1ecc74ce3fe"
+    },
+    {
+      "role": "hybris_patches",
+      "file": "apply-patches.sh",
+      "cache_path": "closure/hybris_patches/apply-patches.sh",
+      "url": "https://raw.githubusercontent.com/mer-hybris/hybris-patches/909f62c465f458655eedc0b5c3417f5440c42976/apply-patches.sh",
+      "sha256": "fdf9da8be6d67a2e8512ddcba03539147880cfe5e826da56a1b33298447cee4e"
+    },
+    {
+      "role": "hybris_boot",
+      "file": "Android.mk",
+      "cache_path": "closure/hybris_boot/Android.mk",
+      "url": "https://raw.githubusercontent.com/mer-hybris/hybris-boot/a456e5c89d1110da18314dc1f7a4b5712fc5279c/Android.mk",
+      "sha256": "a1c211fb8c6a9891fbbb442a373dc45202ba8c4cb27e37ab9c688b55b15771a1"
+    },
+    {
+      "role": "droidmedia",
+      "file": "Android.mk",
+      "cache_path": "closure/droidmedia/Android.mk",
+      "url": "https://raw.githubusercontent.com/sailfishos/droidmedia/f045c162b469a7a3b052023b11f8a37ea54d9e93/Android.mk",
+      "sha256": "5cac5cb06650eee0746a6834fab253ea119c37e7520f8aaee9e1b6063b03a32c"
+    },
+    {
+      "role": "sepolicy_legacy_um",
+      "file": "sepolicy.mk",
+      "cache_path": "closure/sepolicy_legacy_um/sepolicy.mk",
+      "url": "https://raw.githubusercontent.com/LineageOS/android_device_qcom_sepolicy/f8f8387170f4d153e0c25a76add08718da9eed5e/sepolicy.mk",
+      "sha256": "ac6043fb60927977df315095e20dffaaf490e950c745415f34f9b18bb372148f"
+    },
+    {
+      "role": "kernel_check",
+      "file": "mer_verify_kernel_config",
+      "cache_path": "closure/kernel_check/mer_verify_kernel_config",
+      "url": "https://raw.githubusercontent.com/mer-hybris/mer-kernel-check/e6b57641e65b8cd88b9daa92e668a2f389a32a4d/mer_verify_kernel_config",
+      "sha256": "107198ef6f46624491e3407cbad47719f4fca9ba6ca6f48f66da2f415b33edb5"
+    },
+    {
+      "role": "busybox",
+      "file": "Android.mk",
+      "cache_path": "closure/busybox/Android.mk",
+      "url": "https://raw.githubusercontent.com/mer-hybris/android_external_busybox_prebuilt/43ddd0a269a817ea7d45e2622c685fb8a2b2fe66/Android.mk",
+      "sha256": "c0ea02a603621e9d0360903420fa3d92e619d527942eea73aae90139d1fce151"
+    },
+    {
+      "role": "packaging",
+      "file": "droid-hal-wayne/droid-hal-wayne.spec",
+      "cache_path": "closure/packaging/droid-hal-wayne/droid-hal-wayne.spec",
+      "url": "https://raw.githubusercontent.com/DevHamid/SailfishOS-wayne/5456c55caf1c5fffd141b0f4900c341977becaa2/droid-hal-wayne/droid-hal-wayne.spec",
+      "sha256": "8fe0d1042bc83f62e163bcc5c5de45e491d1edd94ada2d214af5d911d31c9869"
+    },
+    {
+      "role": "libhybris",
+      "file": ".gitmodules",
+      "cache_path": "closure/libhybris/.gitmodules",
+      "url": "https://raw.githubusercontent.com/mer-hybris/libhybris/2b39e63191ad931a8440517f232a5f03beb692d3/.gitmodules",
+      "sha256": "6119204cbe5da8f08c94c0c4bb07a15777ad3c2b19bed945d531941855b6b05d"
+    },
+    {
+      "role": "selinux_stubs",
+      "file": "Android.bp",
+      "cache_path": "closure/selinux_stubs/Android.bp",
+      "url": "https://raw.githubusercontent.com/mer-hybris/android_external_selinux_stubs/e63ed1f44eda1673f003155cbdaf146063c871a2/Android.bp",
+      "sha256": "92cb0e50c2f6271287c0e0829bfde742e64cd026518b0266ccc3252e3e8cc63c"
+    },
+    {
+      "role": "packaging",
+      "file": "droid-config-wayne/rpm/droid-config-wayne.spec",
+      "cache_path": "closure/packaging/droid-config-wayne/rpm/droid-config-wayne.spec",
+      "url": "https://raw.githubusercontent.com/DevHamid/SailfishOS-wayne/5456c55caf1c5fffd141b0f4900c341977becaa2/droid-config-wayne/rpm/droid-config-wayne.spec",
+      "sha256": "4751b4cfb382d91a10ea6989598ba3f2623de74e816675b28fd8879ecc07eaa3"
+    },
+    {
+      "role": "packaging",
+      "file": "droid-config-wayne/patterns/patterns-sailfish-device-adaptation-wayne.inc",
+      "cache_path": "closure/packaging/droid-config-wayne/patterns/patterns-sailfish-device-adaptation-wayne.inc",
+      "url": "https://raw.githubusercontent.com/DevHamid/SailfishOS-wayne/5456c55caf1c5fffd141b0f4900c341977becaa2/droid-config-wayne/patterns/patterns-sailfish-device-adaptation-wayne.inc",
+      "sha256": "ca30e6a44da7c6cfc8bea6be669c3aa751f9df816969c8e98db5de605229cc45"
+    },
+    {
+      "role": "packaging",
+      "file": "droid-config-wayne/patterns/patterns-sailfish-device-configuration-wayne.inc",
+      "cache_path": "closure/packaging/droid-config-wayne/patterns/patterns-sailfish-device-configuration-wayne.inc",
+      "url": "https://raw.githubusercontent.com/DevHamid/SailfishOS-wayne/5456c55caf1c5fffd141b0f4900c341977becaa2/droid-config-wayne/patterns/patterns-sailfish-device-configuration-wayne.inc",
+      "sha256": "a9bea40b36b99c377c37b11fbf11d0ecd8771bd63e672a543468a0d336639cf5"
+    },
+    {
+      "role": "libhybris_upstream",
+      "file": "hybris/configure.ac",
+      "cache_path": "closure/libhybris_upstream/hybris/configure.ac",
+      "url": "https://raw.githubusercontent.com/sailfishos-mirror/libhybris/02f9f62678ba2902d5fc0a180e0526525cca0a3b/hybris/configure.ac",
+      "sha256": "99933e237fdee7b084bbe42e6356e2dfeabaef4af67bfac0bdabd3da015c5980"
     }
   ],
   "unresolved": [
-    "Fully resolved repo manifest -r including all included projects, hybris-patches, hybris-boot, libhybris and droidmedia, plus patch/submodule closure",
+    "Fully resolved repo manifest -r including all base/included Android projects and transitive patch/submodule closure; named hybris inputs are pinned but not a complete sync",
     "Wayne-specific vendor makefiles regenerated from Android-10-compatible extraction; archived hybris-16.0 monolithic vendor tree not accepted",
     "Firmware provenance and kernel/userspace ABI qualification",
-    "Wayne packaging placement, helper materialization, version package and Android init/SELinux config"
+    "Wayne version spec at hybris/droid-hal-version-wayne/rpm/droid-hal-version-wayne.spec; helper pin exists but no Wayne spec is published in the pinned packaging tree",
+    "Android init/SELinux integration and authenticated rescue preservation for the selected upstream Wayne product; local 4.19 scaffold is not imported"
+  ],
+  "submodules": [
+    {
+      "parent_role": "libhybris",
+      "path": "libhybris",
+      "source_role": "libhybris_upstream",
+      "gitlink": "02f9f62678ba2902d5fc0a180e0526525cca0a3b",
+      "evidence_url": "https://api.github.com/repos/mer-hybris/libhybris/git/trees/2b39e63191ad931a8440517f232a5f03beb692d3"
+    }
+  ],
+  "packaging_links": [
+    {
+      "source": "droid-hal-wayne/droid-hal-wayne.spec",
+      "destination": "rpm/droid-hal-wayne.spec"
+    },
+    {
+      "source": "droid-config-wayne/rpm",
+      "destination": "hybris/droid-configs/rpm"
+    },
+    {
+      "source": "droid-config-wayne/sparse",
+      "destination": "hybris/droid-configs/sparse"
+    },
+    {
+      "source": "droid-config-wayne/patterns",
+      "destination": "hybris/droid-configs/patterns"
+    },
+    {
+      "source": "droid-config-wayne/installroot",
+      "destination": "hybris/droid-configs/installroot"
+    }
   ]
 }

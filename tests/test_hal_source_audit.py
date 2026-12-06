@@ -82,13 +82,11 @@ def test_cli_rejects_nonregular_probe_without_hanging(tmp_path):
 def test_actual_tree_reports_source_and_packaging_blockers():
     findings = api("inspect_tree")(ROOT, json.loads(LOCK.read_text()))
     ids = {item["id"] for item in findings}
-    assert {
-        "manifest-floating", "manifest-device", "manifest-configs", "manifest-version",
-        "manifest-rpm-layout", "kernel-lane", "board-inheritance",
-        "product-base", "hal-helper", "configs-helper",
-        "version-spec", "android-fstab",
-    } <= ids
-    assert not {"board-kernel-source", "product-boardconfig", "product-rpm",
+    assert {"manifest-version", "board-inheritance", "product-base",
+            "version-spec", "android-fstab"} <= ids
+    assert not {"manifest-floating", "manifest-device", "manifest-configs",
+                "manifest-rpm-layout", "kernel-lane", "hal-helper", "configs-helper",
+                "board-kernel-source", "product-boardconfig", "product-rpm",
                 "copy-source", "installer-unreviewed"} & ids
 
 
@@ -159,7 +157,7 @@ def test_cli_reports_real_blockers_and_keeps_rootfs_lock_untouched():
     report = json.loads(result.stdout)
     assert report["lock_valid"] is True
     assert report["verified_probes"] == 0
-    assert {"source-cache", "vendor-tuple", "firmware-tuple", "manifest-closure", "product-base"} <= {f["id"] for f in report["blockers"]}
+    assert {"source-cache", "vendor-tuple", "firmware-tuple", "kernel-abi", "manifest-closure", "product-base"} <= {f["id"] for f in report["blockers"]}
     assert (ROOT / "rootfs/rootfs.lock.json").read_bytes() == before
 
 

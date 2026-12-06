@@ -7,7 +7,9 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ROLES = {"base_manifest", "device_wayne", "device_sdm660", "device_wayne_common",
          "vendor_sdm660", "vendor_wayne_common", "kernel", "dhd", "droid_configs",
-         "droid_hal_version"}
+         "droid_hal_version", "hybris_patches", "hybris_boot", "droidmedia",
+         "libhybris", "libhybris_upstream", "sepolicy_legacy_um", "kernel_check",
+         "busybox", "selinux_stubs", "packaging"}
 PARTITIONS = {"boot": "mmcblk0p58", "recovery": "mmcblk0p59",
               "vendor": "mmcblk0p62", "userdata": "mmcblk0p64"}
 
@@ -37,6 +39,13 @@ def validate_lock(lock):
     if set(roles) != ROLES or len(roles) != len(ROLES):
         errors.append("missing or duplicate required source roles")
     by_role = {s.get("role"): s for s in sources}
+    for role, path in {
+            "dhd": "rpm/dhd",
+            "droid_configs": "hybris/droid-configs/droid-configs-device",
+            "droid_hal_version": "hybris/droid-hal-version-wayne/droid-hal-version",
+            "packaging": "adaptation/wayne"}.items():
+        if by_role.get(role, {}).get("android_path") != path:
+            errors.append(f"{role} must be declared at {path}")
     for source in sources:
         if not re.fullmatch(r"[0-9a-f]{40}", str(source.get("commit", ""))):
             errors.append("source commit is not an exact lowercase 40-hex SHA: " + str(source.get("role")))
@@ -61,6 +70,17 @@ def validate_lock(lock):
         if (probe.get("role") not in by_role or probe.get("url") != expected
                 or not re.fullmatch(r"[0-9a-f]{64}", str(probe.get("sha256", "")))):
             errors.append("probe must bind repository, immutable commit, file and SHA256")
+    if {probe.get("role") for probe in probes} != set(roles):
+        errors.append("every source role requires at least one immutable content probe")
+    parent = by_role.get("libhybris", {})
+    child = by_role.get("libhybris_upstream", {})
+    if lock.get("submodules") != [{
+            "parent_role": "libhybris", "path": "libhybris",
+            "source_role": "libhybris_upstream", "gitlink": child.get("commit"),
+            "evidence_url": parent.get("repository", "").replace(
+                "https://github.com/", "https://api.github.com/repos/")
+                + "/git/trees/" + str(parent.get("commit", ""))}]:
+        errors.append("libhybris wrapper gitlink must bind the separately pinned child source")
     return errors
 
 
@@ -92,39 +112,81 @@ def verify_cache(lock, cache):
     return errors, verified
 
 
-def inspect_tree(root, lock):
-    """Conservative checks of this monorepo scaffold, not a Make/repo interpreter."""
+def inspect_tree(root, lock, source_cache=None):
+    """Conservative selected-product/scaffold checks, not a Make/repo interpreter."""
     import xml.etree.ElementTree as ET
     root = pathlib.Path(root)
     findings = []
+    selected_files = {}
 
     def add(identifier, detail):
         findings.append({"id": identifier, "detail": detail})
 
     def active(relative):
-        path = root / relative
+        path = selected_files.get(relative, root / relative)
         if not path.is_file():
             return ""
         return "\n".join(line.split("#", 1)[0] for line in path.read_text().splitlines())
 
     manifest = ET.parse(root / "manifests/wayne.xml").getroot()
-    projects = {p.get("path", "").rstrip("/"): p for p in manifest.findall("project")}
+    projects = {p.get("path", "").rstrip("/"): p for p in manifest
+                if p.tag in ("project", "extend-project")}
+    sources = {s["role"]: s for s in lock["sources"]}
+    declarations = [p for p in manifest if p.tag in ("project", "extend-project")]
+    if len(declarations) != len(projects):
+        add("manifest-duplicate", "Duplicate project path declarations are not a resolved manifest")
+    remotes = manifest.findall("remote")
+    if (len(remotes) != 1 or remotes[0].get("name") != "wayne-github"
+            or remotes[0].get("fetch") != "https://github.com/"
+            or any(p.get("remote") != "wayne-github" for p in manifest.findall("project"))
+            or any(p.get("remote") is not None for p in manifest.findall("extend-project"))):
+        add("manifest-remote", "Local projects must use the explicit GitHub remote; base extensions must retain their pinned base transport")
+    libhybris = projects.get("external/libhybris")
+    if libhybris is None or libhybris.get("sync-s") != "true":
+        add("manifest-submodule", "The libhybris wrapper requires explicit recursive sync for its pinned child gitlink")
+
+    def pinned(role):
+        source = sources[role]
+        project = projects.get(source["android_path"])
+        return (project is not None and project.get("revision") == source["commit"]
+                and project.get("name") == source["repository"].removeprefix("https://github.com/"))
+
+    links = {(p.get("src"), p.get("dest"))
+             for p in projects.get("adaptation/wayne", ET.Element("project")).findall("linkfile")}
+    staged_configs = pinned("packaging") and all(
+        ("droid-config-wayne/" + directory, "hybris/droid-configs/" + directory) in links
+        for directory in ("rpm", "sparse", "patterns", "installroot"))
     for path, project in projects.items():
         if not re.fullmatch(r"[0-9a-f]{40}", project.get("revision", "")):
             add("manifest-floating", f"{path}: manifest revision is not an immutable commit")
-    for path, identifier in [("device/xiaomi/wayne", "manifest-device"),
-                             ("hybris/droid-configs", "manifest-configs"),
-                             ("hybris/droid-hal-version-wayne", "manifest-version")]:
-        if path not in projects:
-            add(identifier, f"{path} missing; use a real repository or explicit reviewed monorepo staging")
-    rpm = projects.get("rpm")
-    if rpm is not None and rpm.get("name") == "DevHamid/SailfishOS-wayne":
-        add("manifest-rpm-layout", "Cloning this monorepo at rpm/ nests the spec under rpm/droid-hal-wayne/; it does not populate rpm/dhd or rpm/droid-hal-wayne.spec")
-    kernel = next(source for source in lock["sources"] if source["role"] == "kernel")
-    if ("kernel/xiaomi/sdm660" not in projects or
-            projects["kernel/xiaomi/sdm660"].get("revision") != kernel["commit"]):
+    for role, source in sources.items():
+        if source["android_path"] is not None and not pinned(role):
+            add("manifest-source", f"{role}: repository/path/revision differs from the source lock")
+    if not pinned("device_wayne"):
+        add("manifest-device", "device/xiaomi/wayne must name the pinned upstream A-only product")
+    if not staged_configs:
+        add("manifest-configs", "Pinned monorepo config rpm/sparse/patterns/installroot links missing at hybris/droid-configs")
+    if "hybris/droid-hal-version-wayne" not in projects:
+        add("manifest-version", "Wayne version packaging repository/staged spec is absent; the nested pinned helper does not supply a device spec")
+    if (not pinned("packaging") or
+            ("droid-hal-wayne/droid-hal-wayne.spec", "rpm/droid-hal-wayne.spec") not in links
+            or "rpm" in projects):
+        add("manifest-rpm-layout", "Use a pinned monorepo outside rpm/ with an explicit rpm/droid-hal-wayne.spec link and independent rpm/dhd checkout")
+    if not pinned("kernel"):
         add("kernel-lane", "Current manifest does not use the reference 4.4.247 donor kernel; standalone 4.19 success does not qualify Android-10 HAL ABI")
 
+    # Inspect the selected external product only when all caller-staged bytes verify.
+    # Otherwise retain local-scaffold findings; an unverified cache cannot clear them.
+    required_product_files = {"BoardConfig.mk", "device.mk", "lineage_wayne.mk",
+                              "rootdir/etc/fstab.qcom"}
+    product_probes = {p["file"]: p for p in lock["probes"] if p["role"] == "device_wayne"}
+    if (source_cache is not None and pinned("device_wayne")
+            and required_product_files <= product_probes.keys()
+            and not verify_cache(lock, source_cache)[0]):
+        for file in required_product_files:
+            destination = "wayne.mk" if file == "lineage_wayne.mk" else file
+            selected_files["device/xiaomi/wayne/" + destination] = (
+                pathlib.Path(source_cache) / product_probes[file]["cache_path"])
     board = active("device/xiaomi/wayne/BoardConfig.mk")
     product = active("device/xiaomi/wayne/device.mk")
     top = active("device/xiaomi/wayne/wayne.mk")
@@ -141,18 +203,20 @@ def inspect_tree(root, lock):
     for match in re.finditer(r"(device/xiaomi/wayne/[^\s:]+):[^\s]+", product + top):
         if not (root / match[1]).is_file():
             add("copy-source", f"PRODUCT_COPY_FILES source absent or not a file: {match[1]}")
-    for path, identifier in [
-            ("droid-hal-wayne/dhd/droid-hal-device.inc", "hal-helper"),
-            ("droid-config-wayne/droid-configs-device/droid-configs.inc", "configs-helper"),
-            ("droid-hal-version-wayne/rpm/droid-hal-version-wayne.spec", "version-spec")]:
-        if not (root / path).is_file():
-            add(identifier, f"Missing {path}; .gitmodules text alone does not materialize a pinned helper")
+    # These checks cover source placement declarations, not populated repo checkouts.
+    # The unconditional manifest-closure gate still requires a resolved/materialized tree.
+    for role, identifier in [("dhd", "hal-helper"), ("droid_configs", "configs-helper")]:
+        if not pinned(role):
+            add(identifier, f"Missing/mismatched pinned {role} helper project at {sources[role]['android_path']}")
+    if not (root / "droid-hal-version-wayne/rpm/droid-hal-version-wayne.spec").is_file():
+        add("version-spec", "No authored Wayne version spec; do not rename a jasmine spec or confuse its helper pin with the device package")
     if re.search(r"^\s*%(?:define|global)\s+installable_zip\b", active("droid-hal-wayne/droid-hal-wayne.spec"), re.M):
         add("installer-unreviewed", "installable_zip is enabled before wayne updater/flashing policy has been reviewed; do not copy jasmine boot p62")
-    if not (root / "device/xiaomi/wayne/rootdir/etc/fstab.qcom").is_file():
+    fstab = "device/xiaomi/wayne/rootdir/etc/fstab.qcom"
+    if not selected_files.get(fstab, root / fstab).is_file():
         add("android-fstab", "No Android fs_mgr fstab.qcom source; droid-config sparse/etc/fstab.wayne is Linux fstab, not the Android input used by dhd makefstab")
     # Only active source/config lines count; comments about A/B must not trigger.
-    texts = []
+    texts = [active(relative) for relative in selected_files]
     for folder in ("device/xiaomi/wayne", "droid-config-wayne"):
         for file in (root / folder).rglob("*"):
             if file.is_file() and (file.suffix in (".mk", ".rc") or "fstab" in file.name or file.name == "device-info"):
@@ -195,8 +259,9 @@ def main():
             else:
                 cache_errors, report["verified_probes"] = verify_cache(lock, args.source_cache)
                 blockers.extend({"id": "source-cache", "detail": error} for error in cache_errors)
-            blockers.extend(inspect_tree(args.root, lock))
+            blockers.extend(inspect_tree(args.root, lock, source_cache=args.source_cache))
             blockers.append({"id": "manifest-closure", "detail": "Reference pins do not resolve all repo manifest includes, patch inputs, projects and submodules; acquire reviewed repo manifest -r before any build"})
+            blockers.append({"id": "kernel-abi", "detail": "The pinned 4.4.247 candidate is source identity only; Android-10 vendor/firmware/kernel ABI is unqualified and standalone 4.19 results do not transfer"})
             if lock["lane"].get("vendor_android_version") != "10":
                 blockers.append({"id": "vendor-tuple", "detail": "No Android-10-compatible wayne vendor extraction qualified; neither hybris-16 monolithic vendor nor captured Android 15 is accepted"})
             if not re.fullmatch(r"[0-9a-f]{64}", str(lock["lane"].get("firmware_snapshot_sha256", ""))):

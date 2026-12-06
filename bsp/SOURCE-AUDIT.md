@@ -1,106 +1,101 @@
-# Wayne source-input audit: Android-10 candidate, not a qualified BSP
+# Wayne source-input audit: pinned candidate, not a qualified BSP
 
 ## Outcome and limits
 
-The next prerequisite is a coherent source closure, not a URL for nonexistent wayne RPMs. `source-inputs.lock.json` records **reference inputs only**, with 10 repository/helper pins and 19 bounded source-file SHA256 probes. `scripts/audit_hal_sources` validates those coordinates and optionally hashes pre-staged probes without networking, syncing, building, writing a phone, or changing `rootfs/rootfs.lock.json`.
+The local manifest now declares immutable inputs for the **Android 10 / hybris-17.1 / archived SDM660 4.4.247** reference lane. This is not a known-working Wayne tuple, a complete Android source lock, or permission to build. `source-inputs.lock.json` remains `reference-only` and `qualified_for_wayne=false`; the rootfs lock is untouched.
 
-The audit deliberately retains an unconditional `manifest-closure` blocker: this version does not implement a complete `repo manifest -r` resolver. Removing other warnings cannot authorize a build. `ready` remains false even if a future static preflight passes. Neither source hashes nor parser tests establish HAL ABI compatibility or a boot result.
+There are **20 source identities and 32 bounded content probes**, including the libhybris wrapper's separately identified child gitlink. The original ten identities were already commit-pinned; this change adds the named shared/platform and packaging inputs and replaces the local manifest's floating branches. A successful raw-file fetch establishes those bytes at that commit, not compatibility of today's shared project tip with the historical Android lane.
 
-## Smallest evidenced candidate lane
+The audit remains offline and read-only. It always retains `manifest-closure` and `kernel-abi`, and never sets `ready=true`. A complete, reviewed `repo manifest -r`, transitive gitlinks/patch application, Android-10 vendor inputs, firmware provenance and ABI qualification are still missing. No full Android `repo sync`, SDK execution, local HAL/kernel/rootfs build, CI dispatch, release, push or phone access was performed.
 
-Use Android **10 / hybris-17.1**, the archived SDM660 **4.4.247** kernel, and a newly reviewed **Android-10-compatible wayne vendor extraction** as one experimental lane. This is a source-engineering recommendation, not a known-working wayne tuple. The donor local manifest couples the SDM660/wayne-common sources and donor kernel; the kernel Makefile identifies 4.4.247.[10][17]
+## What changed
 
-The base manifest repository has been resolved to `mer-hybris/android@f2ffbb25b3669c957848405688f614a5298f940c`. Its default is LineageOS 17.1, its AOSP remote uses `android-10.0.0_r41`, and it explicitly includes hybris-patches, hybris-boot, droidmedia, BusyBox and SELinux stubs. These project revisions still contain moving branches: pinning the manifest repository alone is **not** a resolved Android source closure.[1]
+### Product and kernel source declarations
 
-A real **A-only wayne-specific Android-10 source tree exists**: `LineageOS/android_device_xiaomi_wayne@40657c654df26903bf3afa55f181608138cae609` (`lineage-17.1`). Its BoardConfig inherits wayne-common; its product inherits `device/xiaomi/wayne-common/wayne.mk` and `vendor/xiaomi/wayne/wayne-vendor.mk`.[2][3] This is a better reconstruction reference than mechanically renaming jasmine_sprout. Its common device layer inherits SDM660 and vendor common product definitions; the SDM660 BoardConfig provides the Android CPU ABI, HWC2/gralloc1, VNDK, sepolicy and local kernel-source wiring absent from the present local skeleton.[4][5]
+`manifests/wayne.xml` now names the real A-only Wayne product, `LineageOS/android_device_xiaomi_wayne@40657c654df26903bf3afa55f181608138cae609`, rather than a TODO for a nonexistent repository. Its pinned BoardConfig includes Wayne-common; its product inherits Wayne-common and `vendor/xiaomi/wayne/wayne-vendor.mk`; its Android fs_mgr fstab retains `fileencryption=ice`.[2][3][6]
 
-Do **not** silently replace the current standalone 4.19.325 boot workflow with this older lane. The current 4.19.325 + captured Android-15 vendor and this Android-10 + 4.4.247 candidate are distinct engineering tracks. No mixed ABI tuple was demonstrated by this audit. The archived donor image is already recorded as non-booting in `rootfs/upstream-sources.json`; none of its references constitute acceptance evidence.
+The common device/vendor trees and reference kernel are pinned to the identities already recorded in the lock. **The manifest's kernel selection changes from floating custom `adios-wayne` to the archived 4.4.247 reference commit.** This makes the candidate manifest agree with the reference lock; it does not qualify that kernel or replace the independently proven 4.19 boot lane. No workflow, local BoardConfig, boot arguments, partition map or rescue code was changed. The current local scaffold still selects `adios-wayne` and `vendor/wayne-oss-perf_defconfig`; it must not be overlaid on this candidate as if the two lanes were interchangeable.
 
-### Exact reference pins
+With a complete hash-verified cache and a matching manifest device pin, the audit reads the selected upstream BoardConfig, device product, top-level product and Android fstab rather than treating the inactive local skeleton as those source inputs. This clears `board-inheritance`, `product-base` and `android-fstab` only when their real pinned bytes are verified. Missing, changed or unverified cache inputs retain the conservative local-scaffold findings. The selected fstab remains subject to the A-only checks, and its encryption flags are not removed. Android init/SELinux/service-manager integration and preservation of this repository's authenticated rescue remain separate unresolved engineering gates. No fstab, vendor makefile or empty placeholder was manufactured to silence the audit.
 
-Full repository URLs, helper destinations, probe URLs and content digests are machine-readable in [source-inputs.lock.json](source-inputs.lock.json).
+### Explicit packaging layout
+
+The packaging monorepo is fetched at **`adaptation/wayne`**, pinned to the remotely verified `DevHamid/SailfishOS-wayne@5456c55caf1c5fffd141b0f4900c341977becaa2`. It is no longer cloned at `rpm/`. Standard repo `linkfile` declarations place the existing source files/directories where the pinned helper expects them:
+
+| Source in pinned monorepo | Android workspace destination |
+|---|---|
+| `droid-hal-wayne/droid-hal-wayne.spec` | `rpm/droid-hal-wayne.spec` |
+| `droid-config-wayne/rpm` | `hybris/droid-configs/rpm` |
+| `droid-config-wayne/sparse` | `hybris/droid-configs/sparse` |
+| `droid-config-wayne/patterns` | `hybris/droid-configs/patterns` |
+| `droid-config-wayne/installroot` | `hybris/droid-configs/installroot` |
+
+Independent, immutable helper **checkout declarations** populate:
+
+- `rpm/dhd`: `SailfishOS-MI-A2/droid-hal-device@239ee47603e0c9030f23ec5aae6452673241302f`.
+- `hybris/droid-configs/droid-configs-device`: `mer-hybris/droid-hal-configs@c8280ec75ca7e2fe412918089be066555f87fb4c`.
+- `hybris/droid-hal-version-wayne/droid-hal-version`: `mer-hybris/droid-hal-version@8f869d7aa4e7d541f14c63afed71589d45939197`.
+
+These resolve the HAL/config placement declarations, not a complete source tree or a build. A separate bounded placement check at `/opt/data/cache/scratch/wayne-hal-placement-check` fetched all three real helpers at their exact commits, extracted the packaging directories with `git archive` from the remotely verified packaging commit, applied the declared links, verified locked helper/spec/pattern hashes and confirmed every required include/tool path exists. It also confirmed that the Wayne version spec is absent. No upstream script was executed. No `repo sync` or submodule update ran. `.gitmodules` text is not treated as a populated helper. The offline audit itself still checks declarations and bounded cache files, not these external checkouts. The HAL spec still leaves `installable_zip` entirely undefined; setting it to 0 would activate the helper's existence-based installer branch.[11][12]
+
+**The Wayne version package is still blocked.** The pinned monorepo does not contain an authored `droid-hal-version-wayne/rpm/droid-hal-version-wayne.spec`, so no link to a nonexistent file is declared. Its correct future destination is `hybris/droid-hal-version-wayne/rpm/droid-hal-version-wayne.spec`. Author and review a Wayne spec with `device=wayne`, `rpm_device=wayne` and `%include droid-hal-version/droid-hal-version.inc`, without importing unverified jasmine feature claims. A helper pin does not supply this package. `manifest-version` and `version-spec` remain until that real source exists and its published commit is pinned.[14]
+
+### Shared project pins
+
+Projects already present in the pinned base manifest or `snippets/lineage.xml` use path-qualified **`extend-project`** declarations rather than duplicate project entries. The base repository remains `mer-hybris/android@f2ffbb25b3669c957848405688f614a5298f940c`; the rest of its Android project revisions are not fully resolved.[1]
 
 | Input | Repository | Commit |
 |---|---|---|
-| Base manifest | mer-hybris/android | f2ffbb25b3669c957848405688f614a5298f940c |
-| A-only wayne device | LineageOS/android_device_xiaomi_wayne | 40657c654df26903bf3afa55f181608138cae609 |
-| SDM660 device common | SailfishOS-MI-A2/android_device_xiaomi_sdm660-common | 0be0d6ae0d709254ae6d157d83994e925aef5278 |
-| Wayne device common | SailfishOS-MI-A2/android_device_xiaomi_wayne-common | cc45c4986a55cafe441f7959803b7828e5ed712a |
-| SDM660 vendor common | SailfishOS-MI-A2/android_vendor_xiaomi_sdm660-common | 9f043ac4155a35c960090ee818e811dce0471ffd |
-| Wayne vendor common | SailfishOS-MI-A2/android_vendor_xiaomi_wayne-common | bd4ea2b3a2765ea19bbf8a80f07f2f28e99bbe02 |
-| Kernel | SailfishOS-MI-A2/android_kernel_xiaomi_sdm660 | 23caa3a67c005f0ed156bc98ad2f3f0bc3c28907 |
-| HAL helper | SailfishOS-MI-A2/droid-hal-device | 239ee47603e0c9030f23ec5aae6452673241302f |
-| Config helper | mer-hybris/droid-hal-configs | c8280ec75ca7e2fe412918089be066555f87fb4c |
-| Version helper | mer-hybris/droid-hal-version | 8f869d7aa4e7d541f14c63afed71589d45939197 |
+| Hybris patches | mer-hybris/hybris-patches | 909f62c465f458655eedc0b5c3417f5440c42976 |
+| Hybris boot | mer-hybris/hybris-boot | a456e5c89d1110da18314dc1f7a4b5712fc5279c |
+| Droidmedia | sailfishos/droidmedia | f045c162b469a7a3b052023b11f8a37ea54d9e93 |
+| Kernel checker | mer-hybris/mer-kernel-check | e6b57641e65b8cd88b9daa92e668a2f389a32a4d |
+| Android BusyBox prebuilt source | mer-hybris/android_external_busybox_prebuilt | 43ddd0a269a817ea7d45e2622c685fb8a2b2fe66 |
+| SELinux stubs | mer-hybris/android_external_selinux_stubs | e63ed1f44eda1673f003155cbdaf146063c871a2 |
+| Legacy-UM policy | LineageOS/android_device_qcom_sepolicy | f8f8387170f4d153e0c25a76add08718da9eed5e |
+| Libhybris packaging wrapper | mer-hybris/libhybris | 2b39e63191ad931a8440517f232a5f03beb692d3 |
+| Libhybris child gitlink | sailfishos-mirror/libhybris | 02f9f62678ba2902d5fc0a180e0526525cca0a3b |
 
-### Vendor is an engineering task, not a missing credential
+The libhybris wrapper is not the library source itself: the immutable Git tree API identifies a mode-160000 child at `libhybris`; `.gitmodules` names `https://github.com/sailfishos-mirror/libhybris.git`. The manifest requests `sync-s=true`, and the lock binds the child commit separately. This bounded observation does not close all other submodules or prove recursive sync works.
 
-The LineageOS wayne-specific proprietary list contains only `vendor/etc/MIUI_DualCamera_watermark.png`; the bulk HAL inputs are expected through common inheritance.[7][5] That does **not** mean all vendor compatibility is solved: produce and inspect the generated wayne vendor makefiles and their common dependencies against the chosen Android-10 extraction.
+## Remaining engineering gates
 
-Do not uncomment the archived `android_vendor_xiaomi_wayne@bc15cac572d7166db9a7660597fff2004adb8dfa` (`hybris-16.0`) beside the newer common vendor without review. A literal `PRODUCT_COPY_FILES` destination comparison found 817 distinct destinations in this old wayne makefile, 783 in the hybris-17.1 wayne-common makefile, and **759 overlapping destinations**. This is an overlapping bulk vendor tree, not merely the small wayne-specific watermark delta.[8][9] Counts are lexical source-audit observations, not a Make evaluation or proof every duplicate has different bytes. Review binary hashes, ELF dependencies, VINTF/VNDK assumptions, extraction provenance and redistribution terms before accepting blobs. Firmware source and snapshot digest remain unresolved.
+1. Review the Android-10/4.4.247 candidate as a **separate lane** from the custom 4.19 kernel and captured Android-15 vendor. The audit now distinguishes a source-selection mismatch (`kernel-lane`, cleared) from actual compatibility (`kernel-abi`, still blocked).
+2. Reconcile the real upstream Wayne product with the local authenticated rescue/early-init sources, partition-size evidence and Android init/SELinux configuration. Do not overwrite the known local rescue assets with donor assumptions merely to eliminate scaffold lint.
+3. Author, review and publish Wayne version-package source, then pin and stage that exact commit. This worker's scope did not include creating a new version-package source directory.
+4. Resolve the full base/included Android manifest and every transitive patch/submodule input, preserve `repo manifest -r`, and verify patch application before any expensive build. The named shared project pins are only a bounded subset.
+5. Generate the Wayne-specific vendor makefiles from an Android-10-compatible extraction, inspect binary hashes, ELF dependencies, VINTF/VNDK expectations and redistribution terms. The archived `hybris-16.0` monolithic Wayne vendor remains excluded. Its 817 distinct literal copy destinations overlap the newer Wayne-common tree in 759 destinations; it is not a harmless watermark-only addition.[7][8][9]
+6. Establish firmware provenance and qualify the kernel/userspace/vendor ABI. An Android-15 handset capture and the donor's non-booting release do not qualify this Android-10 tuple. Preserve A-only Wayne **boot p58, recovery p59, vendor p62, userdata p64**; never copy the donor boot-p62 flashing map.[16]
+7. Only after source and independent SDK/target gates pass, authorize a standard-runner source/RPM build, preserve artifacts/provenance, inspect actual RPM contents/dependencies, sign a reviewed adaptation snapshot and supply exact NEVRAs, digests, keys and metadata to the rootfs lock. Missing Wayne RPMs are an engineering deliverable, not an operator credential request.
 
-## Bounded scaffold repairs after the source audit
+**Next orchestrator decision:** retain this pinned Android-10 candidate for source-only closure, assign the out-of-scope version-spec/product-rescue integration work, and choose an auditable Android-10 vendor extraction/provenance strategy. Do not dispatch a build or substitute the captured Android-15 blobs. If the project instead chooses the custom 4.19 lane, create a separately reviewed lock and ABI qualification plan rather than mixing this manifest with it.
 
-Follow-up scope: remove objectively invalid constructs, **not** reconstruct or qualify the Android product. The real A-only wayne product inherits wayne-common product and vendor inputs, while its BoardConfig separately includes common board configuration.[2][3] Those inputs cannot be imported indiscriminately: the pinned common BoardConfig selects a different kernel default and vendor includes, while the current manifest still selects the custom 4.19 lane.[18]
-
-Implemented in the local scaffold:
-
-- Removed the `installable_zip` definition entirely, not a definition with value 0. This preserves the pinned helper's existence-based semantics and leaves updater packaging disabled.[11]
-- Removed BoardConfig from `inherit-product` and removed both RPM specs from Android product inheritance. Kept the real `wayne.mk -> device.mk` product relationship.
-- Removed the nonexistent `device/xiaomi/wayne/kernel-modules:root/lib/modules` copy input without inventing an empty directory or copying unrelated modules. Module packaging remains tied to future reviewed build outputs.
-- Corrected only `TARGET_KERNEL_SOURCE` to the workspace path `kernel/xiaomi/sdm660`, as demonstrated by the common board source; this is not a kernel-selection change.[4]
-
-The current `adios-wayne` branch, `vendor/wayne-oss-perf_defconfig`, manifest tuple, 4.19 workflow, partition sizes/map, boot arguments, hardware properties and every rescue/init source remain unchanged. No common inheritance, vendor makefile, module payload, Android fstab or helper checkout was manufactured. Full reconstruction is deferred until the vendor/kernel decision and source closure are reviewed. Existing guessed HAL module names and init service assumptions are **not** made trustworthy by these syntax repairs.
-
-Four focused regression tests were run failing before their respective repairs, then passing. Integration assertions now require those five repaired audit IDs to be absent while retaining common-inheritance, product-base, source-layout, kernel-lane, vendor, firmware and manifest-closure blockers. Installer mutation tests explicitly inject definitions with values 0, false and 1, so the original safety guard remains exercised. The audit implementation and both lock files were not loosened or changed; `ready` remains false.
-
-## Concrete local blockers and patch ordering
-
-The following is the original source-audit ordering. The bounded invalid-construct removals described above are now complete; full product reconstruction and all qualification work below remain outstanding.
-
-1. **Replace the synthetic Android product skeleton with a reviewed A-only wayne layer.** Use the pinned wayne tree as the reference, preserve existing rescue/early-init source separately, and inherit wayne-common BoardConfig/product layers. Remove `inherit-product` of BoardConfig and both RPM `.spec` files. `TARGET_KERNEL_SOURCE` must be the workspace path `kernel/xiaomi/sdm660`, not a Git URL; the reference common BoardConfig demonstrates this.[2][3][4] Reconcile the selected kernel's `wayne_defconfig`, boot header offsets and actual captured partition sizes; do not overwrite hardware evidence with donor guesses. Remove the nonexistent `device/xiaomi/wayne/kernel-modules` copy source. Replace guessed `gralloc.default`/`hwcomposer.default` and hand-written qcrild services with the chosen source tree's actual HAL/init/module definitions rather than treating panel/SoC identity as module-name evidence.
-
-2. **Create a real Android fs_mgr fstab input, distinct from Sailfish/Linux fstab.** The source wayne fstab is explicitly non-A/B and defines separate recovery mounts; it also contains `fileencryption=ice` for userdata.[6] Do not copy this into `droid-config-wayne/sparse/etc/fstab.wayne` or remove encryption flags to make a preflight pass. Dhd derives units from built Android `root/fstab*`, `root/*.rc` and vendor fstabs, and skips `/data` in that conversion.[11] Current handset encryption gates remain independent and unchanged.
-
-3. **Resolve packaging layout before syncing/building.** Current `manifests/wayne.xml` clones this entire monorepo at `rpm/`, which leaves the HAL spec at `rpm/droid-hal-wayne/droid-hal-wayne.spec` and no `rpm/dhd`. Supply separate packaging repositories or implement explicit monorepo staging into the standard paths: `rpm/droid-hal-wayne.spec`, `rpm/dhd/`, `hybris/droid-configs/`, and `hybris/droid-hal-version-wayne/`. These locations are used by the donor manifest and helper tooling.[10][12] A nested `.gitmodules` file is not a checked-out helper or an actual superproject gitlink. Materialize each helper at its pinned commit; the config helper is completely missing locally. Add the wayne version spec with `%define device wayne`, `%define rpm_device wayne` and the pinned version include, following the donor version spec's structure without copying device feature claims blindly.[13][14]
-
-4. **Keep all installers disabled until separately reviewed.** Remove the `installable_zip` definition entirely for a source/RPM-only phase; **setting it to 0 does not disable it**, because this helper tests whether the macro exists (`%if 0%{?installable_zip:1}`).[11] Do not copy donor flash-partition or slot-switching hooks: the donor file maps `boot` to `mmcblk0p62`.[16] Preserve wayne **boot p58, recovery p59, vendor p62, userdata p64**, A-only. The source audit rejects active A/B/recovery-as-boot/slotselect settings and the donor boot mapping; it is a conservative scaffold lint, not exhaustive installer validation.
-
-5. **Close source revisions and patch history before an expensive Actions build.** Expand the pinned base manifest and included `snippets/lineage.xml`, resolve all project commits plus submodules, add the wayne product and packaging stage, and inspect transitive board/product includes (including `device/qcom/sepolicy-legacy-um`). Preserve the resulting `repo manifest -r`, helper SHAs and patch digests. The HADK FAQ requires hybris-17.1 patches analogous to hybris-16, `TEMPORARY_DISABLE_PATH_RESTRICTIONS=true`, SELinux enabled/permissive, and Android-10 config/SELinux integration; audit actual init/service-manager/linker-namespace files instead of assuming the three local sparse files are sufficient.[15] This source audit has not certified the branch closure or reproduced patch application.
-
-6. **Only after the source and SDK prerequisites are reviewed, build our own RPMs on standard GitHub Actions.** First use the Android build environment for the selected product's `hybris-hal`/`droidmedia` outputs and preserve resolved config and artifact provenance. Then use matching Sailfish tooling + aarch64 target for `rpm/dhd/helpers/build_packages.sh --droid-hal`, `--configs`, required middleware/graphics packages as needed, and `--version`. These are supported helper entry points; `--gg` groups droidmedia/gst-droid/gmp-droid/audioflingerglue, so select packages deliberately rather than invoking every optional GUI component for headless boot.[11][12] Inspect actual RPM file lists and dependencies; build a complete dependency solution, sign reviewed RPMs with project-controlled signing infrastructure, record exact NEVRAs/URLs/digests/keys and repository metadata, then feed that produced adaptation snapshot into the existing rootfs lock. Neither a preexisting wayne feed nor an operator-supplied mystery RPM URL is a prerequisite. No CI was dispatched here.
-
-## Running the delivered audit
-
-Python 3.9+; standard library only:
+## Verification
 
 ```sh
-python3 scripts/audit_hal_sources
-python3 scripts/audit_hal_sources --source-cache /path/to/pre-staged-probes
-python3 -m pytest -q tests/test_hal_source_audit.py
+/opt/data/cache/scratch/sfos-test-env/bin/python -m pytest -q tests
+/opt/data/cache/scratch/sfos-test-env/bin/python scripts/audit_hal_sources \
+  --source-cache /opt/data/cache/scratch/wayne-hal-closure-upstream
 ```
 
-Each probe's `cache_path`, immutable source URL and SHA256 are in the reference lock. Downloading is deliberately outside this tool; no network-capable import, subprocess execution, `repo sync`, SDK launch or build action is used by the audit. Cache entries are limited to 1 MiB each and cannot escape the supplied cache directory. Missing/changed/redirected probes fail closed. Exit **2** means blockers or invalid inputs, not a failed compile. The audit cannot qualify or rewrite the rootfs lock.
+The original immutable cache at `/opt/data/cache/scratch/wayne-hal-upstream` was not modified. The extended cache above contains its existing probes plus newly fetched immutable files; its absolute path is session evidence, not a portable source dependency. Every probe URL and SHA256 is in the lock. Cache paths are bounded, regular-file-only and cannot escape the selected directory.
 
-The real fetched probe cache for this investigation was `/opt/data/cache/scratch/wayne-hal-upstream`; its absolute location is evidence for this session, not a portable build dependency. A real run verified all **19** probe hashes and returned exit **2**, `lock_valid=true`, `ready=false`, and source/layout/vendor/firmware/closure blockers. The new suite was exercised RED then GREEN (27 tests); full-repository regression results are reported with the handoff. No local kernel, HAL or rootfs build, phone access, push, release, or workflow dispatch occurred.
+RED/GREEN was exercised for the manifest/source bindings, reduced placement blockers, explicit kernel-ABI gate, per-role probe requirement, shared-project substitution rejection, libhybris gitlink consistency, fixed helper destinations, transport/recursion/duplicate guards, and hash-gated selected-product inspection including rejection of A/B fstab flags. Actual full-suite output: **91 passed, 54 subtests passed**. The real offline audit returned **exit 2**, `lock_valid=true`, `verified_probes=32`, `ready=false`, `source_preflight_passed=false`; blocker entries fell from **25 to 11** against the original checkout/cache.
 
-## Sources
+Remaining structural/qualification IDs are `manifest-version`, `version-spec`, `manifest-closure`, `kernel-abi`, `vendor-tuple`, `firmware-tuple`, plus five explicit unresolved engineering items. Cleared declaration IDs are `manifest-floating`, `manifest-device`, `manifest-configs`, `manifest-rpm-layout`, `kernel-lane`, `hal-helper` and `configs-helper`; the verified selected product additionally clears `board-inheritance`, `product-base` and `android-fstab`. Without a verified source cache those three local-scaffold findings remain conservative blockers. Cleared helper IDs mean correct pinned declarations, not a completed full source checkout. Parser tests and source hashes are not an Android make evaluation, SDK target qualification, RPM build, rootfs or handset result.
+
+## Immutable references
+
+Full coordinates, helper destinations and content digests are in [source-inputs.lock.json](source-inputs.lock.json).
 
 [1] https://raw.githubusercontent.com/mer-hybris/android/f2ffbb25b3669c957848405688f614a5298f940c/default.xml
 [2] https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/BoardConfig.mk
 [3] https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/device.mk
-[4] https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/BoardConfigCommon.mk
-[5] https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/wayne.mk
 [6] https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/rootdir/etc/fstab.qcom
 [7] https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/proprietary-files.txt
 [8] https://raw.githubusercontent.com/SailfishOS-MI-A2/android_vendor_xiaomi_wayne/bc15cac572d7166db9a7660597fff2004adb8dfa/wayne-vendor.mk
 [9] https://raw.githubusercontent.com/SailfishOS-MI-A2/android_vendor_xiaomi_wayne-common/bd4ea2b3a2765ea19bbf8a80f07f2f28e99bbe02/wayne-common-vendor.mk
-[10] https://raw.githubusercontent.com/SailfishOS-MI-A2/local_manifests/bf73f2e3dad55c59512a123acb633f4413eda53b/jasmine_sprout.xml
 [11] https://raw.githubusercontent.com/SailfishOS-MI-A2/droid-hal-device/239ee47603e0c9030f23ec5aae6452673241302f/droid-hal-device.inc
 [12] https://raw.githubusercontent.com/SailfishOS-MI-A2/droid-hal-device/239ee47603e0c9030f23ec5aae6452673241302f/helpers/build_packages.sh
-[13] https://raw.githubusercontent.com/mer-hybris/droid-hal-configs/c8280ec75ca7e2fe412918089be066555f87fb4c/droid-configs.inc
 [14] https://raw.githubusercontent.com/SailfishOS-MI-A2/droid-hal-version-jasmine_sprout/3aa4ed076440ce90c5a744d17b710ed5b378ebfd/rpm/droid-hal-version-jasmine_sprout.spec
-[15] https://raw.githubusercontent.com/mer-hybris/hadk-faq/master/README.rst
 [16] https://raw.githubusercontent.com/SailfishOS-MI-A2/droid-config-jasmine_sprout/c4ef076f0cf5008cb59a370ed1086eacada2bdca/sparse/var/lib/flash-partition/device-info
-[17] https://raw.githubusercontent.com/SailfishOS-MI-A2/android_kernel_xiaomi_sdm660/23caa3a67c005f0ed156bc98ad2f3f0bc3c28907/Makefile
-[18] https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/BoardConfigCommon.mk

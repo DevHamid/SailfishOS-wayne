@@ -1,51 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  SailfishOS-wayne local manifest (Phase 1 draft, NOT yet build-verified).
-
-  Derived from SailfishOS-MI-A2/local_manifests@hybris-17.1 (jasmine_sprout) and validated
-  against the actual repos in that org (2026-12-06). Adapted for wayne (Mi 6X, SDM660).
-
-  VERIFIED TO EXIST in github.com/SailfishOS-MI-A2:
-    android_device_xiaomi_sdm660-common, android_device_xiaomi_wayne-common,
-    android_vendor_xiaomi_wayne, android_vendor_xiaomi_wayne-common,
-    android_vendor_xiaomi_sdm660-common, android_kernel_xiaomi_sdm660,
-    droid-hal-device, droid-config-jasmine_sprout, droid-hal-version-jasmine_sprout.
-
-  DOES NOT EXIST (must be created, forked, or substituted before sync):
-    device/xiaomi/wayne device tree, droid-hal-wayne (rpm/), droid-config-wayne,
-    droid-hal-version-wayne. These are Phase 1 deliverables we author ourselves, since the
-    Mi A2 port only ever shipped jasmine_sprout packaging (wayne-common device/vendor trees
-    were carried for Android, but no wayne Sailfish packaging was published).
-
-  STATUS: bring-up deliverable. Revisions/branches must be confirmed before `repo sync`.
-  The kernel points at OUR tree (DevHamid/LKGeek_sdm660 @ adios-wayne).
-  See docs/corrections-and-caveats.md before trusting any baseline assumption.
--->
 <manifest>
-    <!-- device trees: wayne-common exists; a wayne-specific device tree must be authored -->
-    <project path="device/xiaomi/sdm660-common"    name="SailfishOS-MI-A2/android_device_xiaomi_sdm660-common" revision="hybris-17.1" />
-    <project path="device/xiaomi/wayne-common"     name="SailfishOS-MI-A2/android_device_xiaomi_wayne-common"  revision="hybris-17.1" />
-    <!-- TODO(Phase1): author device/xiaomi/wayne (wayne-specific) in SailfishOS-wayne org -->
-
-    <!-- vendor blobs (proprietary; extraction + licensing to be reviewed)
-         NOTE: android_vendor_xiaomi_wayne (Mi 6X-specific) only publishes hybris-16.0, NOT
-         hybris-17.1 (verified 2026-12-06). Referencing it at hybris-17.1 breaks repo sync.
-         The wayne-common + sdm660-common vendor trees DO have hybris-17.1 and cover the SoC.
-         Bringing up the Mi 6X-specific vendor on 17.1 is an OPEN Phase 1 task. -->
-    <!-- <project path="vendor/xiaomi/wayne" name="SailfishOS-MI-A2/android_vendor_xiaomi_wayne" revision="hybris-16.0" /> -->
-    <project path="vendor/xiaomi/wayne-common"     name="SailfishOS-MI-A2/android_vendor_xiaomi_wayne-common"  revision="hybris-17.1" />
-    <project path="vendor/xiaomi/sdm660-common"    name="SailfishOS-MI-A2/android_vendor_xiaomi_sdm660-common" revision="hybris-17.1" />
-
-    <!-- OUR kernel (adios-wayne 4.19.325), not the archived sdm660 one -->
-    <project path="kernel/xiaomi/sdm660"           name="DevHamid/LKGeek_sdm660"                               revision="adios-wayne" />
-
-    <!-- hybris (shared) -->
-    <project path="external/libhybris"             name="mer-hybris/libhybris"                                 revision="master" />
-
-    <!-- OUR authored packaging (lives in SailfishOS-wayne, authored in Phase 1) -->
-    <project path="rpm/"                           name="DevHamid/SailfishOS-wayne"                            revision="main" />
-
-    <!-- TODO(Phase1): split droid-config-wayne + droid-hal-version-wayne into their own
-         repos (or keep them in this monorepo and adjust paths). Reference structure:
-         SailfishOS-MI-A2/droid-config-jasmine_sprout, droid-hal-version-jasmine_sprout. -->
+    <!-- Reference Android-10 / 4.4.247 candidate only; not build-ready or ABI-qualified. Base: mer-hybris/android@f2ffbb25b3669c957848405688f614a5298f940c. Standalone 4.19 workflows are unchanged. -->
+    <remote name="wayne-github" fetch="https://github.com/" />
+    <project path="device/xiaomi/wayne" name="LineageOS/android_device_xiaomi_wayne" revision="40657c654df26903bf3afa55f181608138cae609" remote="wayne-github" />
+    <project path="device/xiaomi/sdm660-common" name="SailfishOS-MI-A2/android_device_xiaomi_sdm660-common" revision="0be0d6ae0d709254ae6d157d83994e925aef5278" remote="wayne-github" />
+    <project path="device/xiaomi/wayne-common" name="SailfishOS-MI-A2/android_device_xiaomi_wayne-common" revision="cc45c4986a55cafe441f7959803b7828e5ed712a" remote="wayne-github" />
+    <project path="vendor/xiaomi/sdm660-common" name="SailfishOS-MI-A2/android_vendor_xiaomi_sdm660-common" revision="9f043ac4155a35c960090ee818e811dce0471ffd" remote="wayne-github" />
+    <project path="vendor/xiaomi/wayne-common" name="SailfishOS-MI-A2/android_vendor_xiaomi_wayne-common" revision="bd4ea2b3a2765ea19bbf8a80f07f2f28e99bbe02" remote="wayne-github" />
+    <project path="kernel/xiaomi/sdm660" name="SailfishOS-MI-A2/android_kernel_xiaomi_sdm660" revision="23caa3a67c005f0ed156bc98ad2f3f0bc3c28907" remote="wayne-github" />
+    <project path="rpm/dhd" name="SailfishOS-MI-A2/droid-hal-device" revision="239ee47603e0c9030f23ec5aae6452673241302f" remote="wayne-github" />
+    <project path="hybris/droid-configs/droid-configs-device" name="mer-hybris/droid-hal-configs" revision="c8280ec75ca7e2fe412918089be066555f87fb4c" remote="wayne-github" />
+    <project path="hybris/droid-hal-version-wayne/droid-hal-version" name="mer-hybris/droid-hal-version" revision="8f869d7aa4e7d541f14c63afed71589d45939197" remote="wayne-github" />
+    <extend-project path="hybris-patches" name="mer-hybris/hybris-patches" revision="909f62c465f458655eedc0b5c3417f5440c42976" />
+    <extend-project path="hybris/hybris-boot" name="mer-hybris/hybris-boot" revision="a456e5c89d1110da18314dc1f7a4b5712fc5279c" />
+    <extend-project path="external/droidmedia" name="sailfishos/droidmedia" revision="f045c162b469a7a3b052023b11f8a37ea54d9e93" />
+    <extend-project path="device/qcom/sepolicy-legacy-um" name="LineageOS/android_device_qcom_sepolicy" revision="f8f8387170f4d153e0c25a76add08718da9eed5e" />
+    <extend-project path="hybris/mer-kernel-check" name="mer-hybris/mer-kernel-check" revision="e6b57641e65b8cd88b9daa92e668a2f389a32a4d" />
+    <extend-project path="external/busybox" name="mer-hybris/android_external_busybox_prebuilt" revision="43ddd0a269a817ea7d45e2622c685fb8a2b2fe66" />
+    <project path="adaptation/wayne" name="DevHamid/SailfishOS-wayne" revision="5456c55caf1c5fffd141b0f4900c341977becaa2" remote="wayne-github">
+        <linkfile src="droid-hal-wayne/droid-hal-wayne.spec" dest="rpm/droid-hal-wayne.spec" />
+        <linkfile src="droid-config-wayne/rpm" dest="hybris/droid-configs/rpm" />
+        <linkfile src="droid-config-wayne/sparse" dest="hybris/droid-configs/sparse" />
+        <linkfile src="droid-config-wayne/patterns" dest="hybris/droid-configs/patterns" />
+        <linkfile src="droid-config-wayne/installroot" dest="hybris/droid-configs/installroot" />
+    </project>
+    <project path="external/libhybris" name="mer-hybris/libhybris" revision="2b39e63191ad931a8440517f232a5f03beb692d3" remote="wayne-github" sync-s="true" />
+    <extend-project path="external/selinux_stubs" name="mer-hybris/android_external_selinux_stubs" revision="e63ed1f44eda1673f003155cbdaf146063c871a2" />
+    <!-- Deliberately absent: vendor/xiaomi/wayne (Android-10 extraction unqualified) and Wayne version spec (not present in pinned packaging). Helper projects have explicit pinned checkout declarations, not .gitmodules-only hints. -->
 </manifest>
