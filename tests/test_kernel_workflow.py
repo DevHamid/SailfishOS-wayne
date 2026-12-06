@@ -94,6 +94,15 @@ class KernelWorkflow(unittest.TestCase):
         self.assertIn('0001-camera-clang-includes.patch', result.stdout + result.stderr)
         self.assertEqual(content, 'unchanged\n')
 
+    def test_bluebinder_vhci_uses_fragment_and_resolved_config_gates(self):
+        fragment = (ROOT / 'patches/kernel/wayne-4.19-hybris-waydroid.config').read_text()
+        self.assertEqual(fragment.splitlines().count('CONFIG_BT_HCIVHCI=y'), 1)
+        configure = step_script('Configure the proven hybris kernel and disable verity for this image')
+        self.assertIn('wayne-4.19-hybris-waydroid.config', configure)
+        proof = step_script('Prove camera objects, include flags and linked ISP symbol')
+        for script in (configure, proof):
+            self.assertIn("'BT_HCIVHCI'", script)
+
     def test_ipa_config_and_real_objects_are_required_by_proof(self):
         proof = step_script('Prove camera objects, include flags and linked ISP symbol')
         for symbol in ('IPA', 'IPA3', 'RNDIS_IPA', 'ECM_IPA'):

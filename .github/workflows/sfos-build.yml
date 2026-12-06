@@ -259,12 +259,12 @@ jobs:
           check_config(Path('.config').read_text())
           print('Resolved config: hybris + initramfs requirements present; dm-verity disabled')
           config = set(Path('.config').read_text().splitlines())
-          for symbol in ('MSM_CAMERA', 'MSMB_CAMERA', 'MSMB_CAMERA_OSS',
+          for symbol in ('BT', 'BT_HCIVHCI', 'MSM_CAMERA', 'MSMB_CAMERA', 'MSMB_CAMERA_OSS',
                          'MSM_CAMERA_SENSOR', 'MSM_CCI', 'MSM_CSID',
                          'MSM_CSIPHY', 'MSM_ISPIF', 'MSM_CPP',
                          'MSM_AVTIMER', 'AVTIMER_LEGACY'):
               line = f'CONFIG_{symbol}=y'
-              assert line in config, f'Camera/audio not built in: {line}'
+              assert line in config, f'Required driver not built in: {line}'
               print(line)
           assert 'CONFIG_MSMB_CAMERA_LEGACY=y' not in config, 'OSS must be the selected variant'
           PY
@@ -300,7 +300,7 @@ jobs:
           assert compiled, 'No camera compiler invocations in build log'
           evidence = [f'KERNEL_SHA={os.environ["KERNEL_SHA"]}']
           config = set(Path('.config').read_text().splitlines())
-          for symbol in ('MSM_CAMERA', 'MSMB_CAMERA', 'MSMB_CAMERA_OSS', 'MSM_AVTIMER', 'AVTIMER_LEGACY',
+          for symbol in ('BT', 'BT_HCIVHCI', 'MSM_CAMERA', 'MSMB_CAMERA', 'MSMB_CAMERA_OSS', 'MSM_AVTIMER', 'AVTIMER_LEGACY',
                          'IPA', 'IPA3', 'RNDIS_IPA', 'ECM_IPA'):
               line = f'CONFIG_{symbol}=y'
               assert line in config, line
