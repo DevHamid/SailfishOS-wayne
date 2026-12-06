@@ -88,7 +88,11 @@ static unsigned moved_count;
 
 static void early_rescue(void) {
     char source[64], target[16];
-    chdir("/");
+    /* glibc marks chdir warn_unused_result and the build uses -Werror, so check it.
+       Returning to the initramfs root before rolling back live mounts is expected to
+       succeed; if it does not, surface why the rollback may be partial rather than
+       silently ignoring the result. Either way we continue into the rescue. */
+    if (chdir("/") != 0) perror("chdir /");
     while (moved_count) {
         const char *dir = live_mounts[--moved_count];
         snprintf(source, sizeof(source), "/newroot/%s", dir);
