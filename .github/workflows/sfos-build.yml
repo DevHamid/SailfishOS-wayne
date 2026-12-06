@@ -144,23 +144,32 @@ jobs:
             grep -nE "camera_v2" "$MSM_MK"
           fi
           # RESTORE IPA (IP Accelerator) data-path driver -- the kernel datapath
-          # for cellular data. We previously GATED it to reach a green link, but a
-          # removed IPA is a boot-only compilation workaround, NOT a production
-          # data path. Un-gate ipa/ AND ipa_clients/ TOGETHER (so the ipa_* symbols
-          # resolve) and fix the REAL defect that forced the gate:
-          # TRACE_INCLUDE_PATH := . resolves to the wrong directory in O= builds,
-          # so ipa_trace.h is reported "not found". Fix = add the source tree to
-          # this subsystem's include path so the trace header resolves off srctree.
-          IPAMK=drivers/platform/msm/ipa/Makefile
-          if [ -f "$IPAMK" ]; then
-            if ! grep -q "IPA trace-include fix" "$IPAMK"; then
-              printf '\n# IPA trace-include fix: TRACE_INCLUDE_PATH "." resolves to the wrong\n# dir in O= builds (ipa_trace.h not found). Add the source tree to the\n# include path so the trace header resolves off srctree, not cwd.\nEXTRA_CFLAGS += -I$(srctree)/$(src)\n' >> "$IPAMK"
+          # for cellular data. A config/Makefile-disabled IPA is a boot-only
+          # workaround, NOT a production data path. IPA is re-enabled in the config
+          # fragment (CONFIG_IPA/IPA3=y) and we fix the REAL clang defect here.
+          #
+          # The defect: each ipa_vN/ipa.c does `#define CREATE_TRACE_POINTS` and
+          # includes ipa_vN/ipa_trace.h, whose TRACE_INCLUDE_PATH is ".". When the
+          # trace machinery (include/trace/define_trace.h) re-includes the header it
+          # emits `#include "./ipa_trace.h"`, and "." resolves against the INCLUDING
+          # file's dir (include/trace/), not ipa_vN/ -- so ipa_trace.h "not found".
+          # Standard kernel fix = a per-directory include path: add the source dir to
+          # ccflags-y in EACH ipa_vN/Makefile. Use ccflags-y, NOT the deprecated
+          # EXTRA_CFLAGS (4.19 kbuild ignores it -- that is why attempt #1 was a
+          # silent no-op). $(src) there = .../ipa/ipa_vN, so -I makes
+          # "./ipa_trace.h" resolve to ipa_vN/ipa_trace.h.
+          for d in ipa_v2 ipa_v3; do
+            MK="drivers/platform/msm/ipa/$d/Makefile"
+            if [ -f "$MK" ]; then
+              if ! grep -q "IPA trace-include fix" "$MK"; then
+                printf '\n# IPA trace-include fix: TRACE_INCLUDE_PATH "." in ipa_trace.h makes\n# define_trace.h re-include "./ipa_trace.h" relative to include/trace/, not this\n# dir, so the header is "not found". Add this source dir to the include path\n# (ccflags-y -- EXTRA_CFLAGS is ignored by 4.19 kbuild).\nccflags-y += -I$(srctree)/$(src)\n' >> "$MK"
+              fi
+              echo "=== $d/Makefile trace-include fix present (IPA restored) ==="
+              grep -nE "IPA trace-include fix|ccflags-y" "$MK"
+            else
+              echo "!! $MK not found"
             fi
-            echo "=== ipa Makefile trace-include fix present (IPA restored) ==="
-            grep -nE "IPA trace-include fix|EXTRA_CFLAGS" "$IPAMK"
-          else
-            echo "!! ipa Makefile not found at $IPAMK"
-          fi
+          done
           # Sanity: confirm ipa obj line is PRESENT (not gated) in msm/Makefile.
           grep -nE "\+= ipa" drivers/platform/msm/Makefile || echo "(no ipa obj line in msm/Makefile)"
           # Copy the WHOLE fragment, not just ^CONFIG_ lines: the fragment also
