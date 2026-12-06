@@ -53,7 +53,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison flex libssl-dev libelf-dev \
             build-essential ccache python3 device-tree-compiler lzop \
-            binutils qemu-user-static xz-utils gcc-aarch64-linux-gnu libc6-dev-arm64-cross shellcheck
+            binutils qemu-user-static xz-utils bzip2 gcc-aarch64-linux-gnu libc6-dev-arm64-cross shellcheck
           df -h "$GITHUB_WORKSPACE"
           test "$(df --output=avail -B1 "$GITHUB_WORKSPACE" | tail -1)" -ge 10737418240
 
@@ -67,6 +67,53 @@ jobs:
           shellcheck -s sh device/xiaomi/wayne/init/init.sfos device/xiaomi/wayne/init/*.sh
           python3 scripts/build_sailfish_rootfs --dry-run
           # This is design validation, NOT a rootfs build/download or a CI dispatch.
+
+      - name: Build and test static ARM64 BusyBox before expensive kernel work
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/arm64-lists/partial" "$RUNNER_TEMP/arm64-busybox"
+          sources="$RUNNER_TEMP/arm64.sources.list"
+          for suite in noble noble-updates noble-security; do
+            echo "deb-src [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] http://ports.ubuntu.com/ubuntu-ports $suite main universe"
+          done > "$sources"
+          opts=(-o "APT::Architecture=arm64" -o "Dir::Etc::sourcelist=$sources"
+                -o 'Dir::Etc::sourceparts=-' -o "Dir::State::lists=$RUNNER_TEMP/arm64-lists")
+          # An isolated apt index: do not add arm64 to the runner's global apt configuration.
+          sudo apt-get "${opts[@]}" update
+          cd "$RUNNER_TEMP/arm64-busybox"
+          # Ubuntu's prebuilt static package omits blkid/mountpoint. Preserve
+          # its static/auth configuration, rebuilding signed source with those
+          # probes enabled instead of weakening the encryption/rootfs gates.
+          apt-get "${opts[@]}" source busybox
+          configs=(busybox-*/debian/config/pkg/static)
+          test "${#configs[@]}" -eq 1
+          source="${configs[0]%/debian/config/pkg/static}"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/configure_rescue_busybox.py" "$source"
+          make -C "$source" CROSS_COMPILE=aarch64-linux-gnu- silentoldconfig </dev/null
+          grep -qx 'CONFIG_STATIC=y' "$source/.config"
+          make -C "$source" CROSS_COMPILE=aarch64-linux-gnu- -j"$(nproc)" busybox
+          binary="$PWD/$source/busybox"
+          test -s "$binary"
+          readelf -h "$binary"
+          # Packed BusyBox applet tables cannot be validated with strings/grep.
+          # Execution via QEMU, not packed-string grep, is the authoritative
+          # build-time applet check; failure must stop this image build.
+          qemu-aarch64-static "$binary" --list > "$RUNNER_TEMP/wayne-busybox-applets"
+          PYTHONPATH="$GITHUB_WORKSPACE/.github/scripts" python3 - <<'PYBB'
+          import os
+          from pathlib import Path
+          from sfos_image import APPLETS
+          found = set((Path(os.environ['RUNNER_TEMP']) / 'wayne-busybox-applets').read_text().split())
+          missing = set(APPLETS) - found
+          assert not missing, f'Missing required BusyBox applets: {missing}'
+          PYBB
+          # Public synthetic test vector, NOT the rescue password. login and
+          # mkpasswd share BusyBox's password-crypt implementation.
+          expected=$(openssl passwd -6 -salt sfostest sfostest)
+          actual=$(qemu-aarch64-static "$binary" mkpasswd -m sha512 -S sfostest sfostest)
+          test "$actual" = "$expected"
+          echo "BUSYBOX_ARM64=$binary" >> "$GITHUB_ENV"
+          echo "BusyBox ready (signed arm64 static, source apt-GPG-verified): $binary"
 
       - name: Fetch kernel and KernelSU submodule (shallow)
         run: |
@@ -290,47 +337,6 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
-
-      - name: Obtain a real static ARM64 BusyBox from signed Ubuntu package indexes
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/arm64-lists/partial" "$RUNNER_TEMP/arm64-busybox"
-          sources="$RUNNER_TEMP/arm64.sources.list"
-          for suite in jammy jammy-updates jammy-security; do
-            echo "deb [arch=arm64 signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] http://ports.ubuntu.com/ubuntu-ports $suite main universe"
-          done > "$sources"
-          opts=(-o "APT::Architecture=arm64" -o "Dir::Etc::sourcelist=$sources"
-                -o 'Dir::Etc::sourceparts=-' -o "Dir::State::lists=$RUNNER_TEMP/arm64-lists")
-          # An isolated apt index: do not add arm64 to the runner's global apt configuration.
-          sudo apt-get "${opts[@]}" update
-          cd "$RUNNER_TEMP/arm64-busybox"
-          apt-get "${opts[@]}" download busybox-static:arm64
-          packages=(busybox-static_*_arm64.deb)
-          test "${#packages[@]}" -eq 1
-          dpkg-deb --info "${packages[0]}"
-          dpkg-deb --extract "${packages[0]}" extracted
-          binary="$PWD/extracted/bin/busybox"
-          test -s "$binary"
-          readelf -h "$binary"
-          # Packed BusyBox applet tables cannot be validated with strings/grep.
-          # Execution via QEMU, not packed-string grep, is the authoritative
-          # build-time applet check; failure must stop this image build.
-          qemu-aarch64-static "$binary" --list > "$RUNNER_TEMP/wayne-busybox-applets"
-          PYTHONPATH="$GITHUB_WORKSPACE/.github/scripts" python3 - <<'PYBB'
-          import os
-          from pathlib import Path
-          from sfos_image import APPLETS
-          found = set((Path(os.environ['RUNNER_TEMP']) / 'wayne-busybox-applets').read_text().split())
-          missing = set(APPLETS) - found
-          assert not missing, f'Missing required BusyBox applets: {missing}'
-          PYBB
-          # Public synthetic test vector, NOT the rescue password. login and
-          # mkpasswd share BusyBox's password-crypt implementation.
-          expected=$(openssl passwd -6 -salt sfostest sfostest)
-          actual=$(qemu-aarch64-static "$binary" mkpasswd -m sha512 -S sfostest sfostest)
-          test "$actual" = "$expected"
-          echo "BUSYBOX_ARM64=$binary" >> "$GITHUB_ENV"
-          echo "BusyBox ready (signed arm64 static, apt-GPG-verified): $binary"
 
       - name: Build the device initramfs and fetch the AOSP boot-image packer
         env:
