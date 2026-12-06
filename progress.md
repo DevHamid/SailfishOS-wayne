@@ -1,3 +1,51 @@
+## 2026-12-06 (night, part 2) — Three deep-dives finished, and they corrected three things we thought we knew
+
+We ran three investigations in parallel and every claim is tied to real evidence (the actual
+build config, or a real webpage we read). Anything we couldn't confirm is marked "unknown" rather
+than guessed. Here's what we learned — including three corrections.
+
+### 1. The Sailfish system (the main blocker): still blocked, but now we know exactly why
+- We checked whether we could reuse the **Mi A2** port (same chip as the Mi 6X). It exists, but
+  it's **archived and doesn't actually boot**, so it's a *reference*, not a shortcut.
+- **Correction:** the newest Sailfish version is **5.2.0.22**, not 5.1 as we'd assumed.
+- 🚨 **Important safety catch:** the Mi A2's build instructions point the boot file at the **wrong
+  partition for our phone** — on the Mi 6X that slot is the "vendor" partition. **Copying their
+  instructions as-is could permanently break the phone.** We've flagged this loudly so nobody
+  reuses it. (Our phone uses a different layout; its boot slot is a different number.)
+- **What's needed to unblock it:** a matching set of Sailfish system pieces built specifically for
+  the Mi 6X (there isn't a ready-made, current one), plus the correct software kit. This is the
+  real work of Phase 1, and the build script now *reports precisely what's missing* instead of
+  pretending to work.
+
+### 2. The kernel health-check: mostly solid, one clear gap
+- **Good shape:** the drivers for the screen, backlight, touch, Wi-Fi, the mobile-data modem, audio,
+  fingerprint, motion sensors, USB, charging, and the memory managers Android apps need are all
+  switched **on**. That's a strong foundation.
+- **One clear gap:** the **Bluetooth** bridge Sailfish uses needs a kernel switch that's currently
+  **off** — that's a concrete, fixable item.
+- **Correction:** the screen is a **backlit LCD**, not the OLED/AMOLED we'd assumed. (Both the
+  captured panel type and its backlight setting point to LCD.) This matters because it changes
+  which display settings we'd tune later.
+
+### 3. Android apps (Waydroid): realistic, with a graphics catch
+- ✅ **Good news:** the kernel already has the piece Android apps need to talk to the system
+  (called *binder*) — **no extra work needed** there.
+- **The catch:** our graphics chip is an older generation. The modern graphics-acceleration route
+  doesn't support it, and the older route that does support the chip doesn't work through our
+  phone's specific driver setup. So **hardware graphics acceleration for Android apps is unproven**
+  and may end up **software-rendered** (works, but slower). We'll test this once the base system
+  boots.
+
+### The bottom line, honestly
+Nothing here is a dead end — but nothing is "one step from done" either. The **build pipeline is
+proven green**, the **kernel is in good shape** (one Bluetooth switch to flip), and **Android apps
+look realistic** (with a possible graphics compromise). The **hard part is still the Sailfish
+system itself** — there's no ready-made, current version for this phone, so building one is the
+real Phase 1 work, done carefully with the phone's exact layout in mind (and never the Mi A2's
+wrong-partition instructions).
+
+---
+
 ## 2026-12-06 (night) — First fully-green build, a scare we learned from, and three research tracks opened
 
 ### The whole pipeline now builds green, start to finish
