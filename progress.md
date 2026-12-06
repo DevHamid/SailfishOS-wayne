@@ -1,3 +1,36 @@
+## 2026-12-06 (late night) — Bluetooth gap closed, release automation polished, and a number we got wrong
+
+### Bluetooth: the missing switch is now flipped (and proven)
+The kernel health-check found **one concrete gap**: the Bluetooth bridge Sailfish uses needed a
+kernel switch that was off. That switch is now **on**, and a fresh build **proves** it — the built
+system contains the actual Bluetooth component, and the camera + mobile-data drivers are
+untouched. (This is a build-level proof; actually pairing devices and testing calls/audio over
+Bluetooth is still future work once the phone boots.)
+
+### Release automation: polished to match our other project
+The automatic-release process was upgraded to the same quality bar as our OpenWrt project: when we
+tag a release, it now publishes with a clean, sectioned changelog, per-commit links, contributors,
+and a **checksum (SHA256) for every file**. Critically, the big **"boot-only — do NOT flash"**
+warning stays pinned at the very top so nobody can miss it, and a release only publishes if the
+build succeeds and the image passes verification. (No release was published now — this was just
+the plumbing, fully lint-checked.)
+
+### A number we got wrong (owning it)
+Earlier we said the build proved "**102 camera + 130 mobile-data** driver pieces." The build's own
+built-in counters actually report **51 camera + 65 mobile-data**. Our quick counting method
+accidentally counted each piece **twice** (it appears in the log under two slightly different
+names). The **drivers really are compiled in** — that hasn't changed — we just overstated the
+*count*. We've corrected every document and, more importantly, learned to trust the build's own
+reported numbers over a hand-rolled count. Being honest about this matters more than the number.
+
+### Where we stand
+Pipeline **green**, Bluetooth **gap closed**, release automation **polished**, phone **safe and
+untouched**. The **Sailfish system itself** (Phase 1) is still the real mountain — there's no
+ready-made current build for this phone, so that careful work is next. Per our safety rule, nothing
+is being sent to the phone until it can genuinely boot.
+
+---
+
 ## 2026-12-06 (night, part 2) — Three deep-dives finished, and they corrected three things we thought we knew
 
 We ran three investigations in parallel and every claim is tied to real evidence (the actual
