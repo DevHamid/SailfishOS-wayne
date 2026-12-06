@@ -1,0 +1,2 @@
+# Remove the sparse-scanned copy before extra-files.files appends it once.
+/etc/task_profiles.json

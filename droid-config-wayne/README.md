@@ -3,9 +3,12 @@
 This is the start of the wayne (Xiaomi Mi 6X) Sailfish device-configuration package,
 adapted from `droid-config-jasmine_sprout@hybris-17.1` (wayne's sdm660 sibling).
 
-**Status: scaffold, NOT build-verified.** The spec/patterns reference packages
-(`droid-hal-wayne`, `droid-hal-version-wayne`, etc.) that **do not exist yet** — they are the
-Phase 1 deliverables authored in lockstep with this config.
+**Status: scaffold, NOT build-verified.** Wayne HAL/config/version source wrappers
+are authored; built and qualified adaptation RPMs do not exist yet. The selected
+config candidate is now **Android 13 / hybris-20.0**, not a relabelling of the
+historical Android-10 donor. See [Android-13 packaging prerequisites](../docs/wayne-android13-config.md)
+for mandatory task-profile staging, the pending `libui_compat_layer` HABUILD
+requirement, and the pinned common helper's Android-13 support blocker.
 
 ## What's here (adapted from jasmine_sprout)
 

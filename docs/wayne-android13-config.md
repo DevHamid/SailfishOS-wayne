@@ -1,0 +1,110 @@
+# Wayne Android 13 droid-config prerequisites
+
+**Source packaging configuration only — no RPM build, HABUILD command, rootfs
+assembly, or handset boot has been executed by this change.** Both offline
+audits must continue to report `lock_valid=true`, `ready=false`. No readiness
+lock, vendor provenance, retired donor source pin, partition map, or version
+wrapper is changed.
+
+The selected candidate is Android 13 / `hybris-20.0`, based on
+`mer-hybris/android@1e982642f81b76b4fb7830baba06d9d8c756454d`, with the documented
+`xiaoleGun/android_device_xiaomi_wayne-4.19` `lineage-20.0` tree and kernel 4.19.
+That selection is not a claim that the still-mixed source overlay or vendor ABI
+is qualified. Android-10 / hybris-17.1 donor material stays historical; changing
+the wayne **config** macro does not relabel the unchanged donor HAL spec as A13.
+The Mi 6X is A-only: boot p58, recovery p59, vendor p62, userdata p64; the Mi A2
+boot-p62 map must never be imported.
+
+## Verified upstream requirements
+
+- The [HADK FAQ `README.rst`, hybris-17.1 section](https://github.com/mer-hybris/hadk-faq/blob/06ae673c2eafac57ca98fc600fa253e8f80303f1/README.rst)
+  explicitly requires `%define android_version_major 10` in the config spec for
+  that Android-10 base. The selected Android-13 config instead defines
+  `%define android_version_major 13`, **before** the shared config include, so
+  the shared helper can select the correct Android-specific sparse files.
+- [Unofficial community HADK-Hot, hybris-20 WIP](https://sailfishos.wiki/books/hardware/page/hadk-hot#bkmrk-hybris-20-wip)
+  was checked directly. For the `logd: libprocessgroup: Loading
+  /etc/task_profiles.json ... failed` issue it says to copy
+  `/system/etc/task_profiles.json` to `/etc/task_profiles.json` and also create
+  `/etc/task_profiles -> /system/etc/task_profiles`. A JSON symlink alone is
+  **not** the requested copy. The same section requires current hybris patches
+  and says to **build `libui_compat_layer` in HABUILD**. These newer WIP notes
+  are not in the older FAQ; they are prerequisites, not compatibility evidence.
+
+**Build-time prerequisite, not executed:** review/pin/apply the appropriate
+hybris-20 patches and build `libui_compat_layer` in the selected HABUILD target
+before qualifying adaptation RPMs. This repository change does not execute or
+claim either action, and does not turn that Android module into an invented
+Sailfish RPM dependency.
+
+## Packaging stage and ownership
+
+The stager takes one mandatory absolute path to a separately reviewed, offline
+Android **system tree** whose `etc/` contains both the matching JSON file and
+`task_profiles/` directory. For example, the eventual selected target's staged
+system output is a candidate input only after its identity/provenance is
+reviewed. Do not use a GSI's version label, host `/system`, or an unrelated A10
+donor to select the payload.
+
+After that input is available, **before producing the droid-config source
+archive or invoking config RPM packaging**, the orchestrator must run:
+
+```sh
+sh droid-config-wayne/rpm/stage-task-profiles.sh "$REVIEWED_ANDROID_SYSTEM_TREE"
+```
+
+Stop if it fails; do not continue packaging after a failed staging command.
+The script resolves the destination relative to its own location, copies the
+JSON byte-for-byte to `droid-config-wayne/sparse/etc/task_profiles.json` with mode
+0644, and checks the tracked sparse symlink's exact target. The eventual source
+archive must explicitly include this ignored generated JSON: a plain
+`git archive`/OBS `tar_git` of tracked files alone is insufficient and must not
+be mistaken for a staged payload. It never writes
+host `/etc`, falls back to a live phone, or reads host `/system`. Missing source
+files/directories, relative paths, host root, wrong link targets and a symlink
+JSON destination fail. Re-running with the same input is deterministic; profile
+bytes are generated inputs, ignored by Git, not fabricated or committed here.
+
+The [currently pinned common helper](https://github.com/mer-hybris/droid-hal-configs/blob/c8280ec75ca7e2fe412918089be066555f87fb4c/droid-configs.inc)
+was inspected directly for its ownership order:
+
+1. `%install` scans device `sparse/`, copying files and symlinks into the RPM
+   buildroot and collecting `tmp/droid-config.files`. This owns the tracked
+   `/etc/task_profiles` symlink in the main droid-config package.
+2. `packaged-in-main-spec.files` removes the scanned JSON entry from that list
+   **without deleting its payload**.
+3. `extra-files.files` appends `/etc/task_profiles.json` exactly once to that
+   list unconditionally. If staging was skipped, RPM file collection must fail
+   for the absent payload instead of silently producing an incomplete package.
+
+The paired lists avoid duplicate ownership while requiring a real copy.
+Nothing runs in `%post` or at first boot: MIC/offline RPM installation need not
+have `/system` mounted to copy the JSON. At runtime the directory symlink still
+requires the matching Android `/system/etc/task_profiles` to be present and
+mounted before its consumers; that ordering is not proven by these host tests.
+
+## Remaining helper blocker and verification limits
+
+The same pinned helper at
+`c8280ec75ca7e2fe412918089be066555f87fb4c` has a `%prep` guard
+`case %{android_version_major} in 8|9|10) ...` and therefore **rejects 13**.
+Do not hide that by setting the macro back to 10, bypassing the guard, or
+relabelling the retired donor. The source/manifest owner must separately review
+and pin an A13-capable helper, including its Android-13 sparse/SELinux handling,
+and verify that the ownership hooks above retain their semantics. This change
+does not alter that worker's lock or pretend a config RPM can already build.
+
+Tests execute the staging script only against explicitly synthetic offline
+fixtures, check exact copied bytes/mode/link target and rejection paths, and
+check config macros plus unchanged blocked readiness. They are not an RPM spec
+parse/build, Android build, libprocessgroup test, or handset boot result. The
+rest of the existing patterns remain an unqualified donor-derived scaffold.
+
+## Reversal
+
+Revert this scoped commit to remove the macro/configuration/stager changes;
+this also removes the tracked symlink. If a real payload was staged afterward,
+remove only the ignored generated file
+`droid-config-wayne/sparse/etc/task_profiles.json` separately. No runtime device
+state is changed by this commit; no uninstall script or phone action is needed.
+An eventual built RPM's install/uninstall/upgrade behavior remains unverified.

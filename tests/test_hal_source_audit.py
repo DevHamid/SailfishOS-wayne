@@ -103,7 +103,7 @@ def test_actual_tree_reports_source_and_packaging_blockers():
 def test_repaired_constructs_still_fail_audit_if_reintroduced(tmp_path, relative, invalid_line, expected):
     import shutil
     for directory in ("device", "manifests", "droid-hal-wayne", "droid-config-wayne"):
-        shutil.copytree(ROOT / directory, tmp_path / directory)
+        shutil.copytree(ROOT / directory, tmp_path / directory, symlinks=True)
     target = tmp_path / relative
     target.write_text(target.read_text() + "\n" + invalid_line + "\n")
     findings = api("inspect_tree")(tmp_path, json.loads(LOCK.read_text()))
@@ -114,7 +114,7 @@ def test_repaired_constructs_still_fail_audit_if_reintroduced(tmp_path, relative
 def test_installer_guard_uses_rpm_macro_existence_not_boolean(tmp_path, value):
     import shutil
     for directory in ("device", "manifests", "droid-hal-wayne", "droid-config-wayne"):
-        shutil.copytree(ROOT / directory, tmp_path / directory)
+        shutil.copytree(ROOT / directory, tmp_path / directory, symlinks=True)
     spec = tmp_path / "droid-hal-wayne/droid-hal-wayne.spec"
     # Inject a bad definition explicitly; the real spec now leaves it undefined.
     spec.write_text(spec.read_text() + f"\n%define installable_zip {value}\n")
@@ -125,7 +125,7 @@ def test_installer_guard_uses_rpm_macro_existence_not_boolean(tmp_path, value):
 def test_a_only_guard_rejects_real_flags_but_not_comments(tmp_path):
     import shutil
     for directory in ("device", "manifests", "droid-hal-wayne", "droid-config-wayne"):
-        shutil.copytree(ROOT / directory, tmp_path / directory)
+        shutil.copytree(ROOT / directory, tmp_path / directory, symlinks=True)
     inspect = api("inspect_tree")
     lock = json.loads(LOCK.read_text())
     board = tmp_path / "device/xiaomi/wayne/BoardConfig.mk"

@@ -44,7 +44,7 @@ def test_config_and_version_specs_use_the_same_explicit_rpm_identity():
 
 def test_authored_spec_clears_only_local_absence_not_manifest_staging(tmp_path):
     for directory in ("device", "manifests", "droid-hal-wayne", "droid-config-wayne"):
-        shutil.copytree(ROOT / directory, tmp_path / directory)
+        shutil.copytree(ROOT / directory, tmp_path / directory, symlinks=True)
     lock = json.loads((ROOT / "bsp/source-inputs.lock.json").read_text())
     inspect = runpy.run_path(str(ROOT / "scripts/audit_hal_sources"))["inspect_tree"]
     before = inspect(tmp_path, lock)

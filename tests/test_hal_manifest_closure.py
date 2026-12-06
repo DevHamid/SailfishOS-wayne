@@ -46,7 +46,7 @@ def test_shared_project_cannot_substitute_another_immutable_commit(tmp_path):
     import runpy
     import shutil
     for directory in ("device", "manifests", "droid-hal-wayne", "droid-config-wayne"):
-        shutil.copytree(ROOT / directory, tmp_path / directory)
+        shutil.copytree(ROOT / directory, tmp_path / directory, symlinks=True)
     path = tmp_path / "manifests/wayne.xml"
     tree = ET.parse(path)
     project = tree.find("extend-project[@path='hybris/hybris-boot']")
@@ -82,7 +82,7 @@ def test_manifest_transport_recursion_and_unique_paths_fail_closed(tmp_path, mut
     import runpy
     import shutil
     for directory in ("device", "manifests", "droid-hal-wayne", "droid-config-wayne"):
-        shutil.copytree(ROOT / directory, tmp_path / directory)
+        shutil.copytree(ROOT / directory, tmp_path / directory, symlinks=True)
     path = tmp_path / "manifests/wayne.xml"
     tree = ET.parse(path)
     manifest = tree.getroot()

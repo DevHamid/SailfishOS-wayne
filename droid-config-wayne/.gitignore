@@ -1,0 +1,3 @@
+# Byte-exact Android input staged locally before config source packaging.
+/sparse/etc/task_profiles.json
+/sparse/etc/.task_profiles.json.*
