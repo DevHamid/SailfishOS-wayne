@@ -5,7 +5,57 @@ Technical detail lives in [docs/](docs/). Newest entries at the top.
 
 ---
 
-## 2026-12-06 — Project kickoff + kernel audit (Phase 0)
+## 2026-12-06 — Phase 0 COMPLETE: kernel foundation validated by CI
+
+### The headline
+**The kernel now builds with the Sailfish + Waydroid foundation turned on, proven by a green
+GitHub Actions run.** Every one of the 7 added config switches is confirmed live in the real
+build, and the phone's kernel compiled into a bootable image. This is the first concrete,
+tested brick of the whole port.
+
+### What "green CI" actually proves
+The workflow (`kernel-config-validate`) does a real build on free GitHub Actions:
+1. Downloads the actual wayne kernel (4.19.325) **with its submodules**.
+2. Uses the **exact toolchain the existing kernel builds use** (clang 16.0.6 + Android's
+   gcc cross-linker) — we discovered the hard way that a generic Ubuntu compiler breaks this
+   older kernel's build files.
+3. Appends our 7-switch fragment, generates the real build config.
+4. **Asserts all 7 switches came on**, that the pre-existing Android foundation survived, and
+   compiles a bootable kernel image.
+
+All 13 steps passed. Artifact: `wayne-hybris-waydroid-Image.gz-dtb`.
+
+### Bugs we hit and fixed along the way (real engineering, not a straight line)
+- **First run failed** — generic compiler + missing submodule. Fixed by mirroring the proven
+  toolchain and fetching submodules.
+- **Three of our 10 switches didn't exist on this kernel version.** CI caught them. We
+  investigated each in the actual kernel source instead of guessing:
+  - `SYNC` is an old name → the real one is `SYNC_FILE` (already worked).
+  - `SW_SYNC` is debug-only → dropped.
+  - `ANDROID_LOW_MEMORY_KILLER` is replaced in this tree by `ANDROID_SIMPLE_LMK`, **already on**.
+- **A crash in our build script** (`dirname` with no input) killed a run. Made it defensive.
+
+Net: the fragment shrank from 10 switches to **7, all verified working**. Fewer changes =
+lower risk.
+
+### What we learned that changes the plan (for the better)
+- **The kernel was already 90% ready.** Binder, namespaces, cgroups, container networking,
+  the graphics path, even the modem data stack — almost all already switched on by the
+  existing Android config. Porting here is much less work than a typical device.
+- **The hard part is not the kernel — it's the "hardware bridge" (droid-hal)** that lets
+  Sailfish use the screen, touch, GPU, and especially the **modem**.
+- **A reusable audit method** now exists (see `docs/porting-methodology.md`) so this same
+  kernel-prep step can be repeated for any future phone in minutes.
+
+### Honest framing for the road ahead
+Phase 0 is done and *tested*. Phases 1–5 are real, multi-week work with genuine unknowns —
+the modem (Phase 4) is the hardest and has its own step-by-step bring-up gates
+(R0→R5) documented in `docs/technical-plan.md`. This repo is the structured path, not a
+finished daily driver yet.
+
+---
+
+## 2026-12-06 — Project kickoff + kernel audit (Phase 0, earlier same day)
 
 ### What we set out to do
 Bring the **latest SailfishOS** and the **latest Waydroid** to the **Xiaomi Mi 6X (wayne)**,
