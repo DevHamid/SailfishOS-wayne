@@ -127,19 +127,22 @@ jobs:
           if [ -f ../patch_sucompat_standalone.patch ]; then
             cp ../patch_sucompat_standalone.patch .
           fi
-          # All THREE msm camera variants (camera_v2, camera_v2-legacy, camera_v2-oss)
-          # carry the identical bug: common/cam_smmu_api.c includes the co-located
-          # msm_camera_tz_util.h with ANGLE brackets, which clang will not resolve
-          # (it does not search a .c file's own dir for angled includes; GCC did).
-          # Patch EVERY variant's cam_smmu_api.c so whichever the config selects
-          # builds. Also cover msm_isp-style trace includes if present.
-          for variant in camera_v2 camera_v2-legacy camera_v2-oss; do
-            CAM_SMMU="drivers/media/platform/msm/${variant}/common/cam_smmu_api.c"
-            if [ -f "$CAM_SMMU" ]; then
-              sed -i 's|#include <msm_camera_tz_util.h>|#include "msm_camera_tz_util.h"|' "$CAM_SMMU"
-              echo "patched angle-include in $CAM_SMMU"
-            fi
-          done
+          # The in-kernel msm camera drivers are INCOMPLETE under clang (missing
+          # msm_isp.h, angled same-dir includes) and are NOT needed for a hybris
+          # boot: the camera HAL runs through Android blobs via libhybris, not this
+          # Kbuild code. Kconfig 'select'/defaults keep re-enabling a camera variant
+          # no matter which symbol we mark '# not set', so we gate it at the
+          # Makefile level: comment out every camera_v2* obj- line in msm/Makefile.
+          # Deterministic -- no camera variant compiles regardless of config.
+          MSM_MK=drivers/media/platform/msm/Makefile
+          if [ -f "$MSM_MK" ]; then
+            # Comment out every obj- line that builds a camera_v2* dir. Tested
+            # locally against the real Makefile: comments the camera_v2,
+            # camera_v2-legacy and camera_v2-oss lines (no camera variant builds).
+            sed -i -E 's|^(obj-.*\+= camera_v2.*)$|#\1|' "$MSM_MK"
+            echo "=== camera_v2 obj lines after gate (all should be commented) ==="
+            grep -nE "camera_v2" "$MSM_MK"
+          fi
           # Copy the WHOLE fragment, not just ^CONFIG_ lines: the fragment also
           # carries "# CONFIG_x is not set" overrides (e.g. MSM_CAMERA). A ^CONFIG_
           # grep silently DROPS those and the disable never takes effect.
