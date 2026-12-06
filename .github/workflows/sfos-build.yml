@@ -143,6 +143,17 @@ jobs:
             echo "=== camera_v2 obj lines after gate (all should be commented) ==="
             grep -nE "camera_v2" "$MSM_MK"
           fi
+          # IPA (IP Accelerator) data-path HW offload driver: same clang
+          # TRACE_INCLUDE '.'-path bug class as camera (ipa_trace.h not found).
+          # Not needed for a hybris boot -- mobile data flows through qcrild/RIL,
+          # not this in-kernel offload driver. Gate it at the Makefile level
+          # (sed tested locally: comments obj-$(CONFIG_IPA) and obj-$(CONFIG_IPA3)).
+          PMSM_MK=drivers/platform/msm/Makefile
+          if [ -f "$PMSM_MK" ]; then
+            sed -i -E 's|^(obj-.*\+= ipa.*)$|#\1|' "$PMSM_MK"
+            echo "=== ipa obj lines after gate (should be commented) ==="
+            grep -nE "\+= ipa" "$PMSM_MK"
+          fi
           # Copy the WHOLE fragment, not just ^CONFIG_ lines: the fragment also
           # carries "# CONFIG_x is not set" overrides (e.g. MSM_CAMERA). A ^CONFIG_
           # grep silently DROPS those and the disable never takes effect.
