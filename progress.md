@@ -5,6 +5,38 @@ Technical detail lives in [docs/](docs/). Newest entries at the top.
 
 ---
 
+## 2026-12-06 — Phase 1: binary drivers confirmed + core packaging authored
+
+### The big de-risk: all the binary drivers already exist
+libhybris works by loading **Android's proprietary binary drivers**. So the scariest question —
+"do the drivers even exist for this phone?" — we answered by auditing the archived vendor trees:
+- **Graphics:** the Adreno GPU drivers (`libEGL_adreno.so`, `libGLESv2_adreno.so`, …) are present.
+- **Modem:** the `qcrild` radio daemon + RIL libraries are present.
+- **Plus** 395 shared-SoC blobs and the board-specific set (audio calibration, camera, sensors,
+  thermal, encryption).
+
+This was the #1 "will the screen work / will the modem work" unknown, and it's now a **yes**.
+Full detail: `docs/blob-inventory.md`.
+
+### Two core packaging repos authored
+wayne now has the two packages the Sailfish build actually consumes:
+- **`droid-hal-wayne/`** — turns the Android HAL + our kernel into Sailfish RPMs (the build
+  entry point).
+- **`droid-config-wayne/`** — device config, patterns, kickstart, and the modem (ofono) setup.
+
+Both adapted from the real sibling config, not invented. The manifest now points at **our**
+packaging instead of the archived other-phone repo.
+
+### Honest status
+Still a **skeleton, not a compiled build.** What's left for Phase 1:
+1. `device/xiaomi/wayne` device tree (fstab, display, init) — partially mineable from the
+   existing Android trees, partly needs on-device data.
+2. A full compile in the HADK SDK.
+3. **Hardware bring-up** — boot to USB shell, then screen, then modem. **Needs the physical
+   phone.**
+
+---
+
 ## 2026-12-06 — Phase 1: wayne's first Sailfish packaging authored
 
 ### The milestone
