@@ -125,8 +125,11 @@ jobs:
           done
           echo 'CONFIG_CMDLINE=""' >> "$DEF"
           # Keep the proven make invocation: compiler args on EVERY make call.
+          # LD=ld.lld is REQUIRED: clang emits LLVM-flavored flags the GCC ld
+          # rejects ('unrecognised emulation mode: llvm' on vdso). The proven
+          # Kernel_Action build passes LD=ld.lld on every make.
           # Do NOT insert olddefconfig here; it is not the validated path.
-          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- \
+          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- LD=ld.lld \
             CROSS_COMPILE=aarch64-linux-android- "$DEFCONFIG"
           PYTHONPATH="$GITHUB_WORKSPACE/.github/scripts" python3 - <<'PY'
           from pathlib import Path
@@ -140,7 +143,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$CLANG_PATH:$GCC_PATH:$PATH"
-          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- \
+          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- LD=ld.lld \
             CROSS_COMPILE=aarch64-linux-android- -j"$(nproc)" Image.gz-dtb
           test -s arch/arm64/boot/Image.gz-dtb
           # Never gzip this combined payload again: that would hide the appended DTBs.
