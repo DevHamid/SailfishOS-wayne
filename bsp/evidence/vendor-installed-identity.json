@@ -37,18 +37,26 @@
     }
   },
   "vendor_image_build_prop_observed": {
-    "observation_method": "regex over brotli-decompressed vendor.new.dat deflate record stream (NOT yet a clean ext4 build.prop read; sdat2img+debugfs reconstruction delegated)",
-    "confidence": "strong-not-clean",
+    "observation_method": "CLEAN ext4 read via debugfs on reconstructed vendor.img (worker deleg_d179139f; sdat2img.py conversion, then debugfs -R 'cat /build.prop')",
+    "confidence": "verified-clean",
+    "image": {
+      "path": "PC /dev/shm/vendorrec/vendor.img",
+      "size_bytes": 2147999744,
+      "filesystem": "ext4, magic 0xEF53, state clean",
+      "uuid": "57f8f4bc-abf4-655f-bf67-946fc0f9f25b",
+      "note": "standalone vendor partition FS: paths start at its root, so /build.prop and /lib64/hw are correct (NOT /vendor/build.prop)"
+    },
     "ro.vendor.build.version.sdk": "35",
     "ro.vendor.build.version.release": "15",
     "ro.vendor.build.fingerprint": "Xiaomi/miku_wayne/wayne:15/AP4A.250205.002/177:user/release-keys",
     "ro.product.first_api_level": "27",
-    "ro.vendor.build.security_patch": "2018-11-01 (ANOMALOUS/inconsistent with sdk=35; flagged, needs clean read)",
-    "ro.vendor.build.date.utc": "1739036835 (2025-02-08)",
-    "ro.board.platform": "sdm660 (a stray 'msmnile' string also present)",
-    "ro.soc.model": "SDM660",
-    "ro.product.vendor.device": "wayne",
-    "interpretation": "Installed vendor image is Android 15 (API 35), built by miku ROM Feb 2025; first_api_level=27 (device launched 8.1). This contradicts the META sdk_level=30 packaging metadata and the previously selected A13/hybris-20.0 baseline. A GSI-layer claim: the OS build.prop reports A17 GSI; this is the VENDOR build.prop, authoritative for the vendor/hybris lane. Awaiting clean ext4 build.prop read before re-pinning the lane."
+    "ro.board.api_level": "202404",
+    "ro.vendor.build.security_patch": "2018-11-01 (LEGACY blob era; vendor declares A15 but blobs are 2018-vintage)",
+    "ro.board.platform": "sdm660",
+    "ro.sf.lcd_density": "440",
+    "hal_lib64_hw": ["audio.primary.sdm660.so","audio.bluetooth.default.so","hwcomposer.sdm660.so","gralloc.sdm660.so","vulkan.adreno.so","camera.sdm660.so (in lib/hw)","android.hardware.camera.provider@2.4-impl.so","android.hardware.graphics.mapper@3.0/4.0-impl-qti-display.so","android.hardware.gnss@2.1-impl-qti.so","android.hardware.bluetooth@1.0-impl-qti.so","fingerprint.{fpc,goodix,sdm660}.default.so","consumerir.{lirc,spi}.sdm660.so","sensors@1.0-impl.so","keymaster@3.0-impl-qti.so","gatekeeper@1.0-impl-qti.so","android.hardware.audio@6.0-impl.so","android.hardware.audio.effect@6.0-impl.so","soundtrigger@2.3-impl.so"],
+    "interpretation": "AUTHORITATIVE: installed vendor declares Android 15 (API 35), miku GSI-vendor lineage, built 2025-02-09. BUT the actual HAL blobs are LEGACY sdm660 (HIDL-era interfaces, security_patch 2018-11-01, sdm660-named audio/camera/hwcomposer). This CONFIRMS the device runs an A15 GSI-vendor over legacy sdm660 blobs. For libhybris: A17 GSI-on-top works because the Android SYSTEM bridges HALs via VINTF (Android-to-Android); libhybris instead loads these legacy blobs against the Android HEADERS hybris is built with. => Recommended FIRST target lane = hybris-22.2 (Android 15, matches declared vendor version + 4.19 kernel). hybris-23.2+ (A16/A17) is a STRETCH TO TEST (blob ABI/header match required), NOT assumed despite the A17 GSI running. This supersedes the earlier upstream-tree-based 'A16 unreachable' verdict: ceiling is set by the vendor's actual blob API/ABI, not by upstream lineage trees. The device's CURRENT vendor is NOT the xiaoleGun upstream tree (that tree's 20 sampled blobs = API {28,29,30,31,None}); a fresh provenance check on THIS miku vendor's blobs (android_note per-blob API) is the next gate before declaring any hybris lane bootable.",
+    "prior_superseded": "Earlier deflate-stream strings + security_patch=2018 anomaly now resolved: vendor IS A15-declared; the 2018 security_patch is real and reflects the legacy blob vintage, not an error."
   },
   "firmware_tuple": {
     "note": "16 firmware binaries streamed from firmware-update/ dir, sha256 each (real, lane-independent)",
