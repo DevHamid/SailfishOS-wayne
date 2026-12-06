@@ -56,7 +56,7 @@ jobs:
           python3 .github/scripts/sdk_probe.py archive --mode "$PROBE_MODE" \
             --sha256 "$EXPECTED_SHA256" --archive "$RUNNER_TEMP/platform-sdk.tar.bz2" > sdk-probe/archive.json
       - id: qualify
-        name: Probe reviewed SDK tools offline; never assemble an OS
+        name: Probe SDK-native tools offline with emulator inventory; never assemble an OS
         if: inputs.mode == 'qualify'
         run: |
           set -euo pipefail

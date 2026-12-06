@@ -1,5 +1,106 @@
 # SDK tooling lane and qualification gate
 
+## Follow-up after actual runner qualification
+
+The initial research below is historical; subsequent runner evidence is owned
+in [runs.md](runs.md). Parent-provided acquisition run `47682138334` acquired
+287317564 bytes with SHA256
+`7b2c351b888f6a3d1a9ff8ced5a341805d87b14f056f00e391c15e194b786e4f`.
+This follow-up read the actual local `runtime.json` from qualification run
+`47682254585`: Python 3.11.15, RPM 4.16.1.3, MIC 1.0.15, backend, netns and
+MIC aarch64 policy passed. These supersede the initial "not executed" status.
+The rootfs lock is unchanged; no rootfs/device qualification is inferred.
+
+Two issues are distinct:
+
+1. **Checker bug fixed:** global `--arch`/`--record-pkgs` flags are advertised by
+   `mic create --help`, not `mic create fs --help`. The latter correctly shows
+   only the filesystem plugin options. Source at MIC 1.0.15 commit
+   `95f49e49563ed76301ac6ffcded4ab624f5d6183` defines them in
+   `Creator.get_optparser`. The revised checker uses the correct help level;
+   it still requires the actual flag strings and successful CLI execution.
+2. **Real missing/unusable native emulator:** `StopIteration` only established
+   that neither expected native path passed the static-binary test. It did not
+   establish whether files were absent, dynamic, broken symlinks, or whether
+   the static check failed. Revised runtime evidence now reports each case,
+   and records qemu path/symlink inventory, complete installed RPM NEVRAs,
+   qemu package file lists/ownership, MIC's actual source path and known
+   tooling/target source locations. Inventory is diagnostic, not a passing
+   ARM64 execution result.
+
+### Concrete Sailfish-native package path (preferred next augmentation)
+
+A fresh GET of the official 5.1 i486 filelists was verified against its
+repomd checksum:
+
+- Filelists URL: https://releases.jolla.com/releases/5.1.0.11/jolla/i486/repodata/846dded2df582ffd8e5cc7bf2338440b2724a72a21a0e9be23e4c2a679602374-filelists.xml.gz
+- Acquired compressed metadata SHA256:
+  `846dded2df582ffd8e5cc7bf2338440b2724a72a21a0e9be23e4c2a679602374`
+- `qemu-usermode-static-5.1.0+git4-1.7.5.jolla.i486` explicitly owns
+  `/usr/bin/qemu-aarch64-static` and its binfmt configuration.
+- Published RPM URL: https://releases.jolla.com/releases/5.1.0.11/jolla/i486/oss/i486/qemu-usermode-static-5.1.0+git4-1.7.5.jolla.i486.rpm
+- Metadata-advertised RPM SHA256:
+  `689dbe777f9d2a4db7076d8585c5123d42daaeb1b0e448c319088e787bb6db1c`
+- `qemu-usermode` owns **`qemu-aarch64-dynamic`**, not the static executable.
+
+The RPM payload/signature was not downloaded/verified in this follow-up.
+This is a real published missing-component route, not a request for a
+prebuilt wayne adaptation feed. After parent review, the next separate
+runner lane should preserve baseline evidence, inspect configured signed
+5.1 repositories, acquire/check the pinned RPM and dependencies, and install
+it through SDK zypper without disabling GPG checks or auto-trusting new keys:
+
+```sh
+# In a reviewed disposable SDK setup phase WITH network, not the offline probe:
+sudo zypper ref
+sudo zypper --non-interactive install 'qemu-usermode-static=5.1.0+git4-1.7.5.jolla'
+rpm -q qemu-usermode-static
+rpm -ql qemu-usermode-static
+# Then rerun the fixture/probe in the existing offline namespace.
+```
+
+Before claiming this augmented lane qualified, preserve original repo URLs,
+repomd identities, approved signing-key fingerprints, actual cached RPM
+bytes/SHA256/signature output, dependency NEVRAs, and the installed emulator
+SHA256. Abort on any version/hash/signature mismatch. This is **SDK plus an
+explicit Sailfish RPM supplement**, not proof the original SDK archive
+shipped a working emulator. The current archive-native gate must remain
+failed for its original evidence; augmentation needs its own named verdict.
+
+The official `sdk-assistant create` tooling-first/aarch64-target-second path
+below is another supported setup route for later adaptation builds. Its
+archive hashes and actual emulator locations must be acquired; do not assume
+target installation alone fixes the engine's emulator path.
+
+### Explicit Ubuntu fallback, not a silent replacement
+
+Ubuntu's [Noble amd64 qemu-user-static package](https://packages.ubuntu.com/noble/qemu-user-static)
+and [file list](https://packages.ubuntu.com/noble/amd64/qemu-user-static/filelist)
+confirm `/usr/bin/qemu-aarch64-static`. An amd64 static emulator can execute
+under the runner's x86_64 kernel while entered into an i486 SDK, without
+needing that SDK's dynamic loader. This remains a candidate until exercised.
+
+A separately reviewed fallback should use the runner's signature-verified
+Ubuntu APT indexes to select an **exact** `qemu-user-static:amd64` version,
+record its repository URL/version/Packages SHA256, download that exact `.deb`,
+verify its SHA256 against the signed index chain, extract rather than install
+its binfmt hooks, and record the extracted binary's SHA256. Copy only the
+reviewed executable to `/probe/ubuntu-qemu-aarch64-static`. Invoke that path
+explicitly on the same fixture and emit `emulator_source=ubuntu-supplement`
+in a separate artifact/verdict, never replace SDK `/usr/bin/qemu-*` or claim
+native success. No Ubuntu payload digest was acquired or fabricated here.
+The controller now rejects augmented evidence submitted to its native gate.
+A successful fallback still needs separately tested MIC/binfmt/scriptlet
+integration before a real rootfs lane; `rootfs_qualified=false` remains.
+
+This follow-up changes only the probe/controller, workflow naming, tests and
+this document. No augmentation was executed, no CI dispatched and no push
+performed by this worker.
+
+---
+
+## Initial metadata-only investigation (historical)
+
 Observation date: 2026-12-06. Scope: SDK tooling only. No phone access, SDK archive
 download, SDK execution, kernel/HAL/rootfs build, CI dispatch, release or push
 was performed during this investigation. The main rootfs lock is unchanged.

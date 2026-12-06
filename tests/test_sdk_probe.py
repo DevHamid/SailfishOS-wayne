@@ -91,7 +91,7 @@ class SDKProbeTests(unittest.TestCase):
             report = probe.collect_runtime(run=unavailable, os_release=release)
         self.assertEqual(report['platform_release'], '5.1.0.11')
         self.assertEqual(set(report['checks']), set(probe.REQUIRED_CHECKS))
-        self.assertEqual(len(calls), len(probe.REQUIRED_CHECKS))
+        self.assertEqual(len(calls), len(probe.REQUIRED_CHECKS) + len(report['diagnostics']))
         self.assertFalse(probe.evaluate_runtime(report)['tooling_probe_passed'])
         self.assertTrue(all(row['returncode'] != 0 for row in report['checks'].values()))
 
@@ -144,6 +144,58 @@ class SDKProbeTests(unittest.TestCase):
         launcher = ROOT / '.github/scripts/run_sdk_probe.sh'
         checked = subprocess.run(['bash', '-n', str(launcher)], capture_output=True, text=True)
         self.assertEqual(checked.returncode, 0, checked.stderr)
+
+
+    def test_create_help_checks_global_options_at_their_actual_level(self):
+        import subprocess
+        probe = load_probe()
+        calls = []
+        def record(command, **kwargs):
+            calls.append(command)
+            return subprocess.CompletedProcess(command, 0, '', '')
+        with tempfile.TemporaryDirectory() as directory:
+            release = Path(directory) / 'os-release'
+            release.write_text('VERSION_ID=5.1.0.11\n')
+            probe.collect_runtime(run=record, os_release=release)
+        self.assertIn(['mic', 'create', '--help'], calls)
+        self.assertNotIn(['mic', 'create', 'fs', '--help'], calls)
+
+
+    def test_emulator_failure_is_explicit_and_inventory_covers_package_and_source_locations(self):
+        import subprocess
+        probe = load_probe()
+        commands = []
+        def record(command, **kwargs):
+            commands.append(command)
+            return subprocess.CompletedProcess(command, 0, '', '')
+        with tempfile.TemporaryDirectory() as directory:
+            release = Path(directory) / 'os-release'
+            release.write_text('VERSION_ID=5.1.0.11\n')
+            report = probe.collect_runtime(run=record, os_release=release)
+        self.assertIn('emulator_inventory', report['diagnostics'])
+        inventory = report['diagnostics']['emulator_inventory']['command'][-1]
+        for token in ('rpm', 'qemu-usermode-static', 'toolings', 'mic.__file__'):
+            self.assertIn(token, inventory)
+        arm = report['checks']['arm64']['command'][-1]
+        self.assertNotIn('next(', arm)
+        self.assertIn('No usable SDK-native static AArch64 emulator', arm)
+        # Native execution evidence must not silently search supplemented /probe paths.
+        self.assertNotIn('/probe/ubuntu', arm)
+
+
+    def test_augmented_emulator_cannot_be_labelled_as_native(self):
+        probe = load_probe()
+        checks = {name: {'returncode': 0, 'stdout': '', 'stderr': ''}
+                  for name in probe.REQUIRED_CHECKS}
+        checks['python']['stdout'] = '3.11.15\n'
+        checks['arm64']['stdout'] = 'wayne-sdk-aarch64-probe\n'
+        checks['mic_help']['stdout'] = '--arch --record-pkgs name,url\n'
+        report = {'schema': 1, 'platform_release': '5.1.0.11', 'checks': checks,
+                  'emulator_source': 'ubuntu-supplement'}
+        result = probe.evaluate_runtime(report)
+        self.assertFalse(result['tooling_probe_passed'])
+        self.assertFalse(result['rootfs_qualified'])
+        self.assertIn('native', ' '.join(result['blockers']))
 
 
 if __name__ == '__main__':

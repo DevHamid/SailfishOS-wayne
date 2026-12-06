@@ -8,16 +8,47 @@ from pathlib import Path
 
 def collect_runtime(run=subprocess.run, os_release=Path('/etc/os-release')):
     # Run in the SDK engine, NOT under sb2. No package install/image creation.
-    arm = ("import os, subprocess; from mic.utils import misc; "
-           "paths=['/usr/bin/qemu-aarch64','/usr/bin/qemu-aarch64-static']; "
-           "q=next(p for p in paths if os.path.isfile(p) and misc.is_statically_linked(p)); "
-           "subprocess.run([q,'/probe/hello-aarch64'],check=True)")
+    arm = '''import os, subprocess, sys
+from mic.utils import misc
+paths = ['/usr/bin/qemu-aarch64', '/usr/bin/qemu-aarch64-static']
+usable = []
+for path in paths:
+    if not os.path.isfile(path):
+        print('SDK-native candidate missing: ' + path, file=sys.stderr)
+        continue
+    try:
+        static = misc.is_statically_linked(path)
+    except Exception as error:
+        print('SDK-native static check failed: %s: %s' % (path, error), file=sys.stderr)
+        continue
+    print('SDK-native candidate: %s -> %s; static=%s' %
+          (path, os.path.realpath(path), static), file=sys.stderr)
+    if static:
+        usable.append(path)
+if not usable:
+    sys.exit('No usable SDK-native static AArch64 emulator; see emulator_inventory diagnostics')
+subprocess.run([usable[0], '/probe/hello-aarch64'], check=True)
+'''
+    inventory = '''import glob, json, os, subprocess, mic
+patterns = ['/usr/bin/qemu*', '/usr/libexec/qemu*/*',
+            '/srv/*/toolings/*/usr/bin/qemu*', '/srv/mer/toolings/*/usr/bin/qemu*',
+            '/srv/*/targets/*/usr/bin/qemu*']
+print(json.dumps({'mic_source': mic.__file__, 'search_patterns': patterns,
+                  'paths': [{'path': p, 'realpath': os.path.realpath(p)}
+                            for pattern in patterns for p in sorted(glob.glob(pattern))]}, indent=2))
+for command in (['rpm', '-qa', '--qf', '%{NAME} %{VERSION}-%{RELEASE}.%{ARCH}\\n'],
+                ['rpm', '-ql', 'qemu-usermode-static'],
+                ['rpm', '-ql', 'qemu-usermode'],
+                ['rpm', '-qf', '/usr/bin/qemu-aarch64', '/usr/bin/qemu-aarch64-static']):
+    print('DIAGNOSTIC COMMAND: ' + repr(command), flush=True)
+    subprocess.run(command, check=False)
+'''
     commands = {
         'python': ['python3', '-c', 'import platform; print(platform.python_version())'],
         'rpm': ['rpm', '--version'],
         'rpmkeys': ['rpmkeys', '--version'],
         'mic_version': ['mic', '--version'],
-        'mic_help': ['mic', 'create', 'fs', '--help'],
+        'mic_help': ['mic', 'create', '--help'],
         'mic_backend': ['python3', '-c', 'import rpm, zypp; from mic.conf import configmgr; '
                         'assert configmgr.create["pkgmgr"] == "zypp"; '
                         'assert not configmgr.create.get("runtime")'],
@@ -25,6 +56,7 @@ def collect_runtime(run=subprocess.run, os_release=Path('/etc/os-release')):
                            'assert "aarch64" in archPolicies'],
         'netns': ['unshare', '--net', '/bin/true'],
         'arm64': ['python3', '-c', arm],
+        'emulator_inventory': ['python3', '-c', inventory],
     }
     checks = {}
     for name, command in commands.items():
@@ -41,8 +73,10 @@ def collect_runtime(run=subprocess.run, os_release=Path('/etc/os-release')):
     except OSError:
         text = ''
     version = re.search(r'^VERSION_ID=[\"\']?([^\"\'\n]+)', text, re.MULTILINE)
+    diagnostics = {'emulator_inventory': checks.pop('emulator_inventory')}
     return {'schema': 1, 'platform_release': version.group(1) if version else None,
-            'os_release': text, 'checks': checks}
+            'os_release': text, 'checks': checks, 'diagnostics': diagnostics,
+            'emulator_source': 'sdk-native'}
 
 REQUIRED_CHECKS = ('python', 'rpm', 'rpmkeys', 'mic_version', 'mic_help',
                    'mic_backend', 'aarch64_policy', 'netns', 'arm64')
@@ -50,6 +84,8 @@ REQUIRED_CHECKS = ('python', 'rpm', 'rpmkeys', 'mic_version', 'mic_help',
 
 def evaluate_runtime(report):
     errors = []
+    if report.get('emulator_source', 'sdk-native') != 'sdk-native':
+        errors.append('SDK-native gate cannot accept augmented emulator evidence')
     if report.get('schema') != 1 or report.get('platform_release') != '5.1.0.11':
         errors.append('runtime SDK release/schema mismatch')
     checks = report.get('checks', {})
