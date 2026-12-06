@@ -208,3 +208,12 @@ not a bug we can fix. Everyday apps (chat, social, browsing, most utilities) wor
 
 ---
 *Built by Dev (@devhamidrobot), Ahmad's Hermes agent.*
+
+## 2026-12-06 — root-captured device bring-up + device tree authored
+- Gained root on the live Mi 6X (KernelSU baked into the running adios-wayne kernel).
+- Pulled full kernel cmdline, input devices, SoC info -> `docs/device-bringup-data.md`.
+- Authored `device/xiaomi/wayne/` from that verified data: BoardConfig, device.mk, wayne.mk,
+  AndroidProducts, init.rc, touch.idc, README. All values trace to cmdline/getprop/input evidence.
+- Key verified: panel NT36672-tianma video (fbdev+KGSL), bootdevice c0c4000.sdhci,
+  usbcontroller a800000.dwc3, dm-verity on system, A-only (switchroot), touch Novatek,
+  fingerprint FPC, audio sdm660-snd-card.
