@@ -9,7 +9,7 @@
 >
 > Doubles as a **reusable device-porting knowledge base** for future phones.
 
-![status](https://img.shields.io/badge/status-phase%200%20complete%20(CI%20green)-brightgreen)
+![status](https://img.shields.io/badge/status-Phase%200%20done%20·%20boot--image%20CI%20in%20progress-blue)
 ![device](https://img.shields.io/badge/device-Xiaomi%20Mi%206X%20(wayne)-green)
 ![soc](https://img.shields.io/badge/SoC-Qualcomm%20SDM660-orange)
 
@@ -50,7 +50,8 @@ See **[progress.md](progress.md)** for the human-friendly changelog and
 
 | Phase | Goal | Status |
 |---|---|---|
-| 0 | Kernel prep (hybris + Waydroid config) | **complete — CI green** |
+| 0 | Kernel prep (hybris + Waydroid config) | **complete — compiles + links, CI green** |
+| 0.5 | Build flashable `hybris-boot.img` (kernel + initramfs) on CI | **in progress — first image** |
 | 1 | droid-hal boots to a shell | not started |
 | 2 | Sailfish UI (Lipstick) up | not started |
 | 3 | Waydroid (Android apps) | not started |

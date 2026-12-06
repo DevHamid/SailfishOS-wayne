@@ -1,0 +1,231 @@
+name: Release verified Sailfish wayne hybris boot
+
+# Versioned lane adapted from wayne-openwrt/build-2410-split-rom.yml and
+# docs.yml: one build owner, scoped changelog, built-in token, one body owner.
+# The separate sfos-release.yml rolling nightly lane is intentionally unchanged.
+on:
+  workflow_dispatch: {}
+  push:
+    tags:
+      - 'hybris-boot-v[0-9]*'
+      - 'v[0-9]*'
+
+permissions:
+  contents: read
+
+# Serialize versioned releases; never cancel a verified build while publishing.
+concurrency:
+  group: sfos-wayne-versioned-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref_type == 'tag')
+    uses: ./.github/workflows/sfos-build.yml
+    permissions:
+      contents: read
+    with:
+      artifact_name: sfos-wayne-release-${{ github.run_id }}-${{ github.run_attempt }}
+
+  publish:
+    needs: build
+    # No always(), continue-on-error, workflow_run, or cross-run artifact lookup.
+    # sfos-build.yml verifies before upload; a failed/skipped build cannot publish.
+    if: ${{ needs.build.result == 'success' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download only this successful build's verified bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: dist
+
+      - name: Re-verify the boot image, source commit, and every asset
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/sfos_image.py verify --dist dist
+          (cd dist && sha256sum --check SHA256SUMS)
+
+      - name: Choose an immutable release tag and refuse existing releases
+        id: release
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="hybris-boot-v$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
+          fi
+          git check-ref-format "refs/tags/$TAG"
+          [[ "$TAG" =~ ^(hybris-boot-v|v)[0-9][A-Za-z0-9.+_-]*$ ]]
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          export TAG
+          python3 - <<'PYTHON'
+          import json, os, subprocess
+          tag, repo = os.environ['TAG'], os.environ['GITHUB_REPOSITORY']
+          existing = subprocess.run(['gh', 'api', f'repos/{repo}/releases/tags/{tag}'],
+                                    capture_output=True, text=True)
+          if existing.returncode == 0:
+              raise SystemExit('Refusing to replace an existing release or draft; use a new tag/run.')
+          if '(HTTP 404)' not in existing.stderr:
+              raise SystemExit(existing.stderr)
+          # An existing tag must peel to precisely the verified artifact source.
+          refs = subprocess.check_output(['git', 'ls-remote', 'origin',
+                                         f'refs/tags/{tag}', f'refs/tags/{tag}^{{}}'], text=True)
+          refs = dict(line.split()[::-1] for line in refs.splitlines())
+          target = refs.get(f'refs/tags/{tag}^{{}}') or refs.get(f'refs/tags/{tag}')
+          if target and target != os.environ['GITHUB_SHA']:
+              raise SystemExit('Release tag points to a different source commit')
+          if os.environ['GITHUB_EVENT_NAME'] == 'push' and not target:
+              raise SystemExit('The pushed release tag no longer exists')
+          PYTHON
+
+      - name: Generate the scoped changelog from commit history
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # Exclude this commit's tag, include the initial commit on first release.
+          # Do not use the moving nightly tag as the versioned history baseline.
+          BASE=$(git describe --tags --abbrev=0 --match 'hybris-boot-v[0-9]*' \
+            --match 'v[0-9]*' "${GITHUB_SHA}^" 2>/dev/null || true)
+          DATE=$(git show -s --format=%ad --date=short "$GITHUB_SHA")
+          python3 .github/scripts/changelog_local.py \
+            --git . --from "$BASE" --to "$GITHUB_SHA" --version "$RELEASE_TAG" \
+            --date "$DATE" --repo "$GITHUB_REPOSITORY" \
+            --out "$RUNNER_TEMP/changes.md"
+
+      - name: Add a friendly summary, flashing warning, provenance, and SHA256
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          import hashlib, json, os
+          from pathlib import Path
+          temp = Path(os.environ['RUNNER_TEMP'])
+          info = json.loads(Path('dist/build-info.json').read_text())
+          digest = hashlib.sha256(Path('dist/boot.img').read_bytes()).hexdigest()
+          assert digest == info['boot_sha256']
+          repo, sha = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
+          notes = f"""# SailfishOS wayne | {os.environ['RELEASE_TAG']}
+
+          > [!WARNING]
+          > **FLASHING WRITES THE BOOT PARTITION. BACK UP YOUR CURRENT BOOT IMAGE AND IMPORTANT DATA FIRST.**
+          > This experimental image can leave your phone unable to boot. Keep a known-good boot image
+          > and a tested fastboot recovery path before proceeding. Xiaomi Mi 6X (wayne / SDM660) only;
+          > an unlocked bootloader is required. Do not flash this image on another device.
+
+          ## ✨ What's inside
+
+          Here is a verified boot-only snapshot for the wayne SailfishOS port: the kernel's
+          `Image.gz-dtb` plus a minimal static initramfs, packed as an Android v0 boot image.
+          `boot.img` and `hybris-boot.img` are identical; use either, not both.
+          The bundle also includes `kernel.config`, `build-info.json`, and `SHA256SUMS`.
+
+          **This is not a complete SailfishOS ROM and is not device-boot-tested.**
+          A separately assembled compatible Sailfish rootfs must already exist at
+          `/data/.stowaways/sailfishos` on userdata (`mmcblk0p64`). Missing or encrypted
+          userdata/rootfs stops early init; this image does not format userdata.
+          CI checks headers, payloads, configuration, ramdisk, provenance, and checksums;
+          those checks are not proof of a successful boot or working hardware.
+          See [the build limitations](https://github.com/{repo}/blob/{sha}/.github/workflows/README-sfos-ci.md).
+
+          ## 🛟 Before you flash
+
+          1. Back up your existing boot partition and important data, and keep the backup off-device.
+          2. Confirm the device is wayne, the bootloader is unlocked, and you can restore the backup.
+          3. Download all five assets into one directory and run `sha256sum --check SHA256SUMS`.
+          4. Only after the checks and backups, `fastboot flash boot hybris-boot.img` writes the boot partition.
+
+          ## 🔎 Build provenance and integrity
+
+          - **Port commit:** [`{sha}`](https://github.com/{repo}/commit/{sha})
+          - **Kernel commit:** `{info['kernel_sha']}`
+          - **KernelSU commit:** `{info['kernelsu_sha']}`
+          - **Build run:** https://github.com/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}
+          - **boot.img / hybris-boot.img SHA256:** `{digest}`
+
+          ```text
+          {Path('dist/SHA256SUMS').read_text().strip()}
+          ```
+
+          ## 📋 Changelog
+
+          """
+          (temp / 'notes.md').write_text(notes + (temp / 'changes.md').read_text())
+          PYTHON
+          test -s "$RUNNER_TEMP/notes.md"
+
+      - name: Stage all verified assets as an experimental draft prerelease
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # A partial upload must never become a public release. Do not overwrite.
+          gh release create "$RELEASE_TAG" dist/* --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "SailfishOS wayne hybris boot | $RELEASE_TAG" \
+            --draft --prerelease --latest=false --notes-file "$RUNNER_TEMP/notes.md"
+
+      - name: Verify the staged release's actual bytes before publishing
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --dir "$RUNNER_TEMP/release-check"
+          python3 .github/scripts/sfos_image.py verify --dist "$RUNNER_TEMP/release-check"
+          (cd "$RUNNER_TEMP/release-check" && sha256sum --check SHA256SUMS)
+          cmp dist/SHA256SUMS "$RUNNER_TEMP/release-check/SHA256SUMS"
+          python3 - <<'PYTHON'
+          import os, subprocess
+          tag = os.environ['RELEASE_TAG']
+          lines = subprocess.check_output(['git', 'ls-remote', 'origin',
+                                           f'refs/tags/{tag}', f'refs/tags/{tag}^{{}}'], text=True)
+          refs = dict(line.split()[::-1] for line in lines.splitlines())
+          target = refs.get(f'refs/tags/{tag}^{{}}') or refs.get(f'refs/tags/{tag}')
+          assert target == os.environ['GITHUB_SHA'], 'Staged release tag source mismatch'
+          PYTHON
+
+      - name: Publish the verified prerelease and read back the exact release
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --draft=false --prerelease --latest=false
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json tagName,isDraft,isPrerelease,assets,body > "$RUNNER_TEMP/published.json"
+          python3 - <<'PYTHON'
+          import json, os
+          from pathlib import Path
+          temp = Path(os.environ['RUNNER_TEMP'])
+          result = json.loads((temp / 'published.json').read_text())
+          assert result['tagName'] == os.environ['RELEASE_TAG']
+          assert result['isPrerelease'] and not result['isDraft']
+          assert result['body'] == (temp / 'notes.md').read_text()
+          expected = {p.name: p.stat().st_size for p in Path('dist').iterdir()}
+          assert {a['name']: a['size'] for a in result['assets']} == expected
+          print('Verified published prerelease, release notes, and all five asset sizes')
+          PYTHON
+
+      - name: Leave failed staging unpublished for inspection
+        if: failure()
+        run: |
+          echo '::error::Release did not complete. Do not manually publish a failed or partial draft.'
+          echo 'The verified Actions artifact remains available; resolve the failure before a new release.'

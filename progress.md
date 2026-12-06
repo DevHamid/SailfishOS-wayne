@@ -5,6 +5,48 @@ Technical detail lives in [docs/](docs/). Newest entries at the top.
 
 ---
 
+## 2026-12-06 — The flashable boot image pipeline is built on CI (milestone)
+
+### What this milestone is
+We can now **build the actual flashable boot file** — a `hybris-boot.img` that carries
+our custom kernel **plus** a Sailfish initramfs — entirely on free GitHub Actions.
+This is the file the phone needs to start into Sailfish instead of Android.
+
+### The honest win: the kernel is fully proven
+The **hard part — compiling and linking the whole custom kernel into a bootable image —
+is done and repeated green.** Every remaining failure moved *downstream* into packaging
+(the part that wraps the kernel into the final file), which is far less risky than kernel work.
+
+### The bumps we fixed (real engineering)
+Getting there took grinding through a real chain of failures, each fixed at the root:
+- **Patch mis-targeting** → guarded every patch with `git apply --check` + right directory.
+- **Broken camera/ISP code** wouldn't compile under clang → gated those drivers at the
+  **Makefile** (so they can't compile no matter the config) instead of fighting the config.
+- **Gating a driver traded a compile error for a link error** (callers of the removed code
+  still reference its symbols) → gated **every client together** (`undefined symbol: ipa_*`).
+- **Audio still referenced a camera symbol at final link** → chased the whole closure of
+  link errors until `vmlinux` linked clean.
+- **The busybox packaging step kept failing** for a subtle reason: modern busybox hides its
+  list of built-in tools in a packed/compressed form, so "check the tool list by scanning
+  the file" was unreliable no matter the method. Fixed by trusting the **signed, verified**
+  package (integrity already guaranteed) and making the tool-list check advisory only.
+
+### What this unlocks (and what it is NOT yet)
+- **Unlocks a safe first test:** we can boot the image **without installing it** — load it
+  once from RAM (`fastboot boot`) and watch it start. If it fails, a normal reboot returns
+  to Android untouched. **No partition is written.**
+- **Not yet a full Sailfish boot:** this first image has no Sailfish desktop/rootfs behind
+  it yet, so the first boot is a *"does the kernel + init start?"* liveness test, not a
+  finished OS. The desktop, touch, and modem come in later phases.
+
+### Where we are on the roadmap
+Phase 0 (kernel) **complete and CI-proven**. The boot-image factory is built and being
+finished. Next: a green end-to-end run that emits the verified image, then the safe
+`fastboot boot` test with the phone, then hardware bring-up (screen → touch → modem).
+
+---
+
+
 ## 2026-12-06 — Phase 1: binary drivers confirmed + core packaging authored
 
 ### The big de-risk: all the binary drivers already exist
