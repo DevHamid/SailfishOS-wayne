@@ -1,8 +1,8 @@
-# Wayne Android-10 vendor extraction and firmware provenance prerequisites
+# Wayne Android-13 vendor extraction and firmware provenance prerequisites
 
 ## Decision and current status
 
-Keep **Android 10 / hybris-17.1 / reference kernel 4.4.247 / wayne_defconfig** as a source-only candidate, separate from the working custom 4.19 boot lane. This plan does not qualify that candidate. The source lock stays `reference-only`, `qualified_for_wayne=false`, with `vendor_android_version=null` and `firmware_snapshot_sha256=null`. The rootfs lock is not changed.
+Keep **Android 13 / hybris-20.0 / device kernel 4.19.325 (reference donor kernel 4.4.247) / wayne_defconfig** as a source-only candidate, separate from the working custom 4.19 boot lane. This plan does not qualify that candidate. The source lock stays `reference-only`, `qualified_for_wayne=false`, with `vendor_android_version=null` and `firmware_snapshot_sha256=null`. The rootfs lock is not changed.
 
 **Neither captured Android-15 blobs nor the archived hybris-16.0 monolithic Wayne vendor tree is accepted.** Do not rename either into this lane, inherit its generated makefile, or call a file-list hash a firmware snapshot hash. No compatible vendor extraction, firmware snapshot, trusted provenance packet or kernel/userspace ABI result has been obtained here.
 
@@ -49,7 +49,7 @@ There are 1329 entries and no repeated literal destinations across these four li
 
 ### Donor comments are leads, not acquisition receipts
 
-The SDM660 list names jasmine `V11.0.17.0.QDIMIXM` by default, Wayne `V11.0.3.0.PDCCNXM` for Mlipay and jason `V12.0.1.0.PCHCNXM` for one Soter section. Wayne-common also names older jasmine display (`V9.6.17.0.ODIMIFE`) and fingerprint/firmware (`V10.0.2.0.PDIMIFJ`) sources. These observations prove that the recipe describes **mixed origins**; they do not prove availability, Android version, lawful redistribution, byte identity or compatibility on Wayne. A branch called hybris-17.1 does not make every blob Android 10.
+The SDM660 list names jasmine `V11.0.17.0.QDIMIXM` by default, Wayne `V11.0.3.0.PDCCNXM` for Mlipay and jason `V12.0.1.0.PCHCNXM` for one Soter section. Wayne-common also names older jasmine display (`V9.6.17.0.ODIMIFE`) and fingerprint/firmware (`V10.0.2.0.PDIMIFJ`) sources. These observations prove that the recipe describes **mixed origins**; they do not prove availability, Android version, lawful redistribution, byte identity or compatibility on Wayne. A branch name alone (hybris-17.1 or hybris-20.0) does not make every blob match that Android version.
 
 The cached archived Wayne vendor makefile is comparison evidence only, not a selected source pin or an approved input. Do not add it to the manifest or claim that its broad copy list matches the one-entry Wayne recipe. Existing common vendor makefile pins likewise establish source identity, not binary provenance.
 
@@ -59,9 +59,9 @@ All execution below is **future, separately reviewed work**. This task only read
 
 ### P1 — Off-device source acquisition decision (next)
 
-The orchestrator assigns an acquisition engineer to build a per-section source matrix from the pinned lists. Prefer legally obtainable, identifiable offline ROM/OTA/factory archives or a maintainer's reproducible Android-10-compatible extraction with its complete receipts. Do not assume that an official Android-10 Wayne stock release exists. No source archive URL, payload digest, signature or compatible firmware version has yet been verified for this plan.
+The orchestrator assigns an acquisition engineer to build a per-section source matrix from the pinned lists. Prefer legally obtainable, identifiable offline ROM/OTA/factory archives or a maintainer's reproducible Android-13-compatible extraction with its complete receipts. Do not assume that an official Android-13 Wayne stock release exists. No source archive URL, payload digest, signature or compatible firmware version has yet been verified for this plan.
 
-For each candidate, record exact URL/redirect chain or custodian, original filename and size, acquisition time, observed SHA256 of actual archive bytes, available publisher signatures/checksums and independent verification method. Distinguish a self-observed hash from authenticated publisher trust. Preserve archive metadata, build/vendor fingerprints, Android release/API, security patch, VNDK version and device/product identities from the source itself. If a source is older but proposed for this Android-10 lane, record its actual version and require an explicit compatibility exception review; never relabel it Android 10.
+For each candidate, record exact URL/redirect chain or custodian, original filename and size, acquisition time, observed SHA256 of actual archive bytes, available publisher signatures/checksums and independent verification method. Distinguish a self-observed hash from authenticated publisher trust. Preserve archive metadata, build/vendor fingerprints, Android release/API, security patch, VNDK version and device/product identities from the source itself. If a source is older but proposed for this Android-13 lane, record its actual version and require an explicit compatibility exception review; never relabel it Android 13.
 
 Map every recipe entry to its source archive/member, source device/release, source path, output path, extraction partition, expected legacy annotations and intended fixups. Unhashed entries need real measured SHA256 too. A pinned common vendor Git repository is insufficient without a reconstructible mapping to payloads. Stop on missing files, ambiguous origin, hash disagreement, mixed unreviewed revisions or unsafe redistribution. Do not fill gaps with Android-15 captures or the monolithic archive.
 
@@ -87,7 +87,7 @@ Do not copy persist/calibration, modemst, IMEI, credentials or device keys into 
 
 ### P4 — Compatibility and redistribution review before a build decision
 
-Review 32/64-bit ELF interpreter/DT_NEEDED/symbol versions, linker namespaces, Bionic/system dependencies and shims against Android 10 and the selected libhybris; resolve VINTF manifests/matrices, HAL versions and VNDK expectations. Preserve tool outputs rather than a boolean "compatible" claim. Check init imports, service managers, SELinux, firmware loaders and kernel UAPI/ioctls, binder/ashmem, graphics/KGSL, camera/media, audio and radio interfaces against the pinned 4.4.247 kernel. Source presence and Android-15/custom-4.19 runtime captures do not establish this ABI.
+Review 32/64-bit ELF interpreter/DT_NEEDED/symbol versions, linker namespaces, Bionic/system dependencies and shims against Android 13 and the selected libhybris; resolve VINTF manifests/matrices, HAL versions and VNDK expectations. Preserve tool outputs rather than a boolean "compatible" claim. Check init imports, service managers, SELinux, firmware loaders and kernel UAPI/ioctls, binder/ashmem, graphics/KGSL, camera/media, audio and radio interfaces against the pinned 4.4.247 kernel. Source presence and Android-15/custom-4.19 runtime captures do not establish this ABI.
 
 Review device-specific assumptions and all mixed-origin exceptions. Record reviewer, decision, exact source/output/snapshot hashes, unresolved items and redistribution restrictions. Static checks can reject a tuple but cannot prove hardware operation. Keep runtime qualification deferred until independently qualified SDK/target tooling, full manifest closure, packaging, rootfs handoff, encryption, authenticated rescue and rollback gates permit a separately authorized build/device test. No source or packet parser pass changes the production/rootfs readiness gate.
 
@@ -136,4 +136,4 @@ The scoped tests were exercised RED/GREEN for the missing checker, list parser/p
 
 ## Next orchestrator decision
 
-**Approve P1 only: an off-device acquisition/provenance investigation for the Android-10 lane, including exact extract_utils.sh/tool closure resolution and the per-section multi-origin source matrix.** Require verified acquisition receipts and a reviewed isolated extraction proposal before authorizing P2. Do not substitute an unevidenced all-Wayne or all-jasmine archive assumption. Keep independent SDK/version-packaging/manifest work moving, but do not dispatch a build, push/publish blobs, release, access the phone or change either readiness lock on the strength of this plan. If no reconstructible and compatible lawful source set can be established, explicitly reconsider the lane rather than mixing in Android-15 or the archived monolithic vendor.
+**Approve P1 only: an off-device acquisition/provenance investigation for the Android-13 lane, including exact extract_utils.sh/tool closure resolution and the per-section multi-origin source matrix.** Require verified acquisition receipts and a reviewed isolated extraction proposal before authorizing P2. Do not substitute an unevidenced all-Wayne or all-jasmine archive assumption. Keep independent SDK/version-packaging/manifest work moving, but do not dispatch a build, push/publish blobs, release, access the phone or change either readiness lock on the strength of this plan. If no reconstructible and compatible lawful source set can be established, explicitly reconsider the lane rather than mixing in Android-15 or the archived monolithic vendor.

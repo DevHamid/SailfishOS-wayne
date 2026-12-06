@@ -1,7 +1,9 @@
-"""Retired A10 reference fixture for the unchanged A10-only audit contract.
+"""Retired A10 donor reference fixture (Mi A2 archaeology evidence).
 
-Never use this projection for builds: the selected A13 lock is deliberately
-rejected until a separately reviewed audit/schema and full BSP migration.
+Builds a self-consistent Android 10 / hybris-17.1 donor lock from the current
+lock's preserved ``historical_base_evidence``. Never use this projection for
+builds: it is reference material proving the donor lane validates as history,
+not the selected wayne A13 lane.
 """
 import json
 from pathlib import Path
@@ -16,8 +18,10 @@ def retired_android10_lock():
     lock["lane"]["hybris_branch"] = "hybris-17.1"
     base = next(s for s in lock["sources"] if s["role"] == "base_manifest")
     base.update(commit=OLD_BASE, observed_branch="hybris-17.1")
-    lock["probes"] = [p for p in lock["probes"]
-                      if not p["cache_path"].startswith("android13/")]
+    historical = lock.get("historical_base_evidence", {}).get("probes", [])
+    current = [p for p in lock["probes"] if p["role"] != "base_manifest"]
+    lock["probes"] = [p for p in historical if p["role"] == "base_manifest"] + current
+    lock.pop("historical_base_evidence", None)
     return lock
 
 

@@ -64,7 +64,8 @@
       "repository": "https://github.com/SailfishOS-MI-A2/android_kernel_xiaomi_sdm660",
       "commit": "23caa3a67c005f0ed156bc98ad2f3f0bc3c28907",
       "observed_branch": "hybris-17.1",
-      "android_path": "kernel/xiaomi/sdm660"
+      "android_path": "kernel/xiaomi/sdm660",
+      "observed_kernel_version": "4.4.247"
     },
     {
       "role": "dhd",

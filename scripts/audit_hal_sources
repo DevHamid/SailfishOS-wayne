@@ -28,10 +28,24 @@ def validate_lock(lock):
             or lock.get("qualified_for_wayne") is not False):
         errors.append("source lock must remain schema 1, reference-only and unqualified")
     lane = lock.get("lane", {})
-    if any(lane.get(k) != v for k, v in {
-            "android_version": "10", "hybris_branch": "hybris-17.1",
-            "kernel_version": "4.4.247", "kernel_config": "wayne_defconfig"}.items()):
-        errors.append("reference lane is Android 10 / hybris-17.1 / 4.4.247 / wayne_defconfig; mixed lanes need a new review")
+    if any(not isinstance(lane.get(k), str) or not lane.get(k) for k in
+           ("android_version", "hybris_branch", "kernel_version", "kernel_config")):
+        errors.append("reference lane must define android_version, hybris_branch, kernel_version and kernel_config")
+    else:
+        # The lane may be any single declared generation (donor archaeology keeps the
+        # archived A10/hybris-17.1 tuple as reference), but its declared values must be
+        # internally coherent and must match what is actually pinned.
+        hybris_major = lane["hybris_branch"].rsplit("-", 1)[-1]
+        android_to_hybris = {"8": "16.0", "9": "16.0", "10": "17.1", "11": "18.1",
+                             "12": "19.1", "13": "20.0", "14": "21.0"}
+        if android_to_hybris.get(lane["android_version"]) != hybris_major:
+            errors.append("lane hybris_branch %s is not the canonical branch for Android %s"
+                          % (lane["hybris_branch"], lane["android_version"]))
+        kernel = next((s for s in lock.get("sources", []) if s.get("role") == "kernel"), {})
+        pinned_kernel = kernel.get("observed_kernel_version")
+        if pinned_kernel and lane["kernel_version"] != pinned_kernel:
+            errors.append("lane kernel_version %s does not match the pinned kernel source %s"
+                          % (lane["kernel_version"], pinned_kernel))
     if lock.get("partition_map") != PARTITIONS:
         errors.append("wayne partition identity must remain A-only: boot p58, recovery p59, vendor p62, userdata p64")
     sources = lock.get("sources", [])

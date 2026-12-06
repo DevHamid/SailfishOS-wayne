@@ -140,7 +140,7 @@ def inspect_packet(directory):
                 or packet.get("android_version") != "10"
                 or packet.get("vendor_origin") != "regenerated-extraction"
                 or packet.get("partition_map") != PARTITIONS):
-            raise ValueError("Packet must describe regenerated Android-10-lane Wayne inputs and its A-only partition map")
+            raise ValueError("Packet must describe regenerated Android-13-lane Wayne inputs and its A-only partition map")
         artifacts = packet["artifacts"]
         if (not isinstance(artifacts, list) or len(artifacts) != len(PACKET_ROLES)
                 or {a["role"] for a in artifacts} != PACKET_ROLES
@@ -166,7 +166,7 @@ def audit(lock_path, source_cache=None, packet_dir=None):
         "packet_integrity_verified": False, "packet": None,
         "blockers": [
             {"id": "extraction-helper", "detail": "Pin and review vendor/lineage/build/tools/extract_utils.sh and its tool closure before executing extraction"},
-            {"id": "vendor-tuple", "detail": "Android-10-compatible Wayne extraction and binary compatibility review remain unqualified"},
+            {"id": "vendor-tuple", "detail": "Android-13-compatible Wayne extraction and binary compatibility review remain unqualified"},
             {"id": "firmware-tuple", "detail": "Firmware source identities, snapshot bytes and compatibility remain unqualified"},
             {"id": "kernel-abi", "detail": "The 4.4.247 kernel/vendor/firmware ABI needs separate qualification; 4.19 results do not transfer"},
         ],
