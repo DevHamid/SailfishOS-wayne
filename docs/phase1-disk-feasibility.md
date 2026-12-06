@@ -10,7 +10,7 @@ This replaces the earlier *estimated* "14 GB wall" framing with actual numbers.
 | Runner root FS | 146 GB total |
 | Free after checkout | ~87 GB |
 | Free after cleanup (final) | **~104 GB** |
-| Adaptation `repo sync` time | **47 s** |
+| Adaptation `repo sync` time | **~50 s** (clean run, no fetch errors) |
 | Synced adaptation tree size | **1.9 GB** |
 | Full AOSP tree synced? | **No** — only the device/vendor/kernel/libhybris projects |
 
