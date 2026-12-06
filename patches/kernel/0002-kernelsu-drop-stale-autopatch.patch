@@ -1,0 +1,22 @@
+From: Sailfish wayne CI
+Subject: [PATCH] drivers: remove stale KernelSU auto-patch side effect
+
+The old hook changes into KernelSU before opening the relative srctree
+patch path, so it fails with "cannot open ./patch_sucompat_standalone.patch".
+The standalone patch also targets an older sucompat API and does not apply
+to pinned KernelSU 516d3e87fbc986ccefdde2c2765f1700612441a9.
+
+Remove the dead patch/network side effect, rather than silently swallowing
+its failure on every Kbuild parse. Leave current KernelSU source unchanged:
+this workflow built the known-good image without that patch applying.
+
+diff --git a/drivers/Makefile b/drivers/Makefile
+--- a/drivers/Makefile
++++ b/drivers/Makefile
+@@ -1,6 +1,3 @@
+-
+-# Auto-apply sucompat standalone boot.img patch if not already applied
+-$(shell [ -f $(srctree)/patch_sucompat_standalone.patch ] && cd $(srctree)/KernelSU && patch -p1 -N --fuzz=0 < $(srctree)/patch_sucompat_standalone.patch >/dev/null 2>&1; cd $(srctree)/KernelSU && (git fetch --unshallow --tags origin || git fetch --tags origin) >/dev/null 2>&1 || true)
+ # SPDX-License-Identifier: GPL-2.0
+ #
+ # Makefile for the Linux kernel device drivers.

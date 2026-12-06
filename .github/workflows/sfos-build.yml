@@ -79,13 +79,21 @@ jobs:
           echo "KERNEL_SHA=$(git -C kernel rev-parse HEAD)" >> "$GITHUB_ENV"
           echo "KERNELSU_SHA=$(git -C kernel/KernelSU rev-parse HEAD)" >> "$GITHUB_ENV"
 
-      - name: Apply camera clang header fixes (no driver gates)
+      - name: Apply checked kernel patches (camera and KernelSU)
         working-directory: kernel
         run: |
           set -euo pipefail
-          patch="$GITHUB_WORKSPACE/patches/kernel/0001-camera-clang-includes.patch"
-          git apply --check "$patch"
-          git apply "$patch"
+          for name in 0001-camera-clang-includes.patch 0002-kernelsu-drop-stale-autopatch.patch; do
+            patch="$GITHUB_WORKSPACE/patches/kernel/$name"
+            test -s "$patch" || { echo "::error::Missing patch: $patch"; exit 1; }
+            git apply --check "$patch" || {
+              echo "::error::Patch $patch does not apply to kernel $(git rev-parse HEAD)"; exit 1;
+            }
+            git apply "$patch" || { echo "::error::Failed to apply $patch"; exit 1; }
+          done
+          # The retired Kbuild hook used a wrong-cwd path AND a patch for an
+          # older KernelSU API. Remove that dead hook; do not rewrite current
+          # KernelSU sucompat semantics as part of a camera include repair.
           # All three obj lines must remain live; Kconfig selects ONE variant.
           test "$(grep -cE '^obj-.*\+= camera_v2' drivers/media/platform/msm/Makefile)" -eq 3
           git diff --check
@@ -136,14 +144,6 @@ jobs:
           set -euo pipefail
           export PATH="$CLANG_PATH:$GCC_PATH:$PATH"
           DEF="arch/arm64/configs/$DEFCONFIG"
-          # KernelSU sucompat auto-patch: drivers/Makefile runs
-          # 'patch -p1 < $(srctree)/patch_sucompat_standalone.patch'. Out-of-tree
-          # (O=build) resolves srctree to this kernel/ dir, where the patch is
-          # absent (it lives at the repo root), so the patch step errors. Copy it
-          # in so the sucompat patch applies cleanly (needed for KernelSU root).
-          if [ -f ../patch_sucompat_standalone.patch ]; then
-            cp ../patch_sucompat_standalone.patch .
-          fi
           # Camera stays in Kbuild. The guarded patch above fixes the actual
           # local-header defects; the fragment explicitly selects OSS + avtimer.
           # RESTORE IPA (IP Accelerator) data-path driver -- the kernel datapath
@@ -245,21 +245,34 @@ jobs:
           assert compiled, 'No camera compiler invocations in build log'
           evidence = [f'KERNEL_SHA={os.environ["KERNEL_SHA"]}']
           config = set(Path('.config').read_text().splitlines())
-          for symbol in ('MSM_CAMERA', 'MSMB_CAMERA', 'MSMB_CAMERA_OSS', 'MSM_AVTIMER', 'AVTIMER_LEGACY'):
+          for symbol in ('MSM_CAMERA', 'MSMB_CAMERA', 'MSMB_CAMERA_OSS', 'MSM_AVTIMER', 'AVTIMER_LEGACY',
+                         'IPA', 'IPA3', 'RNDIS_IPA', 'ECM_IPA'):
               line = f'CONFIG_{symbol}=y'
               assert line in config, line
               evidence.append(line)
-          for rel in ('common/cam_smmu_api.o', 'isp/msm_isp_axi_util.o', 'sensor/msm_sensor.o'):
+          for rel in ('common/cam_smmu_api.o', 'isp/msm_isp_axi_util.o',
+                      'sensor/msm_sensor.o', 'sensor/io/msm_camera_tz_i2c.o'):
               obj = camera / rel
               assert obj in objects and str(obj) in compiled, f'Not compiled: {obj}'
               evidence.append(f'COMPILED {obj}')
-          cmd = (camera / 'isp/.msm_isp_axi_util.o.cmd').read_text()
-          assert '-I./drivers/media/platform/msm/camera_v2-oss/isp' in cmd, 'ISP ccflags-y missing from actual command'
-          evidence.append(cmd.splitlines()[0])
+          for rel, directory in (('isp/.msm_isp_axi_util.o.cmd', 'isp'),
+                                 ('sensor/io/.msm_camera_tz_i2c.o.cmd', 'sensor/io')):
+              cmd = (camera / rel).read_text()
+              flag = '-I./' + str(camera / directory)
+              assert flag in cmd, f'ccflags-y missing from actual command: {flag}'
+              evidence.append(cmd.splitlines()[0])
           linked = re.findall(r'^.* [Tt] msm_isp_set_avtimer_fptr$', Path('System.map').read_text(), re.M)
           assert len(linked) == 1, 'ISP avtimer registration symbol not linked exactly once'
           evidence += linked + [f'CAMERA_OBJECTS={len(objects)}', f'CAMERA_COMPILE_COMMANDS={len(compiled)}']
           evidence += ['COMPILED ' + obj for obj in compiled]
+          ipa = Path('drivers/platform/msm/ipa')
+          ipa_objects = sorted(p for p in ipa.rglob('*.o') if p.stat().st_size)
+          ipa_compiled = sorted(set(re.findall(r' -o (drivers/platform/msm/ipa/[^ ;]+\.o) ', log)))
+          for rel in ('ipa_v3/ipa.o', 'ipa_clients/rndis_ipa.o', 'ipa_clients/ecm_ipa.o'):
+              obj = ipa / rel
+              assert obj in ipa_objects and str(obj) in ipa_compiled, f'IPA not compiled: {obj}'
+          evidence += [f'IPA_OBJECTS={len(ipa_objects)}', f'IPA_COMPILE_COMMANDS={len(ipa_compiled)}']
+          evidence += ['COMPILED ' + obj for obj in ipa_compiled]
           text = '\n'.join(evidence) + '\n'
           Path(os.environ['RUNNER_TEMP'], 'camera-build-evidence.txt').write_text(text)
           print(text)
