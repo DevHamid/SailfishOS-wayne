@@ -54,7 +54,7 @@ which the old wording check did not recognize. The kit's own emulator already ra
 the ARM64 test. We fixed the check without installing a replacement. The fresh
 GitHub run **47683933267 passed the complete engine check**, and its actual reports
 were inspected—not just the green tick. The latest combined host suite passes
-**91 tests and 54 subtests**. No Sailfish phone system has been built yet. Actual
+**95 tests and 54 subtests**. No Sailfish phone system has been built yet. Actual
 [run results and reports](docs/sdk-probe/runs.md) are saved for reuse.
 
 ### Hardware-bridge sources: now pinned, with one decision to make later
@@ -71,6 +71,14 @@ mixing them. Picking 4.4 leans on a path that already worked on this chip; picki
 4.19 means proving the hardware bridge against our newer kernel. Either way nothing
 is flashed. We will raise this decision before building anything that touches the
 phone.
+
+### Release identity: written for this phone
+Sailfish needs a small "this is a Mi 6X" identity package. We wrote one for the Mi
+6X only — it copies no hardware switches from the older same-chip port. The shared
+helper it relies on stays pinned separately, and nothing was renamed. The audit's
+honest blocker list dropped from **11 to 10**, and **95 tests plus 54 subtests**
+pass. It still cannot claim readiness: this packaging is not published yet, and the
+Android-10 vendor, firmware and kernel compatibility remain unqualified.
 
 ---
 

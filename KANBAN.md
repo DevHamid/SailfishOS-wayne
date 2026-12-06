@@ -46,6 +46,13 @@
   Offline audit blockers fell **25 → 11** (`ready=false`, exit 2; 91 tests +
   54 subtests pass). Remaining: Wayne version spec, full `repo manifest -r`
   closure, kernel ABI, Android-10 vendor and firmware provenance.
+- **Version packaging authored (commit 08bb67f):** a Wayne-only release-identity
+  wrapper (`droid-hal-version-wayne/rpm/droid-hal-version-wayne.spec`) plus explicit
+  `rpm_device`/`rpm_vendor` in the config spec, with no donor hardware-feature
+  macros. The shared helper stays pinned separately; nothing was renamed from the
+  donor. Audit blockers **11 → 10** (`version-spec` cleared; `ready=false`, exit 2;
+  95 tests + 54 subtests pass). `manifest-version` still holds until this packaging
+  is published and its pin/lock refreshed.
 - **Open lane decision (flagged, not yet user-decided):** the pinned candidate uses
   the archived donor kernel **4.4.247** because hybris/BSP compatibility is
   evidenced there. Our own **4.19.325** remains the proven standalone boot lane and

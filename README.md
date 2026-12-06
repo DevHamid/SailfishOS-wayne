@@ -80,12 +80,20 @@ packaging, missing helpers/version packaging, and overlapping old/new vendor
 inputs. Reference-source pins do not close all Android projects, patches and
 submodules. These repairs are not a HAL compile or a qualified BSP.
 
+**Version packaging authored:** a Wayne-only release-identity wrapper
+(`droid-hal-version-wayne/rpm/droid-hal-version-wayne.spec`) and explicit
+`rpm_device`/`rpm_vendor` identity in the config spec. The shared helper stays
+pinned separately and nothing was renamed from the donor. Audit blockers fell from
+11 to 10 (`version-spec` cleared; `ready=false`, exit 2; 95 tests + 54 subtests
+pass). `manifest-version` remains until this packaging is published and its pin and
+lock are refreshed.
+
 **Source pins closed:** the candidate manifest and audit now use immutable commits
 for 20 upstream sources with 32 checksummed probes, packaging staged at
 `adaptation/wayne` with explicit links into `rpm/` and `hybris/droid-configs/`.
-Offline audit blockers fell from 25 to 11 (`ready=false`, exit 2; 91 tests +
-54 subtests pass). Still open: the Wayne version spec, full `repo manifest -r`
-closure, kernel ABI, Android-10 vendor and firmware provenance.
+Offline audit blockers fell from 25 to 10 (`ready=false`, exit 2; 95 tests +
+54 subtests pass). Still open: full `repo manifest -r` closure, kernel ABI,
+Android-10 vendor and firmware provenance.
 
 **Kernel lane is deliberately split.** The pinned Android-10 candidate selects the
 archived donor 4.4.247 kernel because hybris/BSP compatibility is evidenced there.
