@@ -1,0 +1,28 @@
+From: Sailfish wayne CI
+Subject: [PATCH] tc: retain distro CBQ fallback only when kernel headers need it
+
+Ubuntu Noble's BusyBox source adds a CBQ compatibility header for Linux
+headers which removed CBQ. Jammy's ARM64 cross headers still define the
+same structures and enum, causing duplicate-definition errors. Include
+the real UAPI first and use its TCA_CBQ_MAX macro to gate the fallback.
+This preserves tc and every rescue applet; no kernel driver is disabled.
+
+diff --git a/networking/cbq_compat.h b/networking/cbq_compat.h
+--- a/networking/cbq_compat.h
++++ b/networking/cbq_compat.h
+@@ -2,6 +2,9 @@
+  * https://git.launchpad.net/~ubuntu-kernel/ubuntu/+source/linux/+git/noble/commit/?id=33241dca486264193ed68167c8eeae1fb197f3df
+  */
+ 
++#include <linux/pkt_sched.h>
++#ifndef TCA_CBQ_MAX
++
+ /* CBQ section */
+ 
+ #define TC_CBQ_MAXPRIO		8
+@@ -80,3 +83,5 @@ enum {
+ };
+ 
+ #define TCA_CBQ_MAX	(__TCA_CBQ_MAX - 1)
++
++#endif /* !TCA_CBQ_MAX */

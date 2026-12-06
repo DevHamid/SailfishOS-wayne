@@ -88,6 +88,14 @@ jobs:
           configs=(busybox-*/debian/config/pkg/static)
           test "${#configs[@]}" -eq 1
           source="${configs[0]%/debian/config/pkg/static}"
+          # Noble adds CBQ fallbacks for newer headers; Jammy's cross headers
+          # still define CBQ. Keep every applet, guarding only that fallback.
+          patch="$GITHUB_WORKSPACE/patches/busybox/0001-cbq-old-kernel-headers.patch"
+          test -s "$patch" || { echo "::error::Missing patch: $patch"; exit 1; }
+          git -C "$source" apply --check "$patch" || {
+            echo "::error::BusyBox source patch does not apply: $patch"; exit 1;
+          }
+          git -C "$source" apply "$patch" || { echo "::error::Failed to apply $patch"; exit 1; }
           python3 "$GITHUB_WORKSPACE/.github/scripts/configure_rescue_busybox.py" "$source"
           make -C "$source" CROSS_COMPILE=aarch64-linux-gnu- silentoldconfig </dev/null
           grep -qx 'CONFIG_STATIC=y' "$source/.config"
