@@ -6,6 +6,36 @@ FLASH**. Historical entries below record what we knew at the time; later
 corrections and this current summary supersede earlier installation advice,
 feature claims and progress estimates.
 
+## 2026-12-06 (latest) — Big update: your vendor is actually Android 15, so we raised the target
+
+You shared a real vendor image from your phone (`vendorUP.zip`), and reading it
+changed the plan in a good way:
+
+- **Your installed vendor is Android 15**, not Android 13 as we thought. We read it
+  straight off the reconstructed image: `ro.vendor.build.version.sdk=35`,
+  `release=15`, built 9 Feb 2025, SDM660.
+- **We checked every hardware driver inside it (59 of them).** The ones that matter
+  most for making a Linux system talk to your screen, graphics, audio and camera
+  are **built for Android 15** (40 of 58 measured at Android 15 / API 35). Only a
+  few older helpers (IR, fingerprint, keymaster) are from an earlier Android.
+- **So we raised our target from Android 13 to Android 15** (`hybris-22.2`). That's
+  a bigger jump toward "latest" than we were planning, and it's backed by your
+  actual hardware, not a guess.
+- **About Android 16 / 17:** your phone proves Android-15 vendor drivers run fine
+  with a newer system on top (your Android 17 system image). But the Linux bridge
+  (`libhybris`) works differently — it has to match the driver version underneath,
+  not the system on top. So **Android 15 is the solid, evidence-backed target.**
+  Android 16+ is a stretch we'll test later, not assume.
+
+**What's still open (honest):** we still have to decide whether the Linux build uses
+your phone's exact Android-15 drivers or the matching public Android-15 build tree
+for the Mi 6X, and then actually qualify the drivers. Nothing is flashed; the phone
+is untouched. This is a source/plan decision, and it's fully reversible.
+
+*(The earlier note below said "your vendor is Android 13" — that was based on an
+older public source tree and is now superseded by this measurement of your real
+vendor.)*
+
 ## 2026-12-06 (later) — Corrected the Android base and the partition picture
 
 Two things you told us changed the plan for the better:

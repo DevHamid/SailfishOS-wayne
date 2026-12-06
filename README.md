@@ -56,24 +56,36 @@ Two independent prerequisites now have executable checks:
 2. **HAL/BSP source audit:** [findings](bsp/SOURCE-AUDIT.md),
    [reference pins](bsp/source-inputs.lock.json), `scripts/audit_hal_sources`,
    [Android base decision](docs/android-base-decision.md).
-   The device's vendor is **Android 13**, so the selected bridge lane targets
-   **Android 13 / `hybris-20.0`** (documented wayne 4.19 `lineage-20.0` tree).
+   The device's **installed vendor is Android 15** (`ro.vendor.build.version.sdk=35`,
+   `release=15`, fingerprint `Xiaomi/miku_wayne/wayne:15/AP4A.250205.002/177`), so the
+   selected bridge lane targets **Android 15 / `hybris-22.2`** (lineage-22.2,
+   kernel 4.19.325 — matching the captured kernel).
    The archived Android-10 / hybris-17.1 / 4.4.247 Mi A2 donor tuple is retained
    only as **historical reference evidence**, not as the selected lane — it is not
-   a known-booting wayne tuple. The Android 17 system image on the handset does
-   not change the Android 13 vendor the bridge must match.
-   **Bounded vendor provenance (first evidence):** the selected A13 vendor tree is
-   bound to immutable commit `ee06a2e3` (`android_vendor_xiaomi_wayne-4.19`
-   lineage-20.0). 20 sampled hardware blobs are hashed and their ELF
-   `android_note` API levels measured: **{28, 29, 30, 31, None} — none at API 33
-   (Android 13)**. So the sampled legacy blobs are **not proven Android-13-origin
-   and not proven compatible with hybris-20.0**. See
-   [A13 vendor provenance](bsp/vendor-provenance-a13.md). This is why
-   `vendor-tuple` stays blocked; installed-vendor identity comparison, full vendor
-   enumeration (beyond 20 blobs) and ABI/linker-namespace review remain open.
-   **A13 config prerequisites landed:** `android_version_major 13` in the
-   droid-config spec, plus hybris-20 `task_profiles` packaging and the
-   `libui_compat_layer` build-time note ([details](docs/wayne-android13-config.md)).
+   a known-booting wayne tuple. The Android 17 system GSI on the handset does not
+   change the vendor the bridge must match.
+   **Why A15 (and why the ceiling is the vendor's blobs, not upstream trees):** the
+   installed vendor was reconstructed from a real on-device flashable, and all 59
+   HAL blobs had their ELF `android_note` API measured: distinct APIs
+   **{28, 29, 30, 33, 35}**, with **40/58 blobs at API 35** and the **hybris-critical
+   set entirely API 35** (hwcomposer, gralloc, primary + bluetooth audio, graphics
+   mappers, camera provider, sensors, gnss). So the vendor is a *mixed-generation,
+   predominantly Android-15* blob set — not a legacy set relabelled A15. Because
+   libhybris loads vendor blobs against the Android headers it is built with, the
+   matched lane is `hybris-22.2` (A15). `hybris-23.2+` (A16/A17) remains a
+   **stretch to test**, not assumed from the A17 GSI (a GSI's *system* bridges HALs
+   via VINTF; libhybris does not). See
+   [Android base decision](docs/android-base-decision.md) and
+   [installed vendor identity evidence](bsp/evidence/vendor-installed-identity.json).
+   **A15 config prerequisites:** `android_version_major 15` in the droid-config spec,
+   with hybris-22 `task_profiles` staging retained offline/reversible
+   ([details](docs/wayne-android13-config.md)).
+   **Still open (why `vendor-tuple` stays blocked):** which vendor the droid-hal
+   actually builds against — the installed `miku` A15 vendor (feasibility evidence
+   that A15 blobs run on this hardware) vs. the `lineageos-sdm660` `lineage-22.2`
+   build tree's blobs — plus ABI/linker-namespace and runtime qualification. The
+   earlier A13 provenance appendix (`xiaoleGun` tree, blobs topping out at API 31)
+   is retained as historical candidate evidence and no longer drives the lane.
 
 **SDK engine gate passed:** [run 47683933267](https://github.com/DevHamid/SailfishOS-wayne/actions/runs/47683933267)
 verified Python 3.11.15, RPM 4.16.1.3, MIC 1.0.15/backend, namespaces, CLI options
