@@ -1,0 +1,263 @@
+{
+  "validation": "Metadata observations only; no RPM/archive signature trust or SDK execution established.",
+  "repositories": [
+    {
+      "release": "5.1.0.11",
+      "repomd_url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/repodata/repomd.xml",
+      "repomd_sha256": "62cd723b281d28ec009965b5087d09705d2cb33acb46888a9d53de20310d9e8a",
+      "primary_url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/repodata/0d19f547cb8ac4b14a3de1ed09e18b22671206f5fa7aa0b483e29afadab7f89d-primary.xml.gz",
+      "primary_sha256": "0d19f547cb8ac4b14a3de1ed09e18b22671206f5fa7aa0b483e29afadab7f89d",
+      "matches": [
+        {
+          "name": "mic",
+          "version": {
+            "epoch": "0",
+            "ver": "1.0.15",
+            "rel": "1.7.5.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/tools/noarch/mic-1.0.15-1.7.5.jolla.noarch.rpm",
+          "sha256": "10a2fde80d289ad1d8a9c2256c15b72c5886d92d2164ce8689395f559d31ba55"
+        },
+        {
+          "name": "python3-base",
+          "version": {
+            "epoch": "0",
+            "ver": "3.11.15+git1",
+            "rel": "1.9.3.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/oss/i486/python3-base-3.11.15+git1-1.9.3.jolla.i486.rpm",
+          "sha256": "03450a17ac5caefd410b38d939117846840aaa0893637705a629eef2c98cd661"
+        },
+        {
+          "name": "python3-base",
+          "version": {
+            "epoch": "0",
+            "ver": "3.11.15+git1",
+            "rel": "1.9.3.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/oss/src/python3-base-3.11.15+git1-1.9.3.jolla.src.rpm",
+          "sha256": "da54b153033f9ad87c97700de87ed510b2be19ce1fa2b2a06e4d48c214cad2de"
+        },
+        {
+          "name": "qemu-usermode",
+          "version": {
+            "epoch": "0",
+            "ver": "5.1.0+git4",
+            "rel": "1.7.5.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/oss/i486/qemu-usermode-5.1.0+git4-1.7.5.jolla.i486.rpm",
+          "sha256": "bfb2453d96c5b0d77701dbe60ffca4c84b2ab12fc05d970c7ad79804c5971bed"
+        },
+        {
+          "name": "qemu-usermode",
+          "version": {
+            "epoch": "0",
+            "ver": "5.1.0+git4",
+            "rel": "1.7.5.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/oss/src/qemu-usermode-5.1.0+git4-1.7.5.jolla.src.rpm",
+          "sha256": "1fa0018ff1757ba1d1b1d362d1d80ca540ce402b63d5e699a24e4c27acb40cb7"
+        },
+        {
+          "name": "qemu-usermode-common",
+          "version": {
+            "epoch": "0",
+            "ver": "5.1.0+git4",
+            "rel": "1.7.5.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/oss/i486/qemu-usermode-common-5.1.0+git4-1.7.5.jolla.i486.rpm",
+          "sha256": "8d01e77ba027c4da4f0443e508e4766a0c6cd95f5ad0d20a5f14f37a5055a1d3"
+        },
+        {
+          "name": "qemu-usermode-debuginfo",
+          "version": {
+            "epoch": "0",
+            "ver": "5.1.0+git4",
+            "rel": "1.7.5.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/oss/i486/qemu-usermode-debuginfo-5.1.0+git4-1.7.5.jolla.i486.rpm",
+          "sha256": "ea6bbef7f003f18cd51c71a9318ac8be7e81eb6c3e5ead81eb1cf30ac4da3ddc"
+        },
+        {
+          "name": "qemu-usermode-debugsource",
+          "version": {
+            "epoch": "0",
+            "ver": "5.1.0+git4",
+            "rel": "1.7.5.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/oss/i486/qemu-usermode-debugsource-5.1.0+git4-1.7.5.jolla.i486.rpm",
+          "sha256": "eff7bc6bdd31c0a844871a9240b642e77c08686872a366969d34c067d7316bb2"
+        },
+        {
+          "name": "qemu-usermode-static",
+          "version": {
+            "epoch": "0",
+            "ver": "5.1.0+git4",
+            "rel": "1.7.5.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/oss/i486/qemu-usermode-static-5.1.0+git4-1.7.5.jolla.i486.rpm",
+          "sha256": "689dbe777f9d2a4db7076d8585c5123d42daaeb1b0e448c319088e787bb6db1c"
+        },
+        {
+          "name": "rpm",
+          "version": {
+            "epoch": "0",
+            "ver": "4.16.1.3+git20",
+            "rel": "1.13.2.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/oss/i486/rpm-4.16.1.3+git20-1.13.2.jolla.i486.rpm",
+          "sha256": "a5a96b8cf16b3c916a644fd0eb4274b5e5fd1ec4086fcfb0ae1bc3979efffeb7"
+        },
+        {
+          "name": "rpm",
+          "version": {
+            "epoch": "0",
+            "ver": "4.16.1.3+git20",
+            "rel": "1.13.2.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/oss/src/rpm-4.16.1.3+git20-1.13.2.jolla.src.rpm",
+          "sha256": "e7cce6153b7b1fde3645b6daacffdd85db5db29f15c9652fa0f785b6b3223ad9"
+        },
+        {
+          "name": "rpm-sign",
+          "version": {
+            "epoch": "0",
+            "ver": "4.16.1.3+git20",
+            "rel": "1.13.2.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/oss/i486/rpm-sign-4.16.1.3+git20-1.13.2.jolla.i486.rpm",
+          "sha256": "a15acafb1c4bd58d4a54fd7d8bc5d68e652f15593720cd70e6b611a30ad46a5b"
+        },
+        {
+          "name": "util-linux",
+          "version": {
+            "epoch": "0",
+            "ver": "2.40.2+git2",
+            "rel": "1.14.4.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/oss/i486/util-linux-2.40.2+git2-1.14.4.jolla.i486.rpm",
+          "sha256": "c4d4edfdafe515bd78d9649d051b4501268928352cfe3f13b05714c152528aca"
+        },
+        {
+          "name": "util-linux",
+          "version": {
+            "epoch": "0",
+            "ver": "2.40.2+git2",
+            "rel": "1.14.4.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/i486/oss/src/util-linux-2.40.2+git2-1.14.4.jolla.src.rpm",
+          "sha256": "78b3bc21cdec0fd8e6bd65d6a0fecaafa896f33534a024540e3b4308e4c84ff8"
+        }
+      ]
+    },
+    {
+      "release": "5.2.0.22",
+      "repomd_url": "https://releases.jolla.com/releases/5.2.0.22/jolla/i486/repodata/repomd.xml",
+      "repomd_sha256": "106734336a347885a2368925e6c19afe1c6357d57735de849978c75619d6c99a",
+      "primary_url": "https://releases.jolla.com/releases/5.2.0.22/jolla/i486/repodata/795ca971f7910cde97f05a204dc6aa05958f38b22b4140ee22e0153f14f04d17-primary.xml.gz",
+      "primary_sha256": "795ca971f7910cde97f05a204dc6aa05958f38b22b4140ee22e0153f14f04d17",
+      "matches": [
+        {
+          "name": "mic",
+          "version": {
+            "epoch": "0",
+            "ver": "1.0.16",
+            "rel": "1.9.1.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/i486/tools/noarch/mic-1.0.16-1.9.1.jolla.noarch.rpm",
+          "sha256": "b6f7e3ecfe6e67c63fef9b788784848d538a6d5208a7e6afc30ca4293c83d800"
+        },
+        {
+          "name": "python3-base",
+          "version": {
+            "epoch": "0",
+            "ver": "3.11.17+git1",
+            "rel": "1.11.1.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/i486/oss/i486/python3-base-3.11.17+git1-1.11.1.jolla.i486.rpm",
+          "sha256": "8d6912b8a202705c6d04d2eb083892e3a21c0bb7aeb73790bfc2e2a524ddd794"
+        },
+        {
+          "name": "qemu-usermode",
+          "version": {
+            "epoch": "0",
+            "ver": "5.1.0+git4",
+            "rel": "1.7.6.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/i486/oss/i486/qemu-usermode-5.1.0+git4-1.7.6.jolla.i486.rpm",
+          "sha256": "ae9241415a699c805c33e4ef501e42936fff1d06dc13106563a3f6894ccfa29a"
+        },
+        {
+          "name": "qemu-usermode-common",
+          "version": {
+            "epoch": "0",
+            "ver": "5.1.0+git4",
+            "rel": "1.7.6.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/i486/oss/i486/qemu-usermode-common-5.1.0+git4-1.7.6.jolla.i486.rpm",
+          "sha256": "18fc4b6ce619cf15e662bc89db9ae2c7136ffcb556f11552eff49ceee862749a"
+        },
+        {
+          "name": "qemu-usermode-debuginfo",
+          "version": {
+            "epoch": "0",
+            "ver": "5.1.0+git4",
+            "rel": "1.7.6.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/i486/oss/i486/qemu-usermode-debuginfo-5.1.0+git4-1.7.6.jolla.i486.rpm",
+          "sha256": "bd220ad16bc37c6a4c078d14d05ff2df795b01742147cd0c8ba264d1791cb2dd"
+        },
+        {
+          "name": "qemu-usermode-debugsource",
+          "version": {
+            "epoch": "0",
+            "ver": "5.1.0+git4",
+            "rel": "1.7.6.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/i486/oss/i486/qemu-usermode-debugsource-5.1.0+git4-1.7.6.jolla.i486.rpm",
+          "sha256": "2849e60176749b970c70f4a3e06a11cab34b20a570b3a357690dd5d4972a5ace"
+        },
+        {
+          "name": "qemu-usermode-static",
+          "version": {
+            "epoch": "0",
+            "ver": "5.1.0+git4",
+            "rel": "1.7.6.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/i486/oss/i486/qemu-usermode-static-5.1.0+git4-1.7.6.jolla.i486.rpm",
+          "sha256": "077c0cea6da806507c9b795b6fab6305156ea89cf7d052401a60c861e355c182"
+        },
+        {
+          "name": "rpm",
+          "version": {
+            "epoch": "0",
+            "ver": "4.16.1.3+git20",
+            "rel": "1.13.3.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/i486/oss/i486/rpm-4.16.1.3+git20-1.13.3.jolla.i486.rpm",
+          "sha256": "ecab3dea1785e6336b52610f490a8849775008fbd38de4ca72cdb656d3b0e979"
+        },
+        {
+          "name": "rpm-sign",
+          "version": {
+            "epoch": "0",
+            "ver": "4.16.1.3+git20",
+            "rel": "1.13.3.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/i486/oss/i486/rpm-sign-4.16.1.3+git20-1.13.3.jolla.i486.rpm",
+          "sha256": "28162b0bde46c287727b8cc3035372bda6feef41242fcf49b336e87f7e5eb0c8"
+        },
+        {
+          "name": "util-linux",
+          "version": {
+            "epoch": "0",
+            "ver": "2.40.2+git2",
+            "rel": "1.14.5.jolla"
+          },
+          "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/i486/oss/i486/util-linux-2.40.2+git2-1.14.5.jolla.i486.rpm",
+          "sha256": "b47d51c1b80cd26c858e38a7ce1dc062ff8833d4171921e7161cfdd16c70ee47"
+        }
+      ]
+    }
+  ]
+}

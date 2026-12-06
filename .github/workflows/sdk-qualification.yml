@@ -1,0 +1,89 @@
+name: SDK tooling qualification (no rootfs build)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Acquire bytes only, or execute a separately reviewed digest
+        type: choice
+        required: true
+        default: acquire
+        options:
+          - acquire
+          - qualify
+      sdk_sha256:
+        description: Previously acquired and reviewed SHA256; mandatory for qualify
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  sdk-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PROBE_MODE: ${{ inputs.mode }}
+      EXPECTED_SHA256: ${{ inputs.sdk_sha256 }}
+      SDK_URL: https://releases.sailfishos.org/sdk/installers/3.13.5/Sailfish_OS-5.1.0.11-Platform_SDK_Chroot-i486.tar.bz2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - id: validate
+        name: Reject unreviewed qualification before downloading
+        run: |
+          set -euo pipefail
+          mkdir sdk-probe
+          python3 .github/scripts/sdk_probe.py validate --mode "$PROBE_MODE" --sha256 "$EXPECTED_SHA256"
+          git rev-parse HEAD > sdk-probe/source-sha.txt
+          uname -a > sdk-probe/runner-kernel.txt
+      - id: download
+        name: Acquire official SDK bytes only (no extraction or execution)
+        run: |
+          set -euo pipefail
+          curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
+            --retry 3 --max-time 600 --max-filesize 350000000 \
+            --dump-header sdk-probe/download-headers.txt --output "$RUNNER_TEMP/platform-sdk.tar.bz2" "$SDK_URL"
+          curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
+            --max-time 60 --max-filesize 4096 --output sdk-probe/upstream-md5.txt "$SDK_URL.md5"
+      - id: archive
+        name: Record SHA256; reject mismatch before any extraction
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/sdk_probe.py archive --mode "$PROBE_MODE" \
+            --sha256 "$EXPECTED_SHA256" --archive "$RUNNER_TEMP/platform-sdk.tar.bz2" > sdk-probe/archive.json
+      - id: qualify
+        name: Probe reviewed SDK tools offline; never assemble an OS
+        if: inputs.mode == 'qualify'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y binutils-aarch64-linux-gnu
+          aarch64-linux-gnu-as .github/scripts/sdk_probe_aarch64.S -o "$RUNNER_TEMP/probe.o"
+          aarch64-linux-gnu-ld -static "$RUNNER_TEMP/probe.o" -o "$RUNNER_TEMP/hello-aarch64"
+          file "$RUNNER_TEMP/hello-aarch64" > sdk-probe/fixture-file.txt
+          sha256sum "$RUNNER_TEMP/hello-aarch64" > sdk-probe/fixture-sha256.txt
+          SDK="$RUNNER_TEMP/sailfishos/sdks/sfossdk"
+          sudo mkdir -p "$SDK"
+          sudo tar --numeric-owner -pxjf "$RUNNER_TEMP/platform-sdk.tar.bz2" -C "$SDK"
+          test -f "$SDK/sdk-chroot"
+          sudo sha256sum "$SDK/sdk-chroot" > sdk-probe/sdk-chroot-sha256.txt
+          sudo mkdir -p "$SDK/probe"
+          sudo cp .github/scripts/sdk_probe.py "$SDK/probe/sdk_probe.py"
+          sudo cp "$RUNNER_TEMP/hello-aarch64" "$SDK/probe/hello-aarch64"
+          # Private namespace: no network and no workspace/home/credentials in chroot.
+          sudo env GITHUB_ACTIONS=true RUNNER_TEMP="$RUNNER_TEMP" \
+            unshare --mount --net --propagation private \
+            bash .github/scripts/run_sdk_probe.sh "$SDK" > sdk-probe/runtime.json
+          python3 .github/scripts/sdk_probe.py check --runtime-report sdk-probe/runtime.json > sdk-probe/verdict.json
+      - name: Preserve observations and failed probe diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sdk-probe-${{ github.run_id }}-${{ github.run_attempt }}
+          path: sdk-probe/
+          if-no-files-found: error
+          retention-days: 14
