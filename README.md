@@ -80,6 +80,19 @@ packaging, missing helpers/version packaging, and overlapping old/new vendor
 inputs. Reference-source pins do not close all Android projects, patches and
 submodules. These repairs are not a HAL compile or a qualified BSP.
 
+**Source pins closed:** the candidate manifest and audit now use immutable commits
+for 20 upstream sources with 32 checksummed probes, packaging staged at
+`adaptation/wayne` with explicit links into `rpm/` and `hybris/droid-configs/`.
+Offline audit blockers fell from 25 to 11 (`ready=false`, exit 2; 91 tests +
+54 subtests pass). Still open: the Wayne version spec, full `repo manifest -r`
+closure, kernel ABI, Android-10 vendor and firmware provenance.
+
+**Kernel lane is deliberately split.** The pinned Android-10 candidate selects the
+archived donor 4.4.247 kernel because hybris/BSP compatibility is evidenced there.
+Our own proven 4.19.325 boot lane is **not** mixed into it. Building a daily driver
+on 4.19 requires an explicit Android-10 vendor plus hybris/kernel ABI qualification
+plan; until then neither lane is qualified for the handset.
+
 ### Gate order
 
 1. Acquire and qualify the SDK engine; then qualify tooling and the ARM64 target.

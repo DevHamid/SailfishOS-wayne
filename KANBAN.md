@@ -40,6 +40,18 @@
   regenerate compatible vendor inputs, close manifest/patch/submodule revisions,
   then build Android outputs and our own signed HAL/config/version RPM snapshot
   on Actions. The production rootfs lock remains unresolved.
+- **Manifest closure (commit f08f490):** candidate manifest pins now use immutable
+  revisions across 20 sources and 32 checksummed probes, with packaging staged at
+  `adaptation/wayne` and explicit links into `rpm/` and `hybris/droid-configs/`.
+  Offline audit blockers fell **25 → 11** (`ready=false`, exit 2; 91 tests +
+  54 subtests pass). Remaining: Wayne version spec, full `repo manifest -r`
+  closure, kernel ABI, Android-10 vendor and firmware provenance.
+- **Open lane decision (flagged, not yet user-decided):** the pinned candidate uses
+  the archived donor kernel **4.4.247** because hybris/BSP compatibility is
+  evidenced there. Our own **4.19.325** remains the proven standalone boot lane and
+  is **not** mixed into this candidate. A daily-driver on 4.19 needs an explicit
+  Android-10 vendor + hybris/kernel ABI qualification plan; until that exists the
+  two lanes stay separate and neither is qualified for the handset.
 - **Phone:** PC SSH verified this run; ADB listed no device. No handset operation.
   Request a specific read-only capture only when its exact inputs are needed.
   Large phone artifacts must download directly on the PC, not through Tailscale.

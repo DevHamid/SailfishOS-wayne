@@ -54,8 +54,23 @@ which the old wording check did not recognize. The kit's own emulator already ra
 the ARM64 test. We fixed the check without installing a replacement. The fresh
 GitHub run **47683933267 passed the complete engine check**, and its actual reports
 were inspected—not just the green tick. The latest combined host suite passes
-**79 tests and 54 subtests**. No Sailfish phone system has been built yet. Actual
+**91 tests and 54 subtests**. No Sailfish phone system has been built yet. Actual
 [run results and reports](docs/sdk-probe/runs.md) are saved for reuse.
+
+### Hardware-bridge sources: now pinned, with one decision to make later
+A second worker turned the hardware-bridge source list from "moving targets" into
+**fixed, checksummed versions**. Packaging now sits in one reviewed place and is
+wired to the exact spots the Sailfish build expects. The automated audit's list of
+real blockers dropped from **25 to 11** (still honestly blocked), and **91 tests
+plus 54 subtests pass**. This is source bookkeeping, **not** a working OS.
+
+**One choice is now visible and not yet decided:** the pinned Android-10 reference
+uses the old **4.4 kernel** that the archived same-chip port used, while our own
+proven boot kernel is **4.19**. We have deliberately kept them separate instead of
+mixing them. Picking 4.4 leans on a path that already worked on this chip; picking
+4.19 means proving the hardware bridge against our newer kernel. Either way nothing
+is flashed. We will raise this decision before building anything that touches the
+phone.
 
 ---
 
