@@ -110,7 +110,7 @@ jobs:
             --date "$DATE" --repo "$GITHUB_REPOSITORY" \
             --out "$RUNNER_TEMP/changes.md"
 
-      - name: Add a friendly summary, flashing warning, provenance, and SHA256
+      - name: Add the BOOT-ONLY warning, asset inventory, provenance, and SHA256
         env:
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
@@ -118,12 +118,38 @@ jobs:
           python3 - <<'PYTHON'
           import hashlib, json, os
           from pathlib import Path
+          from urllib.parse import quote
           temp = Path(os.environ['RUNNER_TEMP'])
           info = json.loads(Path('dist/build-info.json').read_text())
+          assert info['rootfs_included'] is False, 'This release lane is BOOT-ONLY'
           digest = hashlib.sha256(Path('dist/boot.img').read_bytes()).hexdigest()
           assert digest == info['boot_sha256']
           repo, sha = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
-          notes = f"""# SailfishOS wayne | {os.environ['RELEASE_TAG']}
+          tag = os.environ['RELEASE_TAG']
+          # Hash EVERY uploaded file, including SHA256SUMS (which cannot hash itself).
+          assets = []
+          for path in sorted(Path('dist').iterdir()):
+              assert path.is_file() and not path.is_symlink(), 'Only regular release assets'
+              checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+              url = f'https://github.com/{repo}/releases/download/{quote(tag, safe="")}/{quote(path.name, safe="")}'
+              assets.append(f'| [`{path.name}`]({url}) | {path.stat().st_size:,} | `{checksum}` |')
+          inventory = '\n'.join(assets)
+          notes = f"""> # 🛑 STOP — READ BEFORE DOWNLOADING
+          >
+          > **This image is BOOT-ONLY: kernel + starter ramdisk, NO operating system.**
+          > It is **NOT flashable.** There is no Sailfish OS on it yet (`rootfs_included: false`).
+          >
+          > - ✅ **SAFE:** `fastboot boot hybris-boot.img` — loads once from RAM, **writes nothing**,
+          >   a normal reboot returns you to Android. Expect it to hang on the logo (no OS behind it).
+          > - 🚫 **DO NOT do:** `fastboot flash boot hybris-boot.img` — this **overwrites your boot
+          >   partition and the phone will BOOTLOOP** (hang on logo, reboot forever) because there is
+          >   no OS to start. To recover you must re-flash your stock/backup `boot.img`.
+          > - 🔑 **Back up your `boot` partition to your PC first**, and keep that backup until you
+          >   are certain. Only `boot` is ever touched.
+          >
+          > **Test with `fastboot boot` ONLY — DO NOT FLASH.**
+
+          # SailfishOS wayne | {tag}
 
           > [!WARNING]
           > **FLASHING WRITES THE BOOT PARTITION. BACK UP YOUR CURRENT BOOT IMAGE AND IMPORTANT DATA FIRST.**
@@ -136,22 +162,33 @@ jobs:
           Here is a verified boot-only snapshot for the wayne SailfishOS port: the kernel's
           `Image.gz-dtb` plus a minimal static initramfs, packed as an Android v0 boot image.
           `boot.img` and `hybris-boot.img` are identical; use either, not both.
-          The bundle also includes `kernel.config`, `build-info.json`, and `SHA256SUMS`.
+          The bundle also includes the configuration, build metadata, and checksum manifest listed below.
 
           **This is not a complete SailfishOS ROM and is not device-boot-tested.**
-          A separately assembled compatible Sailfish rootfs must already exist at
-          `/data/.stowaways/sailfishos` on userdata (`mmcblk0p64`). Missing or encrypted
+          No Sailfish rootfs is included. A separately assembled compatible rootfs would be
+          needed at `/data/.stowaways/sailfishos` on userdata (`mmcblk0p64`). Missing or encrypted
           userdata/rootfs stops early init; this image does not format userdata.
           CI checks headers, payloads, configuration, ramdisk, provenance, and checksums;
           those checks are not proof of a successful boot or working hardware.
           See [the build limitations](https://github.com/{repo}/blob/{sha}/.github/workflows/README-sfos-ci.md).
 
-          ## 🛟 Before you flash
+          ## 🛟 Safe first test — fastboot boot ONLY, DO NOT FLASH
 
           1. Back up your existing boot partition and important data, and keep the backup off-device.
           2. Confirm the device is wayne, the bootloader is unlocked, and you can restore the backup.
-          3. Download all five assets into one directory and run `sha256sum --check SHA256SUMS`.
-          4. Only after the checks and backups, `fastboot flash boot hybris-boot.img` writes the boot partition.
+          3. Download every asset below into one directory and run `sha256sum --check SHA256SUMS`.
+          4. Test only with `fastboot boot hybris-boot.img` from your PC in fastboot mode.
+             This loads once from RAM without writing a partition; a normal reboot returns to Android.
+             **Do not flash this boot-only image: flashing it will bootloop the phone.**
+
+          ## 📦 Release assets
+
+          `boot.img` and `hybris-boot.img` contain the same image; download either for the RAM-only test.
+          `SHA256SUMS` covers every payload; its own SHA256 is listed here, not inside itself.
+
+          | Asset | Size (bytes) | SHA256 |
+          | --- | ---: | --- |
+          {inventory}
 
           ## 🔎 Build provenance and integrity
 
@@ -168,7 +205,11 @@ jobs:
           ## 📋 Changelog
 
           """
-          (temp / 'notes.md').write_text(notes + (temp / 'changes.md').read_text())
+          notes += (temp / 'changes.md').read_text()
+          (temp / 'notes.md').write_text(notes)
+          # Same single-owner body in the Release and the Actions summary.
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write(notes)
           PYTHON
           test -s "$RUNNER_TEMP/notes.md"
 
@@ -179,7 +220,8 @@ jobs:
           set -euo pipefail
           # A partial upload must never become a public release. Do not overwrite.
           gh release create "$RELEASE_TAG" dist/* --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "SailfishOS wayne hybris boot | $RELEASE_TAG" \
+            --target "$GITHUB_SHA" \
+            --title "⚠️ BOOT-ONLY — fastboot boot ONLY, DO NOT FLASH | $RELEASE_TAG" \
             --draft --prerelease --latest=false --notes-file "$RUNNER_TEMP/notes.md"
 
       - name: Verify the staged release's actual bytes before publishing
@@ -192,9 +234,19 @@ jobs:
           python3 .github/scripts/sfos_image.py verify --dist "$RUNNER_TEMP/release-check"
           (cd "$RUNNER_TEMP/release-check" && sha256sum --check SHA256SUMS)
           cmp dist/SHA256SUMS "$RUNNER_TEMP/release-check/SHA256SUMS"
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json name,tagName,isDraft,isPrerelease,assets,body > "$RUNNER_TEMP/staged.json"
           python3 - <<'PYTHON'
-          import os, subprocess
+          import json, os, subprocess
+          from pathlib import Path
           tag = os.environ['RELEASE_TAG']
+          temp = Path(os.environ['RUNNER_TEMP'])
+          result = json.loads((temp / 'staged.json').read_text())
+          assert result['tagName'] == tag and result['isDraft'] and result['isPrerelease']
+          assert result['name'] == f'⚠️ BOOT-ONLY — fastboot boot ONLY, DO NOT FLASH | {tag}'
+          assert result['body'] == (temp / 'notes.md').read_text(), 'Staged warning/notes mismatch'
+          expected = {p.name: p.stat().st_size for p in Path('dist').iterdir()}
+          assert {a['name']: a['size'] for a in result['assets']} == expected
           lines = subprocess.check_output(['git', 'ls-remote', 'origin',
                                            f'refs/tags/{tag}', f'refs/tags/{tag}^{{}}'], text=True)
           refs = dict(line.split()[::-1] for line in lines.splitlines())
@@ -210,7 +262,7 @@ jobs:
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --draft=false --prerelease --latest=false
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-            --json tagName,isDraft,isPrerelease,assets,body > "$RUNNER_TEMP/published.json"
+            --json name,tagName,isDraft,isPrerelease,assets,body > "$RUNNER_TEMP/published.json"
           python3 - <<'PYTHON'
           import json, os
           from pathlib import Path
@@ -218,10 +270,12 @@ jobs:
           result = json.loads((temp / 'published.json').read_text())
           assert result['tagName'] == os.environ['RELEASE_TAG']
           assert result['isPrerelease'] and not result['isDraft']
+          tag = os.environ['RELEASE_TAG']
+          assert result['name'] == f'⚠️ BOOT-ONLY — fastboot boot ONLY, DO NOT FLASH | {tag}'
           assert result['body'] == (temp / 'notes.md').read_text()
           expected = {p.name: p.stat().st_size for p in Path('dist').iterdir()}
           assert {a['name']: a['size'] for a in result['assets']} == expected
-          print('Verified published prerelease, release notes, and all five asset sizes')
+          print(f'Verified published BOOT-ONLY prerelease, warning, notes, and {len(expected)} asset sizes')
           PYTHON
 
       - name: Leave failed staging unpublished for inspection
