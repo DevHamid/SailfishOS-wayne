@@ -5,6 +5,36 @@ Technical detail lives in [docs/](docs/). Newest entries at the top.
 
 ---
 
+## 2026-12-06 — Phase 1: wayne's first Sailfish packaging authored
+
+### The milestone
+wayne now has its **own Sailfish device-configuration package** (`droid-config-wayne/`) — the
+first wayne-specific Sailfish code in the project. Until now we'd only been adapting other
+phones' work; this is ours.
+
+### How we built it (without inventing)
+We adapted the real `droid-config-jasmine_sprout` (wayne's sdm660 sibling) rather than writing
+from scratch:
+- **Copied the shared sdm660 stack** — telephony (ofono over Android RIL), Bluetooth, sensors,
+  hybris graphics — because wayne shares that hardware.
+- **Made the device-specific changes we're confident about** — e.g. **removed the fingerprint
+  reader** package, because the Mi 6X has no fingerprint sensor (the Mi A2 did).
+- **Pointed the modem config at Android's radio layer** — this is the foundation of the
+  pocket-modem goal.
+
+### What we deliberately did NOT do (and why that's correct)
+The full sibling config is **106 files**. Many (double-tap-to-wake, sensor selection, camera,
+security policy) **need real device data**. Inventing them would produce plausible-looking
+garbage that fails on hardware. So we scaffolded the confident 90% and **explicitly listed the
+deferred files** in `droid-config-wayne/README.md`.
+
+### Honest status
+This is a **skeleton, not a working build**. It references packages (`droid-hal-wayne`) that
+don't exist yet and are the next thing to author. And nothing here is build-verified — that
+needs the rest of the packaging plus, eventually, the physical device.
+
+---
+
 ## 2026-12-06 — Phase 1 started: disk-feasibility measured (big correction)
 
 ### The worry, put to rest with real data
