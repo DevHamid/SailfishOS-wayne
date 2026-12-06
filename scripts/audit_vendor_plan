@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Offline/read-only vendor prerequisite audit; never extraction or qualification."""
+import sys
+
+# Do not let imported Python helpers create bytecode caches during the audit.
+sys.dont_write_bytecode = True
+
+import argparse
+import json
+import pathlib
+import re
+import hashlib
+import os
+import stat
+import runpy
+from collections import Counter
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+REQUIRED_PROBES = {
+    (role, file)
+    for role in ("device_wayne", "device_wayne_common", "device_sdm660")
+    for file in ("extract-files.sh", "setup-makefiles.sh", "proprietary-files.txt", "lineage.dependencies")
+} | {("device_sdm660", "proprietary-files-fm.txt"),
+     ("device_wayne", "AndroidProducts.mk"), ("device_wayne", "device.mk")}
+
+
+def parse_blob_list(text):
+    """Parse the bounded observed legacy grammar, not arbitrary extract_utils."""
+    entries = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        fields = line.split("|")
+        package = fields[0].startswith("-")
+        path_spec = fields[0][1 if package else 0:]
+        certificate = None
+        # Preserve the one observed legacy APK certificate annotation literally.
+        if package and re.fullmatch(r"[A-Za-z0-9_@+./-]+\.apk;:timeservice_app_cert-legacy-um", path_spec):
+            path_spec, certificate = path_spec.split(";:")
+        paths = path_spec.split(":")
+        if (len(paths) not in (1, 2) or len(fields) > 3
+                or any(not re.fullmatch(r"[A-Za-z0-9_@+./-]+", p)
+                       or p.startswith("/") or any(c in ("", ".", "..") for c in p.split("/"))
+                       for p in paths)
+                or any(not re.fullmatch(r"[0-9a-f]{40}", h) for h in fields[1:])):
+            raise ValueError("Unreviewed proprietary-list syntax: " + line)
+        entries.append({"source": paths[0], "destination": paths[-1],
+                        "package": package, "legacy_hashes": fields[1:]})
+        if certificate is not None:
+            entries[-1]["certificate"] = certificate
+    return entries
+
+
+def read_bounded(root, relative):
+    """Open beneath a caller-selected root without following symlinks or FIFOs."""
+    if (not isinstance(relative, str) or not relative or "\\" in relative
+            or relative.startswith("/") or any(p in ("", ".", "..") for p in relative.split("/"))):
+        raise ValueError("Unsafe relative path")
+    parts = relative.split("/")
+    directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for part in parts[:-1]:
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        descriptor = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        with os.fdopen(descriptor, "rb") as stream:
+            metadata = os.fstat(stream.fileno())
+            if not stat.S_ISREG(metadata.st_mode):
+                raise ValueError("Input must be a regular file")
+            if metadata.st_size > 1024 * 1024:
+                raise ValueError("Input exceeds 1 MiB limit")
+            data = stream.read(1024 * 1024 + 1)
+            if len(data) > 1024 * 1024:
+                raise ValueError("Input exceeds 1 MiB limit")
+            return data
+    finally:
+        os.close(directory)
+
+
+def inspect_recipe(lock, cache):
+    """Verify recipe bytes and inventory all four lists, without executing scripts."""
+    report = {"errors": [], "verified_probes": 0, "lists": [],
+              "cross_list_duplicate_destinations": []}
+    texts = {}
+    for key in sorted(REQUIRED_PROBES):
+        probes = [p for p in lock["probes"] if (p["role"], p["file"]) == key]
+        try:
+            if len(probes) != 1:
+                raise ValueError("Exactly one required probe must exist")
+            probe = probes[0]
+            data = read_bounded(cache, probe["cache_path"])
+            if hashlib.sha256(data).hexdigest() != probe["sha256"]:
+                raise ValueError("Source probe SHA256 mismatch")
+            texts[key] = data.decode("utf-8")
+            report["verified_probes"] += 1
+        except (OSError, ValueError) as error:
+            report["errors"].append(f"{key[0]}/{key[1]}: {error}")
+    if report["errors"]:
+        return report  # Never interpret partially verified recipe bytes.
+    destinations = Counter()
+    try:
+        for (role, file), text in sorted(texts.items()):
+            if file.startswith("proprietary-files"):
+                entries = parse_blob_list(text)
+                if not entries:
+                    raise ValueError("Empty proprietary list: " + role + "/" + file)
+                destinations.update(e["destination"] for e in entries)
+                report["lists"].append({
+                    "role": role, "file": file, "entries": len(entries),
+                    "legacy_hash_entries": sum(bool(e["legacy_hashes"]) for e in entries),
+                    "renamed_entries": sum(e["source"] != e["destination"] for e in entries),
+                    "origin_comments": [line for line in text.splitlines() if line.startswith("#")],
+                })
+        for role, path in [("device_wayne", "device/xiaomi/wayne-common"),
+                           ("device_wayne_common", "device/xiaomi/sdm660-common"),
+                           ("device_sdm660", "kernel/xiaomi/sdm660")]:
+            dependencies = json.loads(texts[role, "lineage.dependencies"])
+            if [d["target_path"] for d in dependencies] != [path]:
+                raise ValueError("Dependency path differs from the selected lane: " + role)
+        report["cross_list_duplicate_destinations"] = sorted(p for p, n in destinations.items() if n > 1)
+    except (ValueError, TypeError, KeyError) as error:
+        report["errors"].append(str(error))
+    return report
+
+
+PACKET_ROLES = {"source-identities", "extraction-receipt", "blob-inventory", "firmware-inventory",
+                "generated-makefiles", "compatibility-review", "redistribution-review"}
+PARTITIONS = {"boot": "mmcblk0p58", "recovery": "mmcblk0p59",
+              "vendor": "mmcblk0p62", "userdata": "mmcblk0p64"}
+
+
+def inspect_packet(directory):
+    """Hash bounded receipt documents, not their untrusted claims or raw payloads."""
+    report = {"errors": [], "verified_artifacts": 0}
+    try:
+        packet = json.loads(read_bounded(directory, "provenance.json"))
+        if (type(packet.get("schema")) is not int or packet.get("schema") != 1 or packet.get("device") != "wayne"
+                or packet.get("android_version") != "10"
+                or packet.get("vendor_origin") != "regenerated-extraction"
+                or packet.get("partition_map") != PARTITIONS):
+            raise ValueError("Packet must describe regenerated Android-10-lane Wayne inputs and its A-only partition map")
+        artifacts = packet["artifacts"]
+        if (not isinstance(artifacts, list) or len(artifacts) != len(PACKET_ROLES)
+                or {a["role"] for a in artifacts} != PACKET_ROLES
+                or len({a["path"] for a in artifacts}) != len(artifacts)):
+            raise ValueError("Exactly one distinct document for every required packet role must exist")
+        for artifact in artifacts:
+            if not re.fullmatch(r"[0-9a-f]{64}", str(artifact["sha256"])):
+                raise ValueError("Packet digest must be literal lowercase SHA256")
+            data = read_bounded(directory, artifact["path"])
+            if not data or hashlib.sha256(data).hexdigest() != artifact["sha256"]:
+                raise ValueError("Empty or SHA256-mismatched packet document: " + artifact["path"])
+            report["verified_artifacts"] += 1
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+        report["errors"].append(str(error))
+    return report
+
+
+def audit(lock_path, source_cache=None, packet_dir=None):
+    report = {
+        "ready": False, "network": "none", "read_only": True,
+        "qualification": "prerequisite integrity only; no extraction, build, firmware or ABI qualification",
+        "lock_valid": False, "recipe_inputs_verified": False, "recipe": None,
+        "packet_integrity_verified": False, "packet": None,
+        "blockers": [
+            {"id": "extraction-helper", "detail": "Pin and review vendor/lineage/build/tools/extract_utils.sh and its tool closure before executing extraction"},
+            {"id": "vendor-tuple", "detail": "Android-10-compatible Wayne extraction and binary compatibility review remain unqualified"},
+            {"id": "firmware-tuple", "detail": "Firmware source identities, snapshot bytes and compatibility remain unqualified"},
+            {"id": "kernel-abi", "detail": "The 4.4.247 kernel/vendor/firmware ABI needs separate qualification; 4.19 results do not transfer"},
+        ],
+    }
+    try:
+        lock_path = pathlib.Path(lock_path)
+        lock = json.loads(read_bounded(lock_path.parent, lock_path.name))
+        validation = runpy.run_path(str(ROOT / "scripts/audit_hal_sources"))["validate_lock"]
+        errors = validation(lock)
+        report["lock_valid"] = not errors
+        report["blockers"].extend({"id": "source-lock", "detail": e} for e in errors)
+        if not errors and source_cache is not None:
+            report["recipe"] = inspect_recipe(lock, source_cache)
+            report["recipe_inputs_verified"] = not report["recipe"]["errors"]
+            report["blockers"].extend({"id": "source-cache", "detail": e} for e in report["recipe"]["errors"])
+        elif source_cache is None:
+            report["blockers"].append({"id": "source-cache", "detail": "Stage immutable source probes; no download is performed"})
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+        report["blockers"].insert(0, {"id": "input-error", "detail": str(error)})
+    if packet_dir is None:
+        report["blockers"].append({"id": "provenance-packet", "detail": "No vendor/firmware provenance packet staged; see bsp/vendor-provenance.md"})
+    else:
+        report["packet"] = inspect_packet(packet_dir)
+        report["packet_integrity_verified"] = not report["packet"]["errors"]
+        report["blockers"].extend({"id": "provenance-packet", "detail": e} for e in report["packet"]["errors"])
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lock", type=pathlib.Path, default=ROOT / "bsp/source-inputs.lock.json")
+    parser.add_argument("--source-cache", type=pathlib.Path, help="Caller-staged immutable recipe probes; no download")
+    parser.add_argument("--packet-dir", type=pathlib.Path, help="Optional provenance.json and bounded receipt documents; not raw blobs")
+    args = parser.parse_args()
+    print(json.dumps(audit(args.lock, args.source_cache, args.packet_dir), indent=2))
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
