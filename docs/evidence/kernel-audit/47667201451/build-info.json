@@ -1,0 +1,18 @@
+{
+  "header_version": 0,
+  "page_size": 4096,
+  "kernel_size": 14992878,
+  "ramdisk_size": 1300934,
+  "kernel_sha256": "2c7e4e4aa16577631946e764583e75d9fd6b5288d20c046bc46b27c1f121c0cf",
+  "ramdisk_sha256": "26e130ada092f4f86fd686e251a457a3dbdcb14b01b8582e8c73ca2f7c461dcc",
+  "boot_sha256": "01f506f3bf40a2457fa2a083f6feb119b4c1350a662765fdfc7791bb82c9e136",
+  "dtb_count": 2,
+  "ramdisk_entries": 57,
+  "cmdline": "androidboot.hardware=qcom androidboot.bootdevice=c0c4000.sdhci androidboot.usbcontroller=a800000.dwc3 androidboot.selinux=enforcing androidboot.veritymode=disabled androidboot.verifiedbootstate=orange",
+  "source_sha": "e7f1d638f11a9ec8a78781d143c892caf26bd2e8",
+  "kernel_sha": "f6721685969a5ee5210ff8630821d9441a6e5be0",
+  "kernelsu_sha": "516d3e87fbc986ccefdde2c2765f1700612441a9",
+  "rootfs_included": false,
+  "rootfs_path": "/data/.stowaways/sailfishos",
+  "status": "experimental boot-only; not device-boot-tested"
+}
