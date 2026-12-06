@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
-    <!-- Selected Android-13 / hybris-20.0 base candidate; not build-ready or ABI-qualified. Base: mer-hybris/android@1e982642f81b76b4fb7830baba06d9d8c756454d. Projects below retain retired Android-10 / 4.4 donor reference pins pending reviewed A13/4.19 closure; DO NOT sync/build this mixed overlay. See docs/android-base-decision.md. Standalone 4.19 workflows are unchanged. -->
+    <!-- Selected Android-15 / hybris-22.2 (lineage-22.2, android_version 15) base candidate; not build-ready or ABI-qualified. Base: mer-hybris/android@4a43daf7abbd3913efb45b8b8772f8549d074f25. Kernel is the observed lineage-22.2 / 4.19.325 candidate; other projects below retain retired Android-10 / 4.4 donor reference pins pending reviewed A15/4.19 closure; DO NOT sync/build this mixed overlay. See docs/android-base-decision.md. Standalone 4.19 workflows are unchanged. -->
     <remote name="wayne-github" fetch="https://github.com/" />
     <project path="device/xiaomi/wayne" name="LineageOS/android_device_xiaomi_wayne" revision="40657c654df26903bf3afa55f181608138cae609" remote="wayne-github" />
     <project path="device/xiaomi/sdm660-common" name="SailfishOS-MI-A2/android_device_xiaomi_sdm660-common" revision="0be0d6ae0d709254ae6d157d83994e925aef5278" remote="wayne-github" />
     <project path="device/xiaomi/wayne-common" name="SailfishOS-MI-A2/android_device_xiaomi_wayne-common" revision="cc45c4986a55cafe441f7959803b7828e5ed712a" remote="wayne-github" />
     <project path="vendor/xiaomi/sdm660-common" name="SailfishOS-MI-A2/android_vendor_xiaomi_sdm660-common" revision="9f043ac4155a35c960090ee818e811dce0471ffd" remote="wayne-github" />
     <project path="vendor/xiaomi/wayne-common" name="SailfishOS-MI-A2/android_vendor_xiaomi_wayne-common" revision="bd4ea2b3a2765ea19bbf8a80f07f2f28e99bbe02" remote="wayne-github" />
-    <project path="kernel/xiaomi/sdm660" name="SailfishOS-MI-A2/android_kernel_xiaomi_sdm660" revision="23caa3a67c005f0ed156bc98ad2f3f0bc3c28907" remote="wayne-github" />
+    <project path="kernel/xiaomi/sdm660" name="lineageos-sdm660/android_kernel_xiaomi_sdm660" revision="0eaf76b319b586a7974036cbcdd1c1e8f35364bd" remote="wayne-github" />
     <project path="rpm/dhd" name="SailfishOS-MI-A2/droid-hal-device" revision="239ee47603e0c9030f23ec5aae6452673241302f" remote="wayne-github" />
     <project path="hybris/droid-configs/droid-configs-device" name="mer-hybris/droid-hal-configs" revision="c8280ec75ca7e2fe412918089be066555f87fb4c" remote="wayne-github" />
     <project path="hybris/droid-hal-version-wayne/droid-hal-version" name="mer-hybris/droid-hal-version" revision="8f869d7aa4e7d541f14c63afed71589d45939197" remote="wayne-github" />

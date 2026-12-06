@@ -166,9 +166,9 @@ def audit(lock_path, source_cache=None, packet_dir=None):
         "packet_integrity_verified": False, "packet": None,
         "blockers": [
             {"id": "extraction-helper", "detail": "Pin and review vendor/lineage/build/tools/extract_utils.sh and its tool closure before executing extraction"},
-            {"id": "vendor-tuple", "detail": "Android-13-compatible Wayne extraction and binary compatibility review remain unqualified"},
+            {"id": "vendor-tuple", "detail": "Selected-lane Wayne extraction and binary compatibility review remain unqualified"},
             {"id": "firmware-tuple", "detail": "Firmware source identities, snapshot bytes and compatibility remain unqualified"},
-            {"id": "kernel-abi", "detail": "The 4.4.247 kernel/vendor/firmware ABI needs separate qualification; 4.19 results do not transfer"},
+            {"id": "kernel-abi", "detail": "Selected kernel/vendor/firmware ABI needs separate qualification"},
         ],
     }
     try:
@@ -177,6 +177,14 @@ def audit(lock_path, source_cache=None, packet_dir=None):
         validation = runpy.run_path(str(ROOT / "scripts/audit_hal_sources"))["validate_lock"]
         errors = validation(lock)
         report["lock_valid"] = not errors
+        if not errors:
+            for blocker in report["blockers"]:
+                if blocker["id"] == "vendor-tuple":
+                    blocker["detail"] = (f"Android-{lock['lane']['android_version']}-compatible Wayne extraction "
+                                         "and binary compatibility review remain unqualified")
+                elif blocker["id"] == "kernel-abi":
+                    blocker["detail"] = (f"The selected {lock['lane']['kernel_version']} kernel/vendor/firmware ABI "
+                                         "needs separate qualification; source version matches are not runtime proof")
         report["blockers"].extend({"id": "source-lock", "detail": e} for e in errors)
         if not errors and source_cache is not None:
             report["recipe"] = inspect_recipe(lock, source_cache)

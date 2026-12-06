@@ -37,7 +37,7 @@ def validate_lock(lock):
         # internally coherent and must match what is actually pinned.
         hybris_major = lane["hybris_branch"].rsplit("-", 1)[-1]
         android_to_hybris = {"8": "16.0", "9": "16.0", "10": "17.1", "11": "18.1",
-                             "12": "19.1", "13": "20.0", "14": "21.0"}
+                             "12": "19.1", "13": "20.0", "14": "21.0", "15": "22.2"}
         if android_to_hybris.get(lane["android_version"]) != hybris_major:
             errors.append("lane hybris_branch %s is not the canonical branch for Android %s"
                           % (lane["hybris_branch"], lane["android_version"]))
@@ -187,7 +187,7 @@ def inspect_tree(root, lock, source_cache=None):
             or "rpm" in projects):
         add("manifest-rpm-layout", "Use a pinned monorepo outside rpm/ with an explicit rpm/droid-hal-wayne.spec link and independent rpm/dhd checkout")
     if not pinned("kernel"):
-        add("kernel-lane", "Current manifest does not use the reference 4.4.247 donor kernel; standalone 4.19 success does not qualify Android-10 HAL ABI")
+        add("kernel-lane", "Current manifest does not bind the selected kernel repository/path/commit; source pins do not qualify HAL ABI")
 
     # Inspect the selected external product only when all caller-staged bytes verify.
     # Otherwise retain local-scaffold findings; an unverified cache cannot clear them.
@@ -275,9 +275,9 @@ def main():
                 blockers.extend({"id": "source-cache", "detail": error} for error in cache_errors)
             blockers.extend(inspect_tree(args.root, lock, source_cache=args.source_cache))
             blockers.append({"id": "manifest-closure", "detail": "Reference pins do not resolve all repo manifest includes, patch inputs, projects and submodules; acquire reviewed repo manifest -r before any build"})
-            blockers.append({"id": "kernel-abi", "detail": "The pinned 4.4.247 candidate is source identity only; Android-10 vendor/firmware/kernel ABI is unqualified and standalone 4.19 results do not transfer"})
-            if lock["lane"].get("vendor_android_version") != "10":
-                blockers.append({"id": "vendor-tuple", "detail": "No Android-10-compatible wayne vendor extraction qualified; neither hybris-16 monolithic vendor nor captured Android 15 is accepted"})
+            blockers.append({"id": "kernel-abi", "detail": f"The pinned {lock['lane']['kernel_version']} candidate is source identity only; Android-{lock['lane']['android_version']} vendor/firmware/kernel ABI remains unqualified"})
+            if lock["lane"].get("vendor_android_version") != lock["lane"]["android_version"]:
+                blockers.append({"id": "vendor-tuple", "detail": f"No Android-{lock['lane']['android_version']}-compatible wayne vendor extraction qualified; installed vendor observations are feasibility evidence, not a qualified build input"})
             if not re.fullmatch(r"[0-9a-f]{64}", str(lock["lane"].get("firmware_snapshot_sha256", ""))):
                 blockers.append({"id": "firmware-tuple", "detail": "Firmware provenance and snapshot remain unresolved"})
             blockers.extend({"id": "unresolved", "detail": item} for item in lock.get("unresolved", []))

@@ -10,9 +10,9 @@
 %define pixel_ratio 1.75
 # wayne is dual-SIM (same sdm660 modem as jasmine_sprout)
 %define have_modem 1
-# Selected wayne candidate: Android 13 / hybris-20.0 (not donor qualification).
+# Selected wayne candidate: Android 15 / hybris-22.2 (not donor qualification).
 # HADK FAQ requires this macro for Android 10+ before the shared include.
-%define android_version_major 13
+%define android_version_major 15
 
 # Device-specific usb-moded configuration
 Provides: usb-moded-configs
@@ -37,7 +37,7 @@ Obsoletes: qt5-qpa-surfaceflinger-plugin
 # - pixel_ratio 1.75 assumed from jasmine_sprout (same 1080x2160 panel class); VERIFY on device.
 # - Build-time prerequisite: build libui_compat_layer in HABUILD (not done here).
 # - Stage matching task_profiles.json before config packaging; see
-#   ../../docs/wayne-android13-config.md. The pinned donor helper rejects 13;
-#   qualifying an A13-capable helper remains a separate blocked prerequisite.
+#   ../../docs/wayne-android13-config.md. The pinned donor helper rejects 15;
+#   qualifying an A15-capable helper remains a separate blocked prerequisite.
 # - ofono plugin sets copied from jasmine_sprout (shared modem/Bluetooth); adjust if wayne
 #   BT/firmware differs.

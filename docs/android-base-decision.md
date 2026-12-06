@@ -1,4 +1,170 @@
-# Wayne Android-base decision: select Android 13 / hybris-20.0
+# Wayne Android-base decision: select Android 15 / hybris-22.2
+
+Status: **selected engineering candidate; not a qualified BSP or build recipe**.
+This verdict supersedes the historical A13 selection and upstream-tree ceiling
+below. Decision baseline: `fb34f20` (installed-vendor per-blob evidence).
+
+## Current A15 / hybris-22.2 verdict (2026-12-06)
+
+Select **Android 15 / `hybris-22.2` / `lineage-22.2`**, with the observed
+**4.19.325** kernel source candidate. This is a reversible source decision,
+not runtime qualification: both offline audits must retain `lock_valid=true`,
+`ready=false`, and rootfs qualification stays blocked.
+
+### Installed vendor: the evidence, not the old upstream label
+
+The authoritative record is
+[`bsp/evidence/vendor-installed-identity.json`](../bsp/evidence/vendor-installed-identity.json).
+The actual installed partition was captured as `vendorUP.zip`, SHA256
+`6841ac72130b14e4380fa7df4cc9eebf590920804fe84d0f7067937664cb0039`,
+reconstructed to `vendor.img` on the owner's PC, then read cleanly via ext4
+`debugfs`. Its own `/build.prop` declares:
+
+- `ro.vendor.build.version.sdk=35`, release `15`;
+- fingerprint `Xiaomi/miku_wayne/wayne:15/AP4A.250205.002/177:user/release-keys`;
+- `ro.product.first_api_level=27`, `ro.board.api_level=202404`,
+  `ro.board.platform=sdm660`, vendor security patch `2018-11-01`.
+
+The old patch date does **not** establish that the whole set is legacy. The
+clean per-blob `android_note` audit covers all **59 HAL ELFs** (33 lib64, 26 lib):
+
+| Android note API | Count |
+|---|---:|
+| 28 | 3 |
+| 29 | 5 |
+| 30 | 9 |
+| 33 | 1 |
+| 35 | 40 |
+| No Android note (unknown) | 1 |
+
+Distinct numeric APIs are `{28,29,30,33,35}`; **40/58 known notes are API 35**.
+The hybris-critical API-35 set is: `hwcomposer.sdm660.so` (both architectures),
+`gralloc.sdm660.so` and `gralloc.default.so` (both architectures),
+`audio.primary.sdm660.so` (both architectures), `audio.primary.default.so`,
+`audio.bluetooth.default.so`, `android.hardware.graphics.mapper@3.0-impl-qti-display.so`,
+`android.hardware.graphics.mapper@4.0-impl-qti-display.so`,
+`android.hardware.camera.provider@2.4-impl.so`, `android.hardware.audio@6.0-impl.so`,
+`android.hardware.audio.effect@6.0-impl.so`, `android.hardware.soundtrigger@2.3-impl.so`,
+`android.hardware.sensors@1.0-impl.so`, `android.hardware.gnss@2.1-impl-qti.so`,
+and health 2.1 (`android.hardware.health@2.0-impl-2.1.so`).
+Notable lower APIs: `camera.sdm660.so=33`, `vulkan.adreno.so=30`, and
+IR/fingerprint/keymaster at 28–29. Verdict: **mixed-generation, predominantly
+Android-15-targeted**, not a wholly legacy vendor relabelled A15.
+
+This installed **miku A15 vendor is not the xiaoleGun upstream vendor tree**.
+The older `xiaoleGun/android_vendor_xiaomi_wayne-4.19` sample covered 20 blobs
+and topped out at API 31. That bounded observation remains valid for that tree,
+but its use as a proxy for this handset's vendor is superseded. The append-only
+`vendor_a13_evidence` appendix and historical A10 evidence are unchanged.
+The installed record still contains old `what_remains_unqualified` entries
+about clean reads/notes; those entries are superseded by its later clean-read
+and per-blob sections, not treated as current missing observations here.
+
+### Ceiling principle and limits
+
+**The achievable droid-hal ceiling is bounded by the vendor's actual blob
+API/ABI, not by which upstream Lineage trees exist.** libhybris loads vendor
+blobs against the Android **headers** hybris is built with. An A17 GSI instead
+uses Android SYSTEM's HAL/VINTF bridging; its boot does not establish an A17
+libhybris ABI. `hybris-22.2` / A15 matches the API-35 critical blobs as a
+candidate. **`hybris-23.2+` / A16–A17 remains STRETCH-TO-TEST**, not assumed
+compatible and not ruled out solely by missing upstream wayne branches.
+Android notes are editable build-target metadata, not pristine provenance or
+an ABI/linker-namespace/dependency/runtime test. Older retained blobs still
+need qualification, as do mixed-bitness dependencies and the exact kernel ABI.
+
+### Verified upstream pins and deliberately incomplete migration
+
+Fresh `git ls-remote` observations resolved `hybris-22.2` and the relevant
+`lineage-22.2` branches. Actual immutable raw bytes and their SHA256 are retained
+in [`android15-source-observations.json`](../bsp/evidence/android15-source-observations.json):
+
+- [android `default.xml`](https://raw.githubusercontent.com/mer-hybris/android/4a43daf7abbd3913efb45b8b8772f8549d074f25/default.xml), commit `4a43daf7abbd3913efb45b8b8772f8549d074f25`, SHA256 `bf38234a836c8922d7de75d8b12927e90cc5ec2c0e57631a197a4be7753a9d4b`.
+- [android `snippets/lineage.xml`](https://raw.githubusercontent.com/mer-hybris/android/4a43daf7abbd3913efb45b8b8772f8549d074f25/snippets/lineage.xml), commit `4a43daf7abbd3913efb45b8b8772f8549d074f25`, SHA256 `8baa5952994dbe68114f4d1a030f418f5c90073ffbb57559d986e3044c395764`.
+- [android_kernel_xiaomi_sdm660 `Makefile`](https://raw.githubusercontent.com/lineageos-sdm660/android_kernel_xiaomi_sdm660/0eaf76b319b586a7974036cbcdd1c1e8f35364bd/Makefile), commit `0eaf76b319b586a7974036cbcdd1c1e8f35364bd`, SHA256 `48d029cb15487fae7aa0fba7edf74c17efa7166d4d9ef3d5dd417bfb1028bf06`.
+- [android_device_xiaomi_wayne `BoardConfig.mk`](https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne/3aa96d1e1a5f3c12fdbda93b653d2e30159966e1/BoardConfig.mk), commit `3aa96d1e1a5f3c12fdbda93b653d2e30159966e1`, SHA256 `31e1449d305a8a32afb4c627d1c646181efb21e50df1b539cc5de46030928664`.
+- [proprietary_vendor_xiaomi_wayne `wayne-vendor.mk`](https://raw.githubusercontent.com/lineageos-sdm660/proprietary_vendor_xiaomi_wayne/d31c6f6243085d0fea6947d10f1d178ced2d2512/wayne-vendor.mk), commit `d31c6f6243085d0fea6947d10f1d178ced2d2512`, SHA256 `537cc38dcac10be564c931136c6cc121baf3f390c5f3aa2eaa82a279f99ed0d0`.
+- [android_device_xiaomi_sdm660-common `BoardConfigCommon.mk`](https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_sdm660-common/a1be222f513e198aa7603ab09071a1152fbfb6ae/BoardConfigCommon.mk), commit `a1be222f513e198aa7603ab09071a1152fbfb6ae`, SHA256 `e4fe1e5d55a421553f0c074d2afbb77b798c6a3a8418b409c58a3621f21c712f`.
+- [android_kernel_xiaomi_sdm660 `arch/arm64/configs/vendor/sdm660-perf_defconfig`](https://raw.githubusercontent.com/lineageos-sdm660/android_kernel_xiaomi_sdm660/0eaf76b319b586a7974036cbcdd1c1e8f35364bd/arch/arm64/configs/vendor/sdm660-perf_defconfig), commit `0eaf76b319b586a7974036cbcdd1c1e8f35364bd`, SHA256 `75449d0d705b2c6e0e54066d2dac249deb5c8993572f511dccff54f7983c5e54`.
+- [android_kernel_xiaomi_sdm660 `arch/arm64/configs/vendor/xiaomi/sdm660.config`](https://raw.githubusercontent.com/lineageos-sdm660/android_kernel_xiaomi_sdm660/0eaf76b319b586a7974036cbcdd1c1e8f35364bd/arch/arm64/configs/vendor/xiaomi/sdm660.config), commit `0eaf76b319b586a7974036cbcdd1c1e8f35364bd`, SHA256 `f3681171ff962ecbde9d62158811ba7b3f4ec1ffb00da674388f4cb1e08b70e1`.
+
+The base's fetched `default.xml` selects `refs/heads/lineage-22.2`,
+`android-15.0.0_r32`, and `hybris-patches` `hybris-22.2`. The fetched kernel
+Makefile actually reads `VERSION=4`, `PATCHLEVEL=19`, `SUBLEVEL=325`.
+The observed common BoardConfig selects `vendor/sdm660-perf_defconfig` plus
+`vendor/xiaomi/sdm660.config`; both exact files are probed. This matches the
+captured kernel's **version**, not necessarily its source/config/DTB/modules.
+
+The source-lock auditor compares `lane.kernel_version` with the selected
+kernel source's `observed_kernel_version`. Therefore the kernel repository,
+commit, manifest project and probes were migrated together to the real
+`lineageos-sdm660` 4.19.325 candidate: the old donor's 4.4.247 observation was
+**not relabelled**. Old A13 base and donor-kernel source records/probes are
+retained verbatim in `historical_android13_selection`; `historical_base_evidence`
+is unchanged. New active A15 base/kernel probes are appended after unaffected
+probes. Canonical A15→22.2 acceptance retains branch/kernel mismatch rejection.
+
+**Open provenance question:** will droid-hal bind the **installed miku vendor**
+through an explicitly hashed offline extraction, or build from the
+**lineageos-sdm660 lineage-22.2 device+vendor tree's blobs**? A normal droid-hal
+build consumes that device/vendor tree, not automatically the phone's installed
+partition. The installed miku vendor is feasibility evidence that A15-targeted
+blobs run on this hardware; it is not proof that lineage-22.2's blobs equal it.
+The verified vendor coordinate is `proprietary_vendor_xiaomi_wayne`, not
+`android_vendor_xiaomi_wayne` (that guessed repository returned not found).
+The real vendor makefile was fetched; its bytes are **not** silently substituted
+for the installed vendor, and no candidate vendor/device tree is newly selected.
+Resolve common-tree closure, extraction provenance and byte/ABI comparison
+before accepting either tuple.
+
+Other device/common/vendor, hybris-patch, sepolicy and helper pins still retain
+retired donor references. The manifest explicitly remains a **DO NOT sync/build
+mixed overlay**. The droid-hal donor spec is still historical A10; only the
+Wayne config macro changes to `%define android_version_major 15`.
+`vendor_android_version` and the qualified firmware digest remain null: observed
+capture identity is not a qualified build-input tuple.
+
+### Config integration and remaining gates
+
+The existing offline task-profile stager is retained for the hybris-22 candidate:
+a real `task_profiles.json` copy plus `/etc/task_profiles` directory symlink,
+packaged exactly once, never copied in a runtime `%post` or into host `/etc`.
+Stage from the reviewed **A15** system tree, not an A13 payload or GSI label.
+The live unofficial [HADK-Hot](https://sailfishos.wiki/books/hardware/page/hadk-hot)
+still places the copy/symlink and `libui_compat_layer` guidance under hybris-20
+WIP, not an independently verified hybris-22-specific procedure. Retaining that
+build-time scaffold is the safe reversible choice; A15 libprocessgroup and
+libui integration must be reviewed/tested, not claimed complete. The pinned
+config helper accepts only `8|9|10`, so it rejects **15**; upgrading it is still
+a prerequisite. See [config prerequisites](wayne-android13-config.md) (legacy URL).
+
+Full resolved manifest closure, qualified vendor/firmware/kernel tuple,
+Android headers/Bionic/APEX/namespaces/HAL interfaces, signed adaptation RPMs,
+SDK/rootfs inputs, mount/encryption/rescue and handset runtime all remain gates.
+A-only partition identities are unchanged. No push, CI dispatch, Android build,
+phone access or host `/etc` change is authorized or performed by this re-pin.
+
+### Local verification of the A15 re-pin
+
+The baseline suite passed **148 tests + 54 subtests**. After the re-pin, the full
+suite passed **150 tests + 54 subtests**. The new canonical-lane regression first
+failed because A15 was absent from the map; migrated selection/config checks
+failed on A13 before the re-pin. The vendor-audit wording regression caught
+its stale A13/4.4 messages before they were made selected-lane-derived.
+Both offline audits exit **2** (expected qualification blockers), with
+**`lock_valid=true`, `ready=false`, `network=none`**. No qualification blocker
+was cleared merely to select A15; source preflight and recipe/packet integrity
+remain unverified. These are host-source/test results, not an Android/RPM build
+or device test.
+
+## Historical A13 decision and research (superseded, retained for provenance)
+
+**Everything below records the earlier decision, its old lock/audit state and
+verification counts; it is not the current lane or audit verdict.** In
+particular the old "only A13 matches installed vendor" and tree-existence
+ceiling conclusions are superseded by the clean installed-image evidence above.
+
+### Earlier Android 13 / hybris-20.0 decision
 
 Status: **selected engineering candidate, not a qualified BSP or build recipe**.
 Decision baseline: `11691b081c70adbdf777fe2a6570c8db69ec3f8d`.

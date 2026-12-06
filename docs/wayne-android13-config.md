@@ -1,17 +1,18 @@
-# Wayne Android 13 droid-config prerequisites
+# Wayne Android 15 droid-config prerequisites (legacy document path)
 
 **Source packaging configuration only — no RPM build, HABUILD command, rootfs
 assembly, or handset boot has been executed by this change.** Both offline
-audits must continue to report `lock_valid=true`, `ready=false`. No readiness
-lock, vendor provenance, retired donor source pin, partition map, or version
-wrapper is changed.
+audits must continue to report `lock_valid=true`, `ready=false`. No readiness lock, vendor provenance, partition map, or version wrapper is changed.
+The selected kernel source is now the observed lineage-22.2 / 4.19.325 candidate;
+the old donor pin is retained in historical source evidence.
 
-The selected candidate is Android 13 / `hybris-20.0`, based on
-`mer-hybris/android@1e982642f81b76b4fb7830baba06d9d8c756454d`, with the documented
-`xiaoleGun/android_device_xiaomi_wayne-4.19` `lineage-20.0` tree and kernel 4.19.
+The selected candidate is Android 15 / `hybris-22.2`, based on
+`mer-hybris/android@4a43daf7abbd3913efb45b8b8772f8549d074f25`, with the documented
+`lineageos-sdm660` `lineage-22.2` candidate trees and kernel 4.19.325.
+The installed miku vendor differs; see [current base verdict](android-base-decision.md).
 That selection is not a claim that the still-mixed source overlay or vendor ABI
 is qualified. Android-10 / hybris-17.1 donor material stays historical; changing
-the wayne **config** macro does not relabel the unchanged donor HAL spec as A13.
+the wayne **config** macro does not relabel the unchanged donor HAL spec as A15.
 The Mi 6X is A-only: boot p58, recovery p59, vendor p62, userdata p64; the Mi A2
 boot-p62 map must never be imported.
 
@@ -19,8 +20,8 @@ boot-p62 map must never be imported.
 
 - The [HADK FAQ `README.rst`, hybris-17.1 section](https://github.com/mer-hybris/hadk-faq/blob/06ae673c2eafac57ca98fc600fa253e8f80303f1/README.rst)
   explicitly requires `%define android_version_major 10` in the config spec for
-  that Android-10 base. The selected Android-13 config instead defines
-  `%define android_version_major 13`, **before** the shared config include, so
+  that Android-10 base. The selected Android-15 config instead defines
+  `%define android_version_major 15`, **before** the shared config include, so
   the shared helper can select the correct Android-specific sparse files.
 - [Unofficial community HADK-Hot, hybris-20 WIP](https://sailfishos.wiki/books/hardware/page/hadk-hot#bkmrk-hybris-20-wip)
   was checked directly. For the `logd: libprocessgroup: Loading
@@ -32,10 +33,15 @@ boot-p62 map must never be imported.
   are not in the older FAQ; they are prerequisites, not compatibility evidence.
 
 **Build-time prerequisite, not executed:** review/pin/apply the appropriate
-hybris-20 patches and build `libui_compat_layer` in the selected HABUILD target
+hybris-22 patches and build `libui_compat_layer` in the selected HABUILD target
 before qualifying adaptation RPMs. This repository change does not execute or
 claim either action, and does not turn that Android module into an invented
 Sailfish RPM dependency.
+
+The fetched HADK-Hot still labels these notes **hybris-20 WIP**, not hybris-22.
+For the hybris-22 candidate we retain the reversible offline staging mechanism,
+require reviewed A15 task-profile bytes, and leave A15 libprocessgroup/libui
+qualification open. No verified hybris-22-specific flow is claimed.
 
 ## Packaging stage and ownership
 
@@ -87,10 +93,10 @@ mounted before its consumers; that ordering is not proven by these host tests.
 
 The same pinned helper at
 `c8280ec75ca7e2fe412918089be066555f87fb4c` has a `%prep` guard
-`case %{android_version_major} in 8|9|10) ...` and therefore **rejects 13**.
+`case %{android_version_major} in 8|9|10) ...` and therefore **rejects 15**.
 Do not hide that by setting the macro back to 10, bypassing the guard, or
 relabelling the retired donor. The source/manifest owner must separately review
-and pin an A13-capable helper, including its Android-13 sparse/SELinux handling,
+and pin an A15-capable helper, including its Android-15 sparse/SELinux handling,
 and verify that the ownership hooks above retain their semantics. This change
 does not alter that worker's lock or pretend a config RPM can already build.
 

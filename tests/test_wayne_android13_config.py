@@ -14,10 +14,10 @@ CONFIG = ROOT / "droid-config-wayne"
 SPEC = CONFIG / "rpm/droid-config-wayne.spec"
 
 
-def test_config_selects_android13_before_shared_helper():
+def test_config_selects_android15_before_shared_helper():
     spec = SPEC.read_text()
-    assert re.findall(r"^%define android_version_major (\d+)$", spec, re.M) == ["13"]
-    assert spec.index("%define android_version_major 13") < spec.index(
+    assert re.findall(r"^%define android_version_major (\d+)$", spec, re.M) == ["15"]
+    assert spec.index("%define android_version_major 15") < spec.index(
         "%include droid-configs-device/droid-configs.inc")
     assert "%define rpm_device wayne" in spec
     assert "%define rpm_vendor xiaomi" in spec
@@ -160,7 +160,7 @@ def test_build_prerequisites_are_documented_not_claimed_complete():
     assert "HABUILD" in note
     assert "not executed" in note
     assert "stage-task-profiles.sh" in note
-    assert "hybris-20 WIP" in note
+    assert "hybris-22" in note
     assert "c8280ec75ca7e2fe412918089be066555f87fb4c" in note
     assert "8|9|10" in note
     assert "ready=false" in note

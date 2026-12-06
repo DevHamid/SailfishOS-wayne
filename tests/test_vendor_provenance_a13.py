@@ -10,15 +10,16 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 VENDOR = "ee06a2e37993065cda8e2b465ffb718d78affe7f"
 DEVICE = "b55f09667e1f5682faaabf7afca8cd076007a0df"
-BASELINE = "1507782fe5ed18fed994ad7ec315695572b5840ea584b43079002afd2f3f1d8f"
+APPENDIX_BASELINE = "f1a06cc65fffa2148d83b7de98644470b872427520df7560f4b83351b53c5d94"
 
 
-def test_a13_probes_are_append_only_and_separate_from_selected_legacy_pins():
+def test_a13_probes_are_append_only_and_separate_from_selected_a15_lane():
     lock = json.loads((ROOT / "bsp/source-inputs.lock.json").read_text())
     evidence = lock.pop("vendor_a13_evidence", None)
     assert evidence is not None, "Missing immutable A13 candidate probe appendix"
-    canonical = json.dumps(lock, sort_keys=True, separators=(",", ":")).encode()
-    assert hashlib.sha256(canonical).hexdigest() == BASELINE
+    # Freeze the append-only appendix, not unrelated selected-source decisions.
+    canonical = json.dumps(evidence, sort_keys=True, separators=(",", ":")).encode()
+    assert hashlib.sha256(canonical).hexdigest() == APPENDIX_BASELINE
     assert evidence["ready"] is False
     assert evidence["qualified_for_wayne"] is False
     assert evidence["status"] == "candidate-evidence-only"

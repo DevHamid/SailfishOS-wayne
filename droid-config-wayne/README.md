@@ -5,10 +5,10 @@ adapted from `droid-config-jasmine_sprout@hybris-17.1` (wayne's sdm660 sibling).
 
 **Status: scaffold, NOT build-verified.** Wayne HAL/config/version source wrappers
 are authored; built and qualified adaptation RPMs do not exist yet. The selected
-config candidate is now **Android 13 / hybris-20.0**, not a relabelling of the
-historical Android-10 donor. See [Android-13 packaging prerequisites](../docs/wayne-android13-config.md)
+config candidate is now **Android 15 / hybris-22.2**, not a relabelling of the
+historical Android-10 donor. See [Android-15 packaging prerequisites](../docs/wayne-android13-config.md)
 for mandatory task-profile staging, the pending `libui_compat_layer` HABUILD
-requirement, and the pinned common helper's Android-13 support blocker.
+requirement, and the pinned common helper's Android-15 support blocker.
 
 ## What's here (adapted from jasmine_sprout)
 
