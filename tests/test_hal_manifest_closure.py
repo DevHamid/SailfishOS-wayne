@@ -6,6 +6,8 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
+from android_base_fixtures import retired_android10_lock
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
@@ -35,7 +37,7 @@ def test_candidate_manifest_binds_every_declared_source_and_packaging_link():
 
 def test_every_source_requires_a_content_probe():
     import runpy
-    lock = json.loads((ROOT / "bsp/source-inputs.lock.json").read_text())
+    lock = retired_android10_lock()
     lock["probes"] = [p for p in lock["probes"] if p["role"] != "hybris_patches"]
     assert runpy.run_path(str(ROOT / "scripts/audit_hal_sources"))["validate_lock"](lock)
 
@@ -58,7 +60,7 @@ def test_shared_project_cannot_substitute_another_immutable_commit(tmp_path):
 
 def test_libhybris_gitlink_must_equal_the_pinned_child_source():
     import runpy
-    lock = json.loads((ROOT / "bsp/source-inputs.lock.json").read_text())
+    lock = retired_android10_lock()
     lock["submodules"][0]["gitlink"] = "a" * 40
     assert runpy.run_path(str(ROOT / "scripts/audit_hal_sources"))["validate_lock"](lock)
 
@@ -66,7 +68,7 @@ def test_libhybris_gitlink_must_equal_the_pinned_child_source():
 @pytest.mark.parametrize("role", ["dhd", "droid_configs", "droid_hal_version", "packaging"])
 def test_helper_and_packaging_destinations_cannot_drift(role):
     import runpy
-    lock = json.loads((ROOT / "bsp/source-inputs.lock.json").read_text())
+    lock = retired_android10_lock()
     next(s for s in lock["sources"] if s["role"] == role)["android_path"] = "wrong/location"
     assert runpy.run_path(str(ROOT / "scripts/audit_hal_sources"))["validate_lock"](lock)
 

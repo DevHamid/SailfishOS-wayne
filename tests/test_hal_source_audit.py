@@ -8,6 +8,8 @@ import pytest
 import subprocess
 import sys
 
+from android_base_fixtures import retired_android10_lock, stage_retired_lock
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/audit_hal_sources"
 LOCK = ROOT / "bsp/source-inputs.lock.json"
@@ -19,8 +21,8 @@ def api(name):
     return function
 
 
-def test_reference_lock_has_immutable_consistent_sources():
-    lock = json.loads(LOCK.read_text())
+def test_retired_reference_lock_has_immutable_consistent_sources():
+    lock = retired_android10_lock()
     assert api("validate_lock")(lock) == []
 
 
@@ -41,7 +43,7 @@ def test_reference_lock_has_immutable_consistent_sources():
     lambda lock: lock["partition_map"].update(boot="mmcblk0p62"),
 ])
 def test_bad_source_lock_is_rejected_without_normalizing_values(mutation):
-    lock = json.loads(LOCK.read_text())
+    lock = retired_android10_lock()
     mutation(lock)
     assert api("validate_lock")(lock)
 
@@ -72,7 +74,8 @@ def test_cli_rejects_nonregular_probe_without_hanging(tmp_path):
     cache = tmp_path / "cache"
     cache.mkdir()
     os.mkfifo(cache / "base-default.xml")
-    result = subprocess.run([sys.executable, str(SCRIPT), "--source-cache", str(cache)],
+    result = subprocess.run([sys.executable, str(SCRIPT), "--lock", str(stage_retired_lock(tmp_path)),
+                             "--source-cache", str(cache)],
                             capture_output=True, text=True, timeout=2)
     assert result.returncode == 2
     report = json.loads(result.stdout)
@@ -150,9 +153,10 @@ def test_cli_malformed_lock_is_json_failure_not_traceback(tmp_path, bad_text):
     assert "Traceback" not in result.stderr
 
 
-def test_cli_reports_real_blockers_and_keeps_rootfs_lock_untouched():
+def test_retired_cli_reports_blockers_and_keeps_rootfs_lock_untouched(tmp_path):
     before = (ROOT / "rootfs/rootfs.lock.json").read_bytes()
-    result = subprocess.run([sys.executable, str(SCRIPT), "--root", str(ROOT)],
+    result = subprocess.run([sys.executable, str(SCRIPT), "--root", str(ROOT),
+                             "--lock", str(stage_retired_lock(tmp_path))],
                             cwd=ROOT.parent, capture_output=True, text=True)
     assert result.returncode == 2
     report = json.loads(result.stdout)

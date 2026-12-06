@@ -3,8 +3,8 @@
   "status": "reference-only",
   "qualified_for_wayne": false,
   "lane": {
-    "android_version": "10",
-    "hybris_branch": "hybris-17.1",
+    "android_version": "13",
+    "hybris_branch": "hybris-20.0",
     "kernel_version": "4.4.247",
     "kernel_config": "wayne_defconfig",
     "vendor_android_version": null,
@@ -20,8 +20,8 @@
     {
       "role": "base_manifest",
       "repository": "https://github.com/mer-hybris/android",
-      "commit": "f2ffbb25b3669c957848405688f614a5298f940c",
-      "observed_branch": "hybris-17.1",
+      "commit": "1e982642f81b76b4fb7830baba06d9d8c756454d",
+      "observed_branch": "hybris-20.0",
       "android_path": null
     },
     {
@@ -382,6 +382,20 @@
       "cache_path": "closure/libhybris_upstream/hybris/configure.ac",
       "url": "https://raw.githubusercontent.com/sailfishos-mirror/libhybris/02f9f62678ba2902d5fc0a180e0526525cca0a3b/hybris/configure.ac",
       "sha256": "99933e237fdee7b084bbe42e6356e2dfeabaef4af67bfac0bdabd3da015c5980"
+    },
+    {
+      "role": "base_manifest",
+      "file": "default.xml",
+      "cache_path": "android13/base-default.xml",
+      "url": "https://raw.githubusercontent.com/mer-hybris/android/1e982642f81b76b4fb7830baba06d9d8c756454d/default.xml",
+      "sha256": "6c1124d513dab5328351bac203de8a74c8377e84e7061fb97731b0ff99a0c6b8"
+    },
+    {
+      "role": "base_manifest",
+      "file": "snippets/lineage.xml",
+      "cache_path": "android13/base-snippets.xml",
+      "url": "https://raw.githubusercontent.com/mer-hybris/android/1e982642f81b76b4fb7830baba06d9d8c756454d/snippets/lineage.xml",
+      "sha256": "1f597e8e63115a88ad7303c3b113ba7a1034f5736e5b1fad1b47efa96a3ee9fb"
     }
   ],
   "unresolved": [

@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import sys
 
+from android_base_fixtures import stage_retired_lock
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SPEC = "droid-hal-version-wayne/rpm/droid-hal-version-wayne.spec"
 IDENTITY = {
@@ -56,10 +58,11 @@ def test_authored_spec_clears_only_local_absence_not_manifest_staging(tmp_path):
     assert any("no Wayne spec is published" in item for item in lock["unresolved"])
 
 
-def test_version_source_does_not_qualify_or_mutate_locks():
+def test_version_source_does_not_qualify_or_mutate_locks(tmp_path):
     paths = (ROOT / "bsp/source-inputs.lock.json", ROOT / "rootfs/rootfs.lock.json")
     before = [path.read_bytes() for path in paths]
-    result = subprocess.run([sys.executable, str(ROOT / "scripts/audit_hal_sources")],
+    result = subprocess.run([sys.executable, str(ROOT / "scripts/audit_hal_sources"),
+                             "--lock", str(stage_retired_lock(tmp_path))],
                             text=True, capture_output=True, check=False)
     assert result.returncode == 2, result.stderr
     report = json.loads(result.stdout)

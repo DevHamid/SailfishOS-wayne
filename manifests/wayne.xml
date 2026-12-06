@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
-    <!-- Reference Android-10 / 4.4.247 candidate only; not build-ready or ABI-qualified. Base: mer-hybris/android@f2ffbb25b3669c957848405688f614a5298f940c. Standalone 4.19 workflows are unchanged. -->
+    <!-- Selected Android-13 / hybris-20.0 base candidate; not build-ready or ABI-qualified. Base: mer-hybris/android@1e982642f81b76b4fb7830baba06d9d8c756454d. Projects below retain retired Android-10 / 4.4 donor reference pins pending reviewed A13/4.19 closure; DO NOT sync/build this mixed overlay. See docs/android-base-decision.md. Standalone 4.19 workflows are unchanged. -->
     <remote name="wayne-github" fetch="https://github.com/" />
     <project path="device/xiaomi/wayne" name="LineageOS/android_device_xiaomi_wayne" revision="40657c654df26903bf3afa55f181608138cae609" remote="wayne-github" />
     <project path="device/xiaomi/sdm660-common" name="SailfishOS-MI-A2/android_device_xiaomi_sdm660-common" revision="0be0d6ae0d709254ae6d157d83994e925aef5278" remote="wayne-github" />
