@@ -79,9 +79,10 @@ jobs:
           PROJECTS=$(grep -oE 'path="[^"]+"' .repo/local_manifests/wayne.xml | cut -d'"' -f2)
           echo "syncing projects:"; echo "$PROJECTS" | sed 's/^/  /'
           START=$(date +%s)
-          # --fail-fast off: some wayne-specific repos don't exist yet (we author them in
-          # Phase 1); we still want disk numbers for the projects that DO sync.
-          repo sync -c --no-clone-bundle -j2 --fail-fast=false $PROJECTS 2>&1 | tail -30 || echo "::warning::some projects failed to sync (expected: wayne-specific repos not yet authored)"
+          # Some wayne-specific repos don't exist yet (we author them in Phase 1), so repo
+          # sync will report fetch failures. That's expected; `|| true` keeps the step alive
+          # so we still capture disk usage for the projects that DO sync.
+          repo sync -c --no-clone-bundle -j2 $PROJECTS 2>&1 | tail -30 || echo "::warning::some projects failed to sync (expected: wayne-specific repos not yet authored)"
           END=$(date +%s)
           echo "SYNC_SECONDS=$((END-START))" >> $GITHUB_ENV
           echo "sync took $((END-START))s"
