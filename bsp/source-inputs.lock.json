@@ -533,5 +533,415 @@
         "sha256": "0a77dff2bc505c6d24480d44ad7b7461edd3115b206509ff4c8b3505f2d7733c"
       }
     ]
+  },
+  "vendor_a13_evidence": {
+    "schema": 1,
+    "status": "candidate-evidence-only",
+    "ready": false,
+    "qualified_for_wayne": false,
+    "scope": "Append-only upstream A13/4.19 candidate probes, not selected sources or installed-vendor qualification. Existing audits validate the original selected-source section; dedicated offline tests validate this appendix.",
+    "sources": {
+      "device": {
+        "repository": "https://github.com/xiaoleGun/android_device_xiaomi_wayne-4.19",
+        "observed_branch": "lineage-20.0",
+        "commit": "b55f09667e1f5682faaabf7afca8cd076007a0df"
+      },
+      "vendor": {
+        "repository": "https://github.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19",
+        "observed_branch": "lineage-20.0",
+        "commit": "ee06a2e37993065cda8e2b465ffb718d78affe7f"
+      },
+      "android_build_reference": {
+        "repository": "https://github.com/LineageOS/android_build",
+        "observed_branch": "lineage-20.0",
+        "commit": "f3bb11d8739b84a311a40a3069dc4cfca688be22"
+      },
+      "bionic_reference": {
+        "repository": "https://github.com/LineageOS/android_bionic",
+        "observed_branch": "lineage-20.0",
+        "commit": "998f94cdcddfd9b5134bbdaf4b0752156fd89ab4"
+      }
+    },
+    "probes": [
+      {
+        "role": "device",
+        "file": "BoardConfig.mk",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_device_xiaomi_wayne-4.19/b55f09667e1f5682faaabf7afca8cd076007a0df/BoardConfig.mk",
+        "sha256": "8d4665ef93c12da4742134af96e068d3e1c285e477ffc5eb2343123b9ad28cdd",
+        "git_blob": "4def917c57fe48c34617ded8a2bfd1c026124600",
+        "size": 5689,
+        "cache_path": "vendor-a13/device/BoardConfig.mk",
+        "kind": "source-text"
+      },
+      {
+        "role": "device",
+        "file": "device.mk",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_device_xiaomi_wayne-4.19/b55f09667e1f5682faaabf7afca8cd076007a0df/device.mk",
+        "sha256": "6bf5c4bb6dc7febbbd21a1146bb3069c6824ebe783f7d39d2da8869b0ae6c3e3",
+        "git_blob": "307689708f8f245001e3159c6fa96eaffb84f8f5",
+        "size": 18800,
+        "cache_path": "vendor-a13/device/device.mk",
+        "kind": "source-text"
+      },
+      {
+        "role": "device",
+        "file": "lineage_wayne.mk",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_device_xiaomi_wayne-4.19/b55f09667e1f5682faaabf7afca8cd076007a0df/lineage_wayne.mk",
+        "sha256": "25676ac2285789e77c2805ccca29eba20690d16b44fa8b9aea032463753cbbdb",
+        "git_blob": "3d7832ef361c1cd21b86adda825db585534d512d",
+        "size": 838,
+        "cache_path": "vendor-a13/device/lineage_wayne.mk",
+        "kind": "source-text"
+      },
+      {
+        "role": "device",
+        "file": "lineage.dependencies",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_device_xiaomi_wayne-4.19/b55f09667e1f5682faaabf7afca8cd076007a0df/lineage.dependencies",
+        "sha256": "7fd0330a65caa3c9fe0f3b4a040afbfec6c6a49b5844b2a4f482110d85a31d97",
+        "git_blob": "859e771ada5c1a08ad66c1dd8627992d76651215",
+        "size": 102,
+        "cache_path": "vendor-a13/device/lineage.dependencies",
+        "kind": "source-text"
+      },
+      {
+        "role": "device",
+        "file": "proprietary-files.txt",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_device_xiaomi_wayne-4.19/b55f09667e1f5682faaabf7afca8cd076007a0df/proprietary-files.txt",
+        "sha256": "d553864a0d7a162bcb66b5299df4dff68047682bb28daca6b289bc691db982b6",
+        "git_blob": "791381ac34bcc6d13eb0e49dd5ee7d16eb355c7d",
+        "size": 98119,
+        "cache_path": "vendor-a13/device/proprietary-files.txt",
+        "kind": "source-text"
+      },
+      {
+        "role": "device",
+        "file": "properties/vendor.prop",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_device_xiaomi_wayne-4.19/b55f09667e1f5682faaabf7afca8cd076007a0df/properties/vendor.prop",
+        "sha256": "b9ce1f57646e9de2074e89c0d717664d0ccf9d27e7eb90cc4e16ca3d6adee775",
+        "git_blob": "0b02c7d07e5fd541e87888ae2b2a1ec6c3b10a35",
+        "size": 5265,
+        "cache_path": "vendor-a13/device/properties/vendor.prop",
+        "kind": "source-text"
+      },
+      {
+        "role": "device",
+        "file": "rootdir/etc/fstab.qcom",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_device_xiaomi_wayne-4.19/b55f09667e1f5682faaabf7afca8cd076007a0df/rootdir/etc/fstab.qcom",
+        "sha256": "996b26bcf040a7bad1dba483b7c211a674866f84ce85a9e89563d5c0f1dbfa93",
+        "git_blob": "1e7a9e4f003f26ef891a129af01e96bac050408f",
+        "size": 5098,
+        "cache_path": "vendor-a13/device/rootdir/etc/fstab.qcom",
+        "kind": "source-text"
+      },
+      {
+        "role": "device",
+        "file": "extract-files.sh",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_device_xiaomi_wayne-4.19/b55f09667e1f5682faaabf7afca8cd076007a0df/extract-files.sh",
+        "sha256": "9a67399b188e44a028d6ffc2b4db87b246cb8cddbf483de790d574699541cf63",
+        "git_blob": "2ab221a782a57223b8f8d745725aab53ad305482",
+        "size": 1729,
+        "cache_path": "vendor-a13/device/extract-files.sh",
+        "kind": "source-text"
+      },
+      {
+        "role": "device",
+        "file": "setup-makefiles.sh",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_device_xiaomi_wayne-4.19/b55f09667e1f5682faaabf7afca8cd076007a0df/setup-makefiles.sh",
+        "sha256": "205f20d2cb30f088fb47d32713b7b2f467bfd2e8dd41a80b9fa329dbbe068a17",
+        "git_blob": "f286fcefd5cb3f73b65b7e4950e4dd67121619ce",
+        "size": 730,
+        "cache_path": "vendor-a13/device/setup-makefiles.sh",
+        "kind": "source-text"
+      },
+      {
+        "role": "vendor",
+        "file": "wayne-vendor.mk",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/wayne-vendor.mk",
+        "sha256": "8540d49b26b2f9f20a4f3645aa7e8fff86dd2650a85f3139b4f69272bfd0747b",
+        "git_blob": "522b53a1ac188247169399272950c8a74f0b6a94",
+        "size": 202940,
+        "cache_path": "vendor-a13/vendor/wayne-vendor.mk",
+        "kind": "source-text"
+      },
+      {
+        "role": "vendor",
+        "file": "BoardConfigVendor.mk",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/BoardConfigVendor.mk",
+        "sha256": "59176b1f6466957d05f0bb184608feda8f960987bc13ac5eaacce10178be99f0",
+        "git_blob": "fcbe29fd77e6b9044134dd5def29d5b91834efc8",
+        "size": 116,
+        "cache_path": "vendor-a13/vendor/BoardConfigVendor.mk",
+        "kind": "source-text"
+      },
+      {
+        "role": "vendor",
+        "file": "Android.bp",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/Android.bp",
+        "sha256": "97d9c2a2c4b34eef2ec8923b3e0c28ec7748f047cd252076a9d155d07ae34c59",
+        "git_blob": "19b75ccd905be3a6e83b80acb69cf991f16e92aa",
+        "size": 10761,
+        "cache_path": "vendor-a13/vendor/Android.bp",
+        "kind": "source-text"
+      },
+      {
+        "role": "vendor",
+        "file": "Android.mk",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/Android.mk",
+        "sha256": "1d2623474436ee899cc2c27ed4d76e34f514e2ef338607e11e1a1480040582b8",
+        "git_blob": "6e25fc643b77e624d19f095888044f0137435123",
+        "size": 183,
+        "cache_path": "vendor-a13/vendor/Android.mk",
+        "kind": "source-text"
+      },
+      {
+        "role": "android_build_reference",
+        "file": "core/version_defaults.mk",
+        "url": "https://raw.githubusercontent.com/LineageOS/android_build/f3bb11d8739b84a311a40a3069dc4cfca688be22/core/version_defaults.mk",
+        "sha256": "32743e5c8e58c23bf9783ad4c81670750dff825924a35f946df4922d55509527",
+        "git_blob": "86804b2058b64fbe9886b2d3b1f5221477015129",
+        "size": 4497,
+        "cache_path": "vendor-a13/android_build_reference/core/version_defaults.mk",
+        "kind": "source-text"
+      },
+      {
+        "role": "bionic_reference",
+        "file": "libc/arch-common/bionic/crtbrand.S",
+        "url": "https://raw.githubusercontent.com/LineageOS/android_bionic/998f94cdcddfd9b5134bbdaf4b0752156fd89ab4/libc/arch-common/bionic/crtbrand.S",
+        "sha256": "c4d083478b33ee6c44113fb8dbecd5a156226ab98eed780a2aa7f11e534c8bcb",
+        "git_blob": "b7540e97ed90cc0175fd097bdd5c2bd41eff8a27",
+        "size": 1981,
+        "cache_path": "vendor-a13/bionic_reference/libc/arch-common/bionic/crtbrand.S",
+        "kind": "source-text"
+      },
+      {
+        "file": "proprietary/vendor/lib64/egl/libEGL_adreno.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib64/egl/libEGL_adreno.so",
+        "sha256": "9d5ae7e33ed39f69fecf3c7a6121602155959aa98714f01b214074ec64485b48",
+        "git_blob": "c725ecebf915775ebea96c9dfaf5750940afc620",
+        "size": 39864,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib64/egl/libEGL_adreno.so",
+        "kind": "elf-blob",
+        "hardware_role": "graphics"
+      },
+      {
+        "file": "proprietary/vendor/lib64/egl/libGLESv2_adreno.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib64/egl/libGLESv2_adreno.so",
+        "sha256": "c311a164399d8e56b8f97dbb0ebede4ee7bca9c40a3af1aa4edda5626a9cd228",
+        "git_blob": "2f77545026cc4490bccde2732acc7a8defd26139",
+        "size": 3525152,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib64/egl/libGLESv2_adreno.so",
+        "kind": "elf-blob",
+        "hardware_role": "graphics"
+      },
+      {
+        "file": "proprietary/vendor/lib/egl/libEGL_adreno.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib/egl/libEGL_adreno.so",
+        "sha256": "3d9f8eabf49631f8f6cf604589762d5c0fc56c0404e29ad0d3a7a53498fe4132",
+        "git_blob": "e0df5aab7e77ea839d3557d82fc9ccd16a70e850",
+        "size": 21536,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib/egl/libEGL_adreno.so",
+        "kind": "elf-blob",
+        "hardware_role": "graphics"
+      },
+      {
+        "file": "proprietary/vendor/lib/egl/libGLESv2_adreno.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib/egl/libGLESv2_adreno.so",
+        "sha256": "5d3c64a4c04f7d3a8ee6c8e6ff4abb2b53e7dc4ab4ac8bcdc8ae46fd4da95a00",
+        "git_blob": "b91076534161c79483828fc719e9153a32e918a8",
+        "size": 2486308,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib/egl/libGLESv2_adreno.so",
+        "kind": "elf-blob",
+        "hardware_role": "graphics"
+      },
+      {
+        "file": "proprietary/vendor/lib64/libgsl.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib64/libgsl.so",
+        "sha256": "a8b64fc9b4f18778c03cbeb1750fe31cf7cff5b8c1607398eb049d662355cef7",
+        "git_blob": "b3595be8726c17add647650f5533b7126d5625fe",
+        "size": 2129944,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib64/libgsl.so",
+        "kind": "elf-blob",
+        "hardware_role": "graphics"
+      },
+      {
+        "file": "proprietary/vendor/lib/libgsl.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib/libgsl.so",
+        "sha256": "2ccc1d58dc0adcce44b818affe213b0af3b59de35e118c600520b4c31b0d905f",
+        "git_blob": "a963e7ed426c8af3e609eeb5b24b235285cb0fa9",
+        "size": 1957612,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib/libgsl.so",
+        "kind": "elf-blob",
+        "hardware_role": "graphics"
+      },
+      {
+        "file": "proprietary/vendor/lib/libmmcamera2_sensor_modules.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib/libmmcamera2_sensor_modules.so",
+        "sha256": "40432d96c7ebb47b26975314261f466cb045ecae541eff09c451139632505d46",
+        "git_blob": "8b4533b363915b567c4e6a69589da4cdd37891be",
+        "size": 1113468,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib/libmmcamera2_sensor_modules.so",
+        "kind": "elf-blob",
+        "hardware_role": "camera"
+      },
+      {
+        "file": "proprietary/vendor/lib/libmmcamera2_mct.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib/libmmcamera2_mct.so",
+        "sha256": "23847b1bf15071c85e356cf9fcb8f431d3503d66489b91b755beef84aed87c5a",
+        "git_blob": "7aa1a6db919462e343c6fc2deea2c7faf987e136",
+        "size": 136104,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib/libmmcamera2_mct.so",
+        "kind": "elf-blob",
+        "hardware_role": "camera"
+      },
+      {
+        "file": "proprietary/vendor/lib/libacdbloader.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib/libacdbloader.so",
+        "sha256": "f8ff8f87f525d31a433da6484e837cda4a5bda2d4ff0328856c6bbab386e9cc5",
+        "git_blob": "e504475eec59ff14862a131b00dbfb9710c7acf4",
+        "size": 95460,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib/libacdbloader.so",
+        "kind": "elf-blob",
+        "hardware_role": "audio"
+      },
+      {
+        "file": "proprietary/vendor/lib/libqtigef.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib/libqtigef.so",
+        "sha256": "949ee5b46b77cab029ab47e19bfdbb77929acd4ca2e4c2b8f4972db535e78434",
+        "git_blob": "1d08c6b9ae56112b1b62e91bcb4156f8430140e3",
+        "size": 12308,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib/libqtigef.so",
+        "kind": "elf-blob",
+        "hardware_role": "audio"
+      },
+      {
+        "file": "proprietary/vendor/lib64/sensors.ssc.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib64/sensors.ssc.so",
+        "sha256": "c99afd9456e4e53236228da67d5891e849a36f2e2ec134247a879b757b0cb6ca",
+        "git_blob": "1c218228b3ebd032faa8937fe2c693b916914179",
+        "size": 296264,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib64/sensors.ssc.so",
+        "kind": "elf-blob",
+        "hardware_role": "sensors"
+      },
+      {
+        "file": "proprietary/vendor/bin/sensors.qti",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/bin/sensors.qti",
+        "sha256": "234d20fcecbe0d768d74598ade99bba0cf07e66937a5aca7ff5572482754902e",
+        "git_blob": "588bbcefbf7df9bb54c837d529410e424b8503dc",
+        "size": 243400,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/bin/sensors.qti",
+        "kind": "elf-blob",
+        "hardware_role": "sensors"
+      },
+      {
+        "file": "proprietary/vendor/lib64/hw/fingerprint.sdm660.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib64/hw/fingerprint.sdm660.so",
+        "sha256": "8a811d1e7f277af0e68c0b774adcb6a08cbfca7c59e633d453b31f62970d1699",
+        "git_blob": "6067213680ba58eaddc2bf59ed492e6c71606855",
+        "size": 68488,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib64/hw/fingerprint.sdm660.so",
+        "kind": "elf-blob",
+        "hardware_role": "fingerprint"
+      },
+      {
+        "file": "proprietary/vendor/lib64/hw/fingerprint.fpc.default.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib64/hw/fingerprint.fpc.default.so",
+        "sha256": "d116e82c745ae29cccb324bb1a6b88edead7c886cca4ef9641e458ed3fd1bbfb",
+        "git_blob": "5a51ce6f67f981d8a8e552bf1d4e25fe0444ef99",
+        "size": 200912,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib64/hw/fingerprint.fpc.default.so",
+        "kind": "elf-blob",
+        "hardware_role": "fingerprint"
+      },
+      {
+        "file": "proprietary/vendor/lib64/hw/fingerprint.goodix.default.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib64/hw/fingerprint.goodix.default.so",
+        "sha256": "a12c5dccdbcbab69003e748250f4fe417fcd14e638dab8af75766a566bcde486",
+        "git_blob": "e60f14cb99439206c5d4ae1b66d9bf4d45db303c",
+        "size": 10160,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib64/hw/fingerprint.goodix.default.so",
+        "kind": "elf-blob",
+        "hardware_role": "fingerprint"
+      },
+      {
+        "file": "proprietary/vendor/lib64/hw/consumerir.lirc.sdm660.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib64/hw/consumerir.lirc.sdm660.so",
+        "sha256": "102fc37c6905b07987386af9e5c8601748bfffe02db5f183b4a6e0459aa04d22",
+        "git_blob": "6bbd3df4b2be70218bb91f265985dc0725b71f07",
+        "size": 68440,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib64/hw/consumerir.lirc.sdm660.so",
+        "kind": "elf-blob",
+        "hardware_role": "IR"
+      },
+      {
+        "file": "proprietary/vendor/lib64/hw/consumerir.spi.sdm660.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib64/hw/consumerir.spi.sdm660.so",
+        "sha256": "9a6901eb0bd4f2b231be8caf7ba0fc02b8c02ebdd439cc8cc6ad9dfa15d3c18b",
+        "git_blob": "7d5ff362fd75dc961ffadca417944f02e61facc5",
+        "size": 15520,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib64/hw/consumerir.spi.sdm660.so",
+        "kind": "elf-blob",
+        "hardware_role": "IR"
+      },
+      {
+        "file": "proprietary/vendor/bin/hw/qcrild",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/bin/hw/qcrild",
+        "sha256": "e8122c4e2a045ab6aa8d2c29ba276db90c5166f89d2e4b01da13880c6fb6dc77",
+        "git_blob": "8b20d149066553d990f3e803d5970d44fe6ad408",
+        "size": 11928,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/bin/hw/qcrild",
+        "kind": "elf-blob",
+        "hardware_role": "radio"
+      },
+      {
+        "file": "proprietary/vendor/lib64/libqcrilFramework.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib64/libqcrilFramework.so",
+        "sha256": "9eff6f3463430759d50c09a6e6cc09850c6f243df286bb777a6f0705d6677356",
+        "git_blob": "7daca60a6de8a9f8c56a314cd4289f25fcd4a097",
+        "size": 765160,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib64/libqcrilFramework.so",
+        "kind": "elf-blob",
+        "hardware_role": "radio"
+      },
+      {
+        "file": "proprietary/vendor/lib64/libril-qc-hal-qmi.so",
+        "url": "https://raw.githubusercontent.com/xiaoleGun/android_vendor_xiaomi_wayne-4.19/ee06a2e37993065cda8e2b465ffb718d78affe7f/proprietary/vendor/lib64/libril-qc-hal-qmi.so",
+        "sha256": "702514120db6e3db096911fa97d04cf7e870280e538f50b7efa6d693da5b9f38",
+        "git_blob": "5fb09d286c2d13ec09f3ec8fcacffd3de1c8b822",
+        "size": 33653800,
+        "role": "vendor",
+        "cache_path": "vendor-a13/vendor/proprietary/vendor/lib64/libril-qc-hal-qmi.so",
+        "kind": "elf-blob",
+        "hardware_role": "radio"
+      }
+    ],
+    "unresolved": [
+      "Installed Android-13 vendor image identity, bytes and match against this upstream candidate are unverified; owner reports are not an image digest.",
+      "The selected upstream device requires retrofit dynamic partitions, logical vendor, EROFS and rawdump metadata; owner reports a non-dynamic installed ROM. Do not import its fstab or partition rules.",
+      "Mixed-generation blobs: observed Android ELF notes 28/29/30/31, one absent; no sampled platform note 33. A13 build declarations do not prove A13 byte origin or hybris compatibility.",
+      "Complete transitive DT_NEEDED, symbol/namespace and source-built HAL closure (including legacy libhidltransport) remains unqualified against hybris-20.0.",
+      "Captured kernel 4.19.325, actual installed firmware, KGSL/ION/camera/modem ABI and runtime hardware remain unqualified as a tuple.",
+      "The existing selected source lock still mixes the A13 base with retired A10/4.4 donor pins. No manifest or production-audit policy is changed here.",
+      "Extraction helper/tool closure, redistribution review, Android init/SELinux and authenticated rootfs rescue handoff remain unresolved."
+    ]
   }
 }
