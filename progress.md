@@ -1,3 +1,46 @@
+# Progress — SailfishOS + Waydroid on wayne
+
+**Current status:** kernel/boot-image pipeline verified; no qualified Sailfish
+rootfs or working Sailfish handset yet. Published images are **BOOT-ONLY — DO NOT
+FLASH**. Historical entries below record what we knew at the time; later
+corrections and this current summary supersede earlier installation advice,
+feature claims and progress estimates.
+
+## 2026-12-06 — Working on the missing system, without needing the phone yet
+
+The PC connection works and both phone tools are installed. The read-only ADB
+check listed no handset. No phone reboot, image transfer or partition change was
+performed in this run.
+
+Two workers investigated what is actually blocking the Sailfish system:
+
+- **The build kit:** there is a real published kit we can test on GitHub's
+  computers. We added a separate check that first downloads and fingerprints the
+  kit without running it, then allows execution only against a reviewed fingerprint.
+  This is not a Sailfish image build and does not publish a phone update.
+- **The hardware bridge:** we found a real Android-10 source tree specifically for
+  the Mi 6X's A-only layout. Our existing draft has genuine wiring/packaging defects,
+  which the new audit reports. We must repair those and build our own bridge packages;
+  there is no ready-made current package set you need to find for us.
+
+The older Android-10 reference and our newer custom kernel are separate candidates,
+not a proven compatible mixture. We are not replacing your working system or
+quietly downgrading the Sailfish target. The goal remains current Sailfish plus
+Waydroid; the old build kit is a possible bootstrap tool, not the finished OS.
+
+**Do we need your phone now? No.** Kit qualification and source repairs can continue
+without it. Later we will request a specific read-only vendor/software capture
+through your PC. Copying HAL files supplies inputs; it does not create the Sailfish
+bridge by itself. No OS switch or flashing is needed now.
+
+We also removed the competing uppercase progress page's stale percentage and
+"flash it" advice. `progress.md` is now the single progress log. The technical
+README separates compiled drivers from features actually working on a phone.
+Cloud-check results will be recorded here after inspection, not inferred from
+unit tests.
+
+---
+
 ## 2026-12-06 (late night) — Bluetooth gap closed, release automation polished, and a number we got wrong
 
 ### Bluetooth: the missing switch is now flipped (and proven)

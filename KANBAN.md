@@ -1,7 +1,39 @@
 # Kanban — SailfishOS + Waydroid → Xiaomi Mi 6X (wayne)
 
-**Status date:** 2026-12-06 (evening) · **Repo:** DevHamid/SailfishOS-wayne
-**Finish line:** daily-driver SailfishOS (latest) + Waydroid (latest), native pocket modem, no bugs.
+**Status date:** 2026-12-06 · **Repo:** DevHamid/SailfishOS-wayne
+**Finish line:** daily-driver SailfishOS (latest) + Waydroid (latest), native pocket modem. A bug-free result remains an acceptance goal, not a guarantee.
+
+## Current priorities — supersede older planning entries below
+
+- **Verified:** standalone 4.19 boot pipeline, camera/IPA compile evidence and built-in
+  Bluetooth VHCI (run 47674763168). No qualified Sailfish handset boot.
+- **Now:** separate SDK acquisition/qualification (`sdk-qualification.yml`) and source
+  repairs driven by `scripts/audit_hal_sources`. Both prerequisites are independent
+  of phone availability; neither authorizes rootfs assembly or a release.
+- **Source decision:** build our own adaptation RPMs. Missing prebuilt wayne packages
+  are engineering work, not operator-supplied credentials. See [source audit](bsp/SOURCE-AUDIT.md).
+- **SDK candidate:** official 3.13.5 / Platform SDK 5.1.0.11, with acquisition and
+  digest-reviewed execution separated. Rootfs target remains 5.2.0.22; 5.2 target
+  compatibility is unqualified. See [SDK evidence](docs/sdk-probe/qualification.md).
+- **Candidate BSP:** Android 10 / hybris-17.1 / donor 4.4.247 is a reference lane
+  only. A real LineageOS A-only wayne tree exists. Do not silently replace or mix
+  the successful custom 4.19 + Android-15 inputs with it.
+- **Next source gates:** repair device/product inheritance and packaging staging,
+  regenerate compatible vendor inputs, close manifest/patch/submodule revisions,
+  then build Android outputs and our own signed HAL/config/version RPM snapshot
+  on Actions. The production rootfs lock remains unresolved.
+- **Phone:** PC SSH verified this run; ADB listed no device. No handset operation.
+  Request a specific read-only capture only when its exact inputs are needed.
+  Large phone artifacts must download directly on the PC, not through Tailscale.
+- **Device test:** deferred until compatible rootfs, management, encryption evidence,
+  off-device backup and rollback gates pass. **BOOT-ONLY — DO NOT FLASH.** A future
+  RAM-loaded test avoids boot-partition flashing, not all storage writes or risk.
+- **Docs:** README is technical; lowercase `progress.md` is the canonical consumer
+  log. Uppercase PROGRESS is a compatibility pointer; obsolete percentages removed.
+
+The sections below preserve earlier milestones and decisions. Current priorities
+above and subsequent corrections supersede old test/release suggestions.
+
 
 ---
 

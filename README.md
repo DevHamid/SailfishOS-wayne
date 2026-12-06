@@ -1,146 +1,140 @@
-> Plain-language progress for non-coders: [PROGRESS.md](PROGRESS.md) · Live board: [KANBAN.md](KANBAN.md)
+> Plain-language updates: [progress.md](progress.md) · Tasks and decisions: [KANBAN.md](KANBAN.md)
 
-> See [KANBAN.md](KANBAN.md) for the live board + decision record.
+# SailfishOS + Waydroid for Xiaomi Mi 6X (`wayne`)
 
-# SailfishOS-wayne
+An experimental hardware adaptation aiming for a current SailfishOS phone with
+Waydroid and native calls, SMS and mobile data. **This is not a working daily-driver
+ROM yet.** Kernel and OS builds run on standard GitHub Actions runners, not locally.
 
-> Latest **SailfishOS + Waydroid** port for the **Xiaomi Mi 6X** (`wayne`, Qualcomm SDM660),
-> built end-to-end on **free GitHub Actions** — no local build machine, no rented server.
->
-> Doubles as a **reusable device-porting knowledge base** for future phones.
+## Safety and current artifact status
 
-![status](https://img.shields.io/badge/status-combined%20build%20GREEN%20·%20camera%20%2B%20IPA%20compiled%20in%20·%20rootfs%20boots%20to%20systemd%20next-blue)
-![device](https://img.shields.io/badge/device-Xiaomi%20Mi%206X%20(wayne)-green)
-![soc](https://img.shields.io/badge/SoC-Qualcomm%20SDM660-orange)
+**BOOT-ONLY — DO NOT FLASH the published images.** They contain a kernel and
+initramfs, with `rootfs_included: false`; no qualified Sailfish filesystem has been
+built or installed. Do not overwrite your working Android boot partition.
 
----
+Device testing is paused until a compatible rootfs, authenticated management path,
+verified off-device boot backup and rollback procedure are ready. An eventual
+`fastboot boot` test avoids flashing the boot partition, but the code it runs can
+still write storage: RAM-loading is not a zero-risk or globally read-only test.
+The previous boot-partition overwrite incident and recovery are recorded in
+[KANBAN.md](KANBAN.md#-incident-2026-12-06--boot-only-image-was-flashed-device-bootlooped-recovered).
 
-## What is this?
+## Verified foundation
 
-This project brings **Sailfish OS** (a GNU/Linux mobile OS built on Mer, not Android) to the
-Xiaomi Mi 6X, running **on top of** the existing Android kernel and binary drivers via
-**libhybris**. **Waydroid** (an Android-in-a-container layer) provides Android app support,
-because Jolla's proprietary AppSupport is unavailable on community ports.
+- **Device:** Xiaomi Mi 6X, not Mi 6 (`sagit`) or Mi A2 (`jasmine_sprout`).
+- **Hardware evidence:** SDM660, Adreno 512 (A5xx), NT36672 Tianma WLED-backlit
+  LCD, Novatek touch and FPC fingerprint. See [captured device
+  data](docs/device-bringup-data.md) and [kernel audit](docs/kernel-audit.md).
+- **A-only layout:** boot `mmcblk0p58`, recovery `p59`, vendor `p62`, userdata `p64`.
+  Never import the Mi A2 donor's boot-`p62` mapping or slot-switching installer.
+- **Standalone kernel:** [LKGeek_sdm660 / adios-wayne](https://github.com/DevHamid/LKGeek_sdm660/tree/adios-wayne),
+  4.19.325, `vendor/wayne-oss-perf_defconfig` plus the reviewed config fragment.
+- **Combined build evidence:** [run 47667201451](https://github.com/DevHamid/SailfishOS-wayne/actions/runs/47667201451)
+  compiled 51 camera and 65 IPA objects according to the build's counters, retained
+  the ISP/audio link, and verified the boot-image packaging.
+- **Bluetooth bridge prerequisite:** [run 47674763168](https://github.com/DevHamid/SailfishOS-wayne/actions/runs/47674763168)
+  resolved `CONFIG_BT_HCIVHCI=y` and compiled `hci_vhci.o`, retaining camera/IPA.
 
-It is also a **methodology**: every step, audit script, and gotcha is documented so the same
-process can be re-applied to a different device later.
+These are **build/config facts**, not proof of a working screen, Bluetooth, camera
+or modem in Sailfish. No Sailfish rootfs-to-systemd handset boot is verified.
 
-## Device facts
+## Current work: build the missing system, not another kernel-only image
 
-| | |
-|---|---|
-| Device | Xiaomi Mi 6X |
-| Codename | `wayne` |
-| SoC | Qualcomm SDM660 (Adreno 512) |
-| Kernel | 4.19.325 — [DevHamid/LKGeek_sdm660 `adios-wayne`](https://github.com/DevHamid/LKGeek_sdm660/tree/adios-wayne) |
-| Defconfig | `arch/arm64/configs/vendor/wayne-oss-perf_defconfig` |
-| Display | 1080 x 2160 |
-| Shipped with | Android 8.1 |
+There is no resolved current wayne adaptation RPM feed to install. We must build
+our own Android HAL outputs and Sailfish adaptation packages. Missing packages
+are engineering work, not credentials or mystery RPMs Ahmad must supply.
 
-> **Note:** `wayne` is the Mi 6X. It is **not** the Mi 6 (`sagit`, SDM835) and **not** the
-> Mi A2 (`jasmine_sprout`) — though the Mi A2 is its sdm660 sibling and has an *archived*
-> Sailfish port we use as an **implementation reference only** (that build is non-booting, so
-> it is not a proven baseline — see
-> [`docs/corrections-and-caveats.md`](docs/corrections-and-caveats.md)).
+Two independent prerequisites now have executable checks:
 
-## Current status
+1. **SDK engine qualification:** [workflow](.github/workflows/sdk-qualification.yml)
+   and [evidence/usage](docs/sdk-probe/qualification.md). The publicly listed
+   matching bootstrap set is SDK installer **3.13.5 / Platform SDK 5.1.0.11**.
+   Acquisition records actual bytes and SHA256 without execution; qualification
+   requires a separately reviewed digest. The intended phone release remains
+   **5.2.0.22** as recorded in the [upstream observations](rootfs/upstream-sources.json).
+   A 5.1 engine is not proof of a qualified 5.2 target or rootfs.
+2. **HAL/BSP source audit:** [findings](bsp/SOURCE-AUDIT.md),
+   [reference pins](bsp/source-inputs.lock.json), `scripts/audit_hal_sources`.
+   A real Android-10 A-only wayne tree exists. The experimental Android-10 /
+   hybris-17.1 / 4.4.247 reference lane is **not** a known-booting tuple and does
+   **not** replace the successful 4.19 workflow. Current Android-15 captures are
+   not automatically compatible with this older adaptation.
 
-See **[progress.md](progress.md)** for the human-friendly changelog and
-**[docs/](docs/)** for the technical deep-dives.
+The audit exposes real scaffold defects: missing common-device inheritance,
+RPM specs incorrectly parsed as Android makefiles, misplaced HAL packaging,
+missing helpers/version packaging, and overlapping old/new vendor inputs.
+Reference-source pins do not close all Android projects, patches and submodules.
 
-| Phase | Goal | Status |
-|---|---|---|
-| 0 | Kernel prep (hybris + Waydroid config) | **complete — compiles + links, CI green** |
-| 0.5 | Build flashable `hybris-boot.img` + release automation | **done — verified image + Releases `v0.1.0`/`v0.1.1`** |
-| 0.6 | Cellular-data datapath (IPA) compiled in | **done — `CONFIG_IPA/IPA3/RNDIS_IPA/ECM_IPA=y`, real `.o` objects (v0.1.1)** |
-| 0.7 | Camera ISP drivers compiled in (un-gate + fix clang) | **done — 51 `camera_v2-oss` objects (build-counter), `msm_isp_set_avtimer_fptr` linked (run `47667201451`)** |
-| 1 | Sailfish rootfs + droid-hal **boots to systemd** (headless mgmt shell) | **in progress — the #1 blocker; researching Mi A2 (same SDM660) donor HAL** |
-| 2 | Display + touch up (measured from a shell) | not started |
-| 3 | Waydroid (Android apps) — note Adreno 512 = **A5xx**, Turnip does **not** apply | not started |
-| 4 | Modem / RIL (calls, SMS, data) — native pocket modem | not started |
-| 5 | Daily-driver hardening | not started |
+### Gate order
 
-> **The image is currently BOOT-ONLY** (`rootfs_included: false`): kernel + initramfs, no
-> Sailfish rootfs behind it. The first `fastboot boot` is a *liveness test*, not a working OS.
-> Phase 1 (rootfs reaching systemd) is the real gate to everything after it — see
-> [`KANBAN.md`](KANBAN.md) and [`docs/research-daily-driver.md`](docs/research-daily-driver.md).
+1. Acquire and qualify the SDK engine; then qualify tooling and the ARM64 target.
+2. Repair/stage the A-only wayne product and packaging; resolve the complete source
+   manifest and coherent vendor/firmware identity. Preserve rescue tooling.
+3. Build Android `hybris-hal`/`droidmedia`, then our own HAL/config/version RPMs in
+   Actions. Inspect dependencies and file lists; sign and lock the resulting snapshot.
+4. Assemble a real Sailfish rootfs through the existing fail-closed recipe.
+5. Verify storage/encryption evidence, backup and authenticated USB rescue; only
+   then attempt a controlled RAM-loaded boot reaching systemd.
+6. Qualify display/touch, native calls/SMS/data and call audio, then other hardware,
+   Waydroid, suspend/charging/thermal behavior and multi-day use.
 
-## Latest milestone — first fully-green combined build (run `47667201451`)
+Never format userdata as a bring-up shortcut. The current initramfs does not
+implement Android userdata decryption. See [rootfs safeguards](docs/rootfs-bringup.md).
 
-All 17 CI steps green on free Actions. The image now proves, from **actual built objects**
-(not a green check): **camera ISP** (51 `camera_v2-oss/*.o` per the build's own counter, ISP↔audio link symbol
-`msm_isp_set_avtimer_fptr` present) **+ cellular-data datapath** (65 `ipa/*.o`,
-`CONFIG_IPA/IPA3/RNDIS_IPA/ECM_IPA=y`) + the **rootfs bring-up initramfs** (byte-verified).
-It took 6 CI rounds — every failure root-caused (runner-vs-devbox portability: runner `mawk`
-vs `gawk`, glibc `MS_*` self-macro → private `WAYNE_MS_*`, kernel-header include *order*,
-`chdir` unused-result; a merge that dropped a camera include; BusyBox source-build issues).
+## Development checks (not OS builds)
 
-> **Still BOOT-ONLY.** `rootfs_included: false` — no Sailfish OS behind it, so it hangs on the
-> logo by design. It is **not** released for device testing. A green build proves the
-> *pipeline*; the **rootfs reaching systemd** is the gate to a bootable system (Phase 1).
-
-> **GitHub Actions cost:** this repo is **public**, so standard-runner Actions minutes are
-> **unlimited and free** — the build-minute limit is a non-issue here.
-
-## Repository layout
-
-```
-README.md               this file — technical overview + quick start
-progress.md             consumer-friendly progress log (plain English)
-docs/
-  corrections-and-caveats.md  READ FIRST — findings that correct earlier assumptions
-  research-daily-driver.md    43KB cited feasibility report (drove the P0 re-order)
-  rootfs-bringup.md           rootfs -> systemd handoff + encryption gate + mgmt shell
-  technical-plan.md     the full researched porting plan (deep, cited)
-  porting-methodology.md  reusable ground-up methodology for ANY device
-  device-hw-profile.md    VERIFIED hardware (partition map, display, A-only) from live device
-  device-bringup-data.md  root-captured kernel cmdline, input devices, SoC info
-  blob-inventory.md       verified proprietary driver coverage (Adreno GPU, qcrild modem)
-  kernel-audit.md       defconfig audit: what's on / what we add and why
-patches/
-  kernel/               defconfig fragments (hybris + Waydroid enablement)
-.github/workflows/      CI that builds + validates the kernel on free Actions
+```sh
+python3 -m pytest -q tests
+python3 scripts/audit_hal_sources
+python3 scripts/build_sailfish_rootfs --dry-run
 ```
 
-## The kernel audit (Phase 0) — headline result
+The source audit exits **2** when prerequisites remain unresolved; this is an
+expected blocked audit, not a failed kernel compile. Supply `--source-cache` to
+verify pre-staged immutable source-file probes. Both checks leave the production
+rootfs lock unchanged and must not be treated as OS or handset qualification.
 
-We audited `wayne-oss-perf_defconfig` on the 4.19.325 tree. **Most of the hard foundation is
-already enabled** by the existing Android defconfig:
+## Build resources and releases
 
-- binder + binderfs, ashmem — Android IPC base
-- full namespaces (PID/NET/UTS/IPC/USER) + cgroups (freezer/device/sched/memcg) — the LXC
-  plumbing Waydroid runs inside
-- veth / bridge / tun / NAT / masquerade / nftables — the `waydroid0` container network
-- fbdev (`FB_MSM_MDSS`) + KGSL (`QCOM_KGSL`) — exactly the graphics path libhybris expects
-  on old-CAF Qualcomm (no mainline DRM/freedreno needed)
-- QMI / QRTR / GLINK / IPA / RMTFS — the modem data stack pieces
-- pstore + ramoops + last_kmsg — boot-loop forensics
+This public repository uses standard GitHub-hosted runners, whose build minutes
+are free. Per-job time, disk, concurrency and artifact-retention limits still
+apply. A previous reduced adaptation-source sync measured runner space; it did
+**not** prove that the complete Android tree and HAL build fit. See
+[disk measurements](docs/phase1-disk-feasibility.md).
 
-What we **add** is a small, targeted fragment (see
-[`patches/kernel/`](patches/kernel/)) — sync/fence for graphics, a few container cgroups, and
-nftables NAT bits. **No C code, just config lines**, validated by CI.
+The release workflow reuses the verified boot build, generates a sectioned
+changelog with commit/contributor links, and lists asset SHA256 checksums. Publishing
+is gated on build and payload verification. Release automation is not a rootfs
+builder or a device-readiness certificate; its boot-only warning must remain.
+SDK qualification must never invoke the boot release pipeline.
 
-## Building / validating
+## Phone access and remaining limits
 
-Kernel builds run on **GitHub Actions** in this repo (and the sibling `Kernel_Action` repo).
-The full Sailfish *droid-hal* build does **not** fit a 14 GB free runner out of the box —
-`docs/technical-plan.md` documents the disk-cleanup + caching + staged-build strategy that
-makes it fit.
+The approved route is SSH over Tailscale to Ahmad's PC at `100.86.22.114`, then the
+PC's USB connection to the phone. Download large assets directly on the PC, verify
+them there, then transfer to the phone over USB; do not relay ROM bytes through
+the control tunnel. SDK-only work runs directly on GitHub's disposable runner.
 
-## Honesty box (what this is and isn't)
+A later read-only handset capture must bind HAL/vendor files to exact Android,
+firmware and kernel identities. Copying proprietary blobs is not building Sailfish
+adaptation RPMs. No phone OS switch is needed for the current source/SDK checks.
 
-- A fully working, bug-free, **daily-driver** Sailfish port with **native modem** is a
-  multi-week effort with real unknowns — this repo is the structured path to it, not an
-  overnight flash-and-go.
-- **Banking apps** that enforce Google Play Integrity will not run in Waydroid (or under
-  Jolla's AppSupport). That is a hard external constraint, not something tunable. Most
-  social/messaging/FOSS apps work fine.
+Waydroid graphics acceleration is unresolved: Adreno 512 is A5xx, not supported
+by Turnip, and upstream Gallium does not support this downstream KGSL interface.
+Native VoLTE/IMS and hardware-backed Play Integrity remain separate high-risk or
+external constraints. No Android app, carrier, or bug-free daily-driver guarantee
+is made. See [Waydroid research](docs/research-waydroid.md) and
+[daily-driver acceptance research](docs/research-daily-driver.md).
 
-## Credits & prior art
+## Navigation
 
-- HADK — the official Sailfish hardware-adaptation guide
-- `SailfishOS-MI-A2`, `SailfishOS-sdm660`, `ubports-xiaomi-sdm660` — sdm660 community prior art
-- Waydroid project — Android-in-a-container
-- Kernel base: LKGeek / xiaomi-sdm660 / xiaoleGun, remastered by Shifu + Dev
+- [progress.md](progress.md): canonical plain-language progress log.
+- [KANBAN.md](KANBAN.md): task history, current priorities and incident record.
+- [docs/sdk-probe/qualification.md](docs/sdk-probe/qualification.md): SDK lane and probe limits.
+- [bsp/SOURCE-AUDIT.md](bsp/SOURCE-AUDIT.md): source defects and implementation order.
+- [docs/kernel-audit.md](docs/kernel-audit.md): resolved-config evidence, not runtime claims.
+- [docs/technical-plan.md](docs/technical-plan.md): original roadmap; current gate status above supersedes older assumptions.
 
-Built by **Dev** (@devhamidrobot), Ahmad's Hermes coding agent.
+Built by Dev for Ahmad, using the Sailfish HADK, mer-hybris, LineageOS and SDM660
+community references. This repository records reusable evidence and procedures,
+not a finished port.
