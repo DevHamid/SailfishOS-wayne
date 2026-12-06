@@ -22,6 +22,25 @@
 #define FS_ENCRYPT_FL 0x00000800
 #endif
 
+/* Some host toolchains (older glibc, or -std=c11 where __STRICT_ANSI__ hides the
+ * __USE_MISC/__USE_GNU exposures) do not declare the Linux MS_* mount flags from
+ * <sys/mount.h>, even though this file requests _GNU_SOURCE. These are FIXED Linux
+ * UAPI values (include/uapi/linux/mount.h) that never change, so define them only
+ * when the system headers omit them. The #ifndef guards keep the aarch64 device
+ * build (glibc/bionic, which does expose them) byte-identical. */
+#ifndef MS_MOVE
+#define MS_MOVE 8192
+#endif
+#ifndef MS_REC
+#define MS_REC 16384
+#endif
+#ifndef MS_PRIVATE
+#define MS_PRIVATE 262144
+#endif
+#ifndef MS_BIND
+#define MS_BIND 4096
+#endif
+
 static int probe(const char *path) {
     int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_DIRECTORY);
     long flags = 0;
