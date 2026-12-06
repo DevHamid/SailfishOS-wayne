@@ -1,3 +1,5 @@
+> See [KANBAN.md](KANBAN.md) for the live board + decision record.
+
 # SailfishOS-wayne
 
 > Latest **SailfishOS + Waydroid** port for the **Xiaomi Mi 6X** (`wayne`, Qualcomm SDM660),
