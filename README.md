@@ -67,10 +67,16 @@ the complete engine probe failed on the emulator/help checks while Python 3.11.1
 RPM 4.16.1.3 and MIC 1.0.15/backend ran successfully. Do not call that a qualified
 SDK or rootfs.
 
-The audit exposes real scaffold defects: missing common-device inheritance,
-RPM specs incorrectly parsed as Android makefiles, misplaced HAL packaging,
-missing helpers/version packaging, and overlapping old/new vendor inputs.
-Reference-source pins do not close all Android projects, patches and submodules.
+The first source repairs are implemented and regression-tested: BoardConfig and
+RPM specs are no longer inherited as Android product makefiles; the nonexistent
+module-copy input is removed; `TARGET_KERNEL_SOURCE` is a workspace path; and the
+installer macro is entirely undefined (setting it to `0` would still enable the
+old helper's installer branch). The 4.19 branch/config and rescue sources are unchanged.
+
+Remaining defects include missing common-device inheritance, misplaced HAL
+packaging, missing helpers/version packaging, and overlapping old/new vendor
+inputs. Reference-source pins do not close all Android projects, patches and
+submodules. These repairs are not a HAL compile or a qualified BSP.
 
 ### Gate order
 

@@ -24,6 +24,11 @@
   **failed** on native emulator selection and a wrong-level MIC help assertion;
   Python 3.11.15, RPM 4.16.1.3, MIC 1.0.15/backend and netns executed successfully.
   [Raw reports and follow-up](docs/sdk-probe/runs.md). Production lock unchanged.
+- **Source repairs integrated:** invalid BoardConfig/RPM product inheritance,
+  nonexistent module copy and URL-valued kernel source corrected; installer
+  packaging disabled by removing the macro definition entirely. Existing 4.19
+  selection, manifest and rescue sources unchanged. Combined suite: 74 tests +
+  49 subtests pass. This is structural repair, not an Android/HAL build.
 - **Next source gates:** repair device/product inheritance and packaging staging,
   regenerate compatible vendor inputs, close manifest/patch/submodule revisions,
   then build Android outputs and our own signed HAL/config/version RPM snapshot

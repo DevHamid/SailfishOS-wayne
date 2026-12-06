@@ -36,8 +36,14 @@ bridge by itself. No OS switch or flashing is needed now.
 We also removed the competing uppercase progress page's stale percentage and
 "flash it" advice. `progress.md` is now the single progress log. The technical
 README separates compiled drivers from features actually working on a phone.
-Both workers delivered their prerequisite code; **66 tests and 49 subtests pass**
-in the combined host suite. The real GitHub check then acquired the official kit,
+Both workers delivered their prerequisite code. The first source repairs now
+remove invalid build-file links, a nonexistent module input, and an unreviewed
+installer option. The installer must be absent entirely: setting it to zero would
+still turn it on in the old packaging helper. **74 tests and 49 subtests pass**
+after integrating those repairs. Our existing kernel selection and rescue tools
+are unchanged; this is not a complete hardware bridge yet.
+
+The real GitHub check acquired the official kit,
 recorded its fingerprint and executed it on a disposable runner. Python and the
 RPM/image-builder backend work. The complete check **failed**, honestly: one
 help check used the wrong command level, and the two checked locations did not
