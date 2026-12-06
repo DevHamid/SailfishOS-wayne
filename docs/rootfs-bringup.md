@@ -286,14 +286,183 @@ commits: MIC `d8f382b5b1402ac9044558cf9029ee339a7e4ce9`, droid-hal-device
 `a456e5c89d1110da18314dc1f7a4b5712fc5279c`. These identify inspected implementations,
 not a qualification of their compatibility with this BSP.
 
-**Still unresolved:** exact Sailfish release, official SDK URL/archive SHA256,
+**Still unapproved as build inputs:** exact Sailfish release, SDK archive SHA256,
 complete signed RPM/repodata/key snapshot, resolved Android manifest hash,
-kernel commit, vendor/firmware snapshot hashes and exact droid-hal NEVRA.
+kernel/config identity, vendor/firmware snapshots and adaptation NEVRAs. Public
+release/SDK candidate URLs are now resolved below; that does not qualify a BSP.
 The committed lock refuses a real build until these are populated/reviewed and
 `status` is explicitly set to `locked`. Do not fill these with invented values.
 A snapshot lock is content-addressed; it is not a promise of bit-reproducible
 MIC output or a boot-tested adaptation. Upstream helper/reference pins do not
 pin every Android repo: record a fully resolved `repo manifest -r` separately.
+
+### Public-source resolution: 2026-12-06
+
+**Verdict: source reuse is plausible; an existing, qualified device-HAL RPM feed
+is not resolved. The recipe remains fail-closed.** The Mi A2 lead is real, but it
+is not a current or known-good Android-10 donor. Machine-readable source pins,
+repository metadata observations, exact SDK URLs and actionable input requests
+are in [`rootfs/upstream-sources.json`](../rootfs/upstream-sources.json).
+`--dry-run` now exposes these separately from approved build inputs; it never
+copies a candidate URL/version/checksum into the lock.
+
+#### What exists, and what does not follow from it
+
+* The archived [SailfishOS-MI-A2 organization][R1] publishes real
+  [droid-hal-jasmine_sprout][R2], [droid-config-jasmine_sprout][R3] and
+  [droid-hal-version-jasmine_sprout][R4] sources. Inspected source updates are from
+  2021; GitHub marks these repositories archived (2023-08-01). No maintained
+  5.1/5.2 Mi A2 port was found in the reviewed GitHub sources or forum searches.
+* The highest/newest candidate tag is [20210726][R5], **Sailfish 4.1.0.24**, and
+  its actual title is **“Build 20210726 (non-booting)”**, `prerelease=true`.
+  The release lists `sailfishos-4.1.0.24-20210726-jasmine_sprout-shou.zip` plus
+  `lineage-17.1-20210724-UNOFFICIAL-jasmine_sprout.zip`; these are installer ZIPs,
+  **not an RPM repository or a known-good wayne rootfs**. The small published
+  SHA256 sidecar was retrieved (value in the JSON report); neither large archive
+  was downloaded, checksum-verified locally or boot-tested. GitHub's
+  `releases/latest` instead selects [20210323][R6], **4.0.1.48**, whose notes call
+  it the first preview aarch64 build. Do not confuse that non-prerelease selection
+  with the later, explicitly broken 4.1 candidate.
+* The release's Android-10 / `hybris-17.1` requirement is corroborated by the
+  [manifest][R7] and HAL spec. The inspected donor kernel is **4.4.247** at
+  `23caa3a67c005f0ed156bc98ad2f3f0bc3c28907`.[R8] Source pins/submodule pins in
+  the JSON report identify source state, **not** the exact binaries inside a ZIP.
+* The donor [adaptation pattern][R9] names `droid-hal-jasmine_sprout`,
+  `droid-hal-jasmine_sprout-img-boot`,
+  `droid-hal-jasmine_sprout-kernel-modules`, `droid-hal-version-jasmine_sprout`
+  and `droid-config-jasmine_sprout-{sailfish,pulseaudio-settings,policy-settings,preinit-plugin,flashing,bluez5}`.
+  There is no evidence here for a standalone package named `droid-hal-img-boot`.
+  **No exact binary NEVRAs, standalone RPM release assets, device-specific RPM
+  baseurl or jasmine OBS project were resolved.** The spec names are not proof
+  that a signed binary is currently downloadable.
+* The donor [kickstart][R10] references OBS project **`nemo:devel:hw:common`**.
+  Its current reachable baseurl is
+  `https://repo.sailfishos.org/obs/nemo:/devel:/hw:/common/sailfish_latest_aarch64/`.
+  `repo.merproject.org` redirects there. Its inspected, checksum-matched primary
+  metadata has **no jasmine_sprout/wayne device HAL**. It is a common support feed,
+  not the missing adaptation feed, and its moving `latest` target is not a lock.
+  The public [Xiaomi OBS index][R11] has no jasmine/wayne entry. OBS web search
+  returned HTTP 401; this was not an exhaustive authenticated OBS search.
+* [Forum search for `jasmine_sprout`][R12] returned no posts; `"Mi A2"` returned
+  an unrelated old-phone-list topic. The [SDM660 discussion][R13] concerns mainline
+  support, not RPM coordinates, and the [community port table][R14] did not list
+  Mi A2. These bounded negative results do not prove no private/other port exists.
+
+#### Actual upstream releases and SDKs (not approved build pins)
+
+The “latest is 5.1.x” premise is out of date **on December 6, 2026**:
+[Finlayson **5.2.0.22**][R15] was released to all on **October 26, 2026**.
+The preceding 5.1 release is [Pispala **5.1.0.11**][R16], released to all on
+**June 16, 2026**. Neither has a qualified Mi A2/wayne HAL in the found sources.
+
+The [official SDK inventory][R17] resolves these exact historical/candidate lanes:
+
+| Role | Platform SDK | SDK installer directory | Archive / SDK build tools |
+|---|---|---|---|
+| Reproducible 5.1 research candidate, NOT qualified | 5.1.0.11 | 3.13.5 | [Platform chroot][R18]; [i486 tooling][R19]; [aarch64 target][R20] |
+| Archived 4.1 donor research, explicitly non-booting image | 4.1.0.24 | 3.5.7.deprecated | [Platform chroot][R21]; matching 4.1.0.24 tooling/target links are recorded in JSON |
+
+All six Platform SDK/tooling/target URLs in the JSON report returned HEAD 200.
+Only inventories/headers were fetched; **no SDK SHA256 or runtime qualification is
+claimed**. Advertised sidecars are MD5, not a reviewed SHA256 acquisition record.
+The [target directory][R22] did not list 5.2.0.22 tooling/targets when inspected;
+do not manufacture a matching filename or assume the 5.1 chroot qualifies 5.2.
+The [official target installation guide][R23] distinguishes the i486 host tooling
+from the aarch64 build target; the chroot's i486 suffix is not the phone's ABI.
+
+The exact base RPM sources below all returned real `repodata/repomd.xml` for
+5.1.0.11 (GET 200 and primary metadata parsed). These are **not** a full solved,
+signature-verified snapshot or the missing HAL feed:
+
+```text
+https://releases.jolla.com/releases/5.1.0.11/jolla/aarch64/
+https://releases.jolla.com/releases/5.1.0.11/hotfixes/aarch64/
+https://releases.jolla.com/features/5.1.0.11/customers/jolla/aarch64/
+https://releases.jolla.com/jolla-apps/5.1.0.11/aarch64/
+```
+
+The Jolla base indexes for **4.1.0.24**, **5.1.0.11** and **5.2.0.22** also
+returned real metadata. Their repomd and compressed-primary SHA256s and selected
+binary URLs/NEVRAs are recorded in JSON, without downloading RPM payloads. A
+concrete solver blocker was removed: the 5.1 indexes publish **`sailfish-version`**
+(`5.1.0-1.13.11.jolla.noarch`), not the recipe's prior `sailfish-release`
+requirement (no provider found in the four inspected 5.1 feeds). The kickstart
+and required inventory now use `sailfish-version`; explicit `gnu-bash` selects
+real GNU Bash rather than either provider of the virtual `bash` capability.
+This correction is **not** proof that the remaining minimal KS dependencies solve.
+
+#### Why common hardware does not make the donor binary-safe
+
+The Mi A2 [BoardConfig][R24] actually inherits **wayne-common**, whose config
+inherits SDM660-common and selects `wayne_defconfig`.[R25] This is strong source
+reuse evidence for SDM660/Adreno 512 and shared board services, **not** identical
+boot/storage firmware. Mi A2 explicitly enables **A/B, system-as-root and
+recovery-as-boot**; its [fstab][R26] uses `slotselect`. Its archived droid-config
+[flash-partition map][R27] sets `boot` to **mmcblk0p62**. On this wayne, **p62 is
+vendor**, boot is **p58**, recovery **p59**, and userdata **p64**. Copying that map
+or the donor slot-switching installer would target the wrong storage.
+
+Therefore author/review **wayne-specific droid-config and generated HAL mounts**:
+A-only partition aliases and vendor/firmware mount policy; remove/exclude donor
+slot/OTA/boot-flash hooks; preserve the tested wayne header, attached DTBs, panel
+selection and USB/bootdevice args; review the effective cmdline against section 2.
+The donor SDM660 BoardConfig uses an `Image.gz-dtb`, 4096-byte pages and the
+`a800000.dwc3` controller, but does not prove the current wayne DTBs or panel
+selection are interchangeable. Current wayne CI uses a custom **4.19.325** tree,
+not the donor **4.4.247**; saved Android captures are **Android 15**, not Android 10.
+The Mi 6X-specific archived vendor tree is only `hybris-16.0`, while the donor's
+common trees publish `hybris-17.1` (pins recorded in JSON). A fully resolved,
+wayne-specific Android-10/BSP + kernel/vendor/firmware ABI review/build is still
+needed; neither “same SDM660” nor a bootable kernel establishes it.
+
+Do **not** copy the donor full adaptation pattern wholesale: it includes flashing
+and radio/UI components, plus `droid-fake-crypt`. That package name is not evidence
+of supported FBE/FDE decryption, and cannot bypass our `/data` policy. A headless
+systemd milestone keeps HAL/radio masked until startup/storage review; it does
+not require proving the screen or enabling the donor flashing pattern first.
+
+#### Exact unblock contract for a human/next authorized CI round
+
+1. **Choose a lane, then acquire exact SDK bytes on the PC.** For the 5.1 research
+   lane use Platform **5.1.0.11**, installer **3.13.5**, and the actual linked
+   target/tooling above; provide reviewed SHA256s and prove the disposable runner
+   has Python **>=3.9**, MIC/RPM tools and ARM64 execution support. The recipe
+   uses modern Python; do not assume an old SDK chroot includes it. The 4.1 lane
+   is archival diagnosis, not a known-good baseline; a 5.2 lane needs separately
+   qualified SDK/build-tool coordinates. Keep `release`/`sdk.*` null until review.
+2. **Supply or build the missing signed wayne adaptation.** Provide a real RPM
+   baseurl (or exact OBS project + target resolving to it), metadata/key
+   fingerprints, and artifact URLs/SHA256s + full epoch-qualified NEVRAs for
+   `droid-hal-wayne`, `droid-config-wayne`, `droid-hal-version-wayne` plus every
+   dependency. These are required output names, **not found binary versions**.
+   If a porter supplies donor RPMs, first identify their source tuple and rework
+   wayne mounts/DT/boot hooks; simply renaming jasmine RPMs does not qualify them.
+3. **Populate every explicit lock identity.** `repositories` is a list of
+   `{role: base|adaptation, url: HTTPS_BASEURL, repomd_sha256: SHA256}` records
+   (multiple base feeds allowed). `sdk.version` is the Platform SDK release,
+   separate from the chosen rootfs release. Supply tuple `android_version`,
+   `hybris_branch`, `android_manifest_url` + hash of fully resolved `repo manifest
+   -r`, `kernel_repo`, `kernel_version`, `kernel_commit`,
+   `kernel_config_sha256` of the resolved patched config, `vendor_source`,
+   `firmware_source` and both snapshot hashes. Add `droid_config_nevra` and
+   `droid_hal_version_nevra` beside `droid_hal_nevra`; the recipe now checks **all
+   three** against installed RPMs. Reference pins alone are not this tuple.
+4. **Stage a complete signed dependency snapshot and reviewed launcher.** Copy
+   the same `repositories` and `tuple` into `provenance.json`, lock every input
+   byte, acquire/authenticate keys and solve the corrected KS. The current
+   workflow is still boot-only; a disposable SDK/rootfs launcher, including
+   Python availability and staged read-only inputs, remains to be implemented
+   and exercised **after** these gates clear. Hash/signature/metadata reachability
+   tests are not a rootfs, systemd boot or handset proof.
+5. **Preserve the independent device gate.** Off-device rollback, fresh crypto
+   evidence and a genuinely readable unencrypted stowaways backing store are
+   mandatory. Encrypted/unknown `/data` stops handoff; engineer a non-destructive
+   storage/decryption plan, **never format userdata**. Provision the same private
+   rescue credentials and static binaries, then measure PID 1, mounts and
+   authenticated USB ACM first. SSH remains a later separately verified option.
+
+No local hardware/rootfs/HAL build, rootfs CI dispatch, release workflow, release,
+phone write or userdata-formatting operation was performed for this research.
 
 ### Prepare the later build, without spending CI minutes now
 
@@ -310,8 +479,8 @@ inputs/
 
 Every regular file (including keys, repodata and provenance.json) must appear as
 `relative/path: sha256` in lock `files`; symlinks and extra/missing/changed files
-are rejected. `provenance.json` must contain the exact `release`, the same `tuple`
-object as the lock, and `rpm_origins` mapping each RPM-relative path to original
+are rejected. `provenance.json` must contain the exact `release`, the same `tuple` and
+`repositories` objects as the lock, and `rpm_origins` mapping each RPM-relative path to original
 `https://` artifact URL and `sha256`. Record the Android manifest, build run/source
 commits, original signed metadata and signing-key fingerprints in this acquisition
 record. Review signatures/key ownership on acquisition; a hash of an untrusted
@@ -423,3 +592,33 @@ no phone was flashed for this deliverable.
 * [Linux fscrypt](https://docs.kernel.org/filesystems/fscrypt.html) — encrypted inode semantics and keys.
 * [Linux configfs gadget](https://docs.kernel.org/usb/gadget_configfs.html) — function/configuration/UDC binding; hardware-specific support still needs testing.
 * Saved device captures, boot policy and caveats remain in the repository's linked research report; they are not fresh phone observations.
+
+## Public-source recheck references
+
+[R1]: https://github.com/SailfishOS-MI-A2
+[R2]: https://github.com/SailfishOS-MI-A2/droid-hal-jasmine_sprout/blob/2ef7f25fef0e8812f4128cab2ee071a52f721e19/droid-hal-jasmine_sprout.spec
+[R3]: https://github.com/SailfishOS-MI-A2/droid-config-jasmine_sprout/tree/c4ef076f0cf5008cb59a370ed1086eacada2bdca
+[R4]: https://github.com/SailfishOS-MI-A2/droid-hal-version-jasmine_sprout/blob/3aa4ed076440ce90c5a744d17b710ed5b378ebfd/rpm/droid-hal-version-jasmine_sprout.spec
+[R5]: https://github.com/SailfishOS-MI-A2/Releases/releases/tag/20210726
+[R6]: https://github.com/SailfishOS-MI-A2/Releases/releases/tag/20210323
+[R7]: https://github.com/SailfishOS-MI-A2/local_manifests/blob/bf73f2e3dad55c59512a123acb633f4413eda53b/jasmine_sprout.xml
+[R8]: https://github.com/SailfishOS-MI-A2/android_kernel_xiaomi_sdm660/blob/23caa3a67c005f0ed156bc98ad2f3f0bc3c28907/Makefile
+[R9]: https://github.com/SailfishOS-MI-A2/droid-config-jasmine_sprout/blob/c4ef076f0cf5008cb59a370ed1086eacada2bdca/patterns/patterns-sailfish-device-adaptation-jasmine_sprout.inc
+[R10]: https://github.com/SailfishOS-MI-A2/droid-config-jasmine_sprout/blob/c4ef076f0cf5008cb59a370ed1086eacada2bdca/installroot/usr/share/kickstarts/Jolla-@RELEASE@-jasmine_sprout-@ARCH@.ks
+[R11]: https://repo.sailfishos.org/obs/nemo:/devel:/hw:/xiaomi:/
+[R12]: https://forum.sailfishos.org/search.json?q=jasmine_sprout
+[R13]: https://forum.sailfishos.org/t/mainline-kernel-support-for-snapdragon-660-and-630/2255
+[R14]: https://forum.sailfishos.org/t/community-hardware-adaptations/14081
+[R15]: https://forum.sailfishos.org/t/release-notes-finlayson-5-2-0-22/35632/1
+[R16]: https://forum.sailfishos.org/t/release-notes-pispala-5-1-0-11/29751
+[R17]: https://releases.sailfishos.org/sdk/installers/
+[R18]: https://releases.sailfishos.org/sdk/installers/3.13.5/Sailfish_OS-5.1.0.11-Platform_SDK_Chroot-i486.tar.bz2
+[R19]: https://releases.sailfishos.org/sdk/targets/Sailfish_OS-5.1.0.11-Sailfish_SDK_Tooling-i486.tar.7z
+[R20]: https://releases.sailfishos.org/sdk/targets/Sailfish_OS-5.1.0.11-Sailfish_SDK_Target-aarch64.tar.7z
+[R21]: https://releases.sailfishos.org/sdk/installers/3.5.7.deprecated/Sailfish_OS-Jolla_SDK-4.1.0.24-Platform_SDK_Chroot-i486.tar.bz2
+[R22]: https://releases.sailfishos.org/sdk/targets/
+[R23]: https://docs.sailfishos.org/Tools/Platform_SDK/Target_Installation/
+[R24]: https://github.com/SailfishOS-MI-A2/android_device_xiaomi_jasmine_sprout/blob/57f3197fb6c4fc79e3463f09a77d2830a756fc88/BoardConfig.mk
+[R25]: https://github.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/blob/cc45c4986a55cafe441f7959803b7828e5ed712a/BoardConfigCommon.mk
+[R26]: https://github.com/SailfishOS-MI-A2/android_device_xiaomi_jasmine_sprout/blob/57f3197fb6c4fc79e3463f09a77d2830a756fc88/rootdir/etc/fstab.qcom
+[R27]: https://github.com/SailfishOS-MI-A2/droid-config-jasmine_sprout/blob/c4ef076f0cf5008cb59a370ed1086eacada2bdca/sparse/var/lib/flash-partition/device-info

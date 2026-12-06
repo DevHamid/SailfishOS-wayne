@@ -6,9 +6,9 @@ timezone --utc UTC
 part / --size=4096 --fstype=ext4
 repo --name=locked-wayne --baseurl=file://@INPUTS@/repo --gpgkey=file://@INPUTS@/RPM-GPG-KEY-wayne
 %packages
-sailfish-release
+sailfish-version
 systemd
-bash
+gnu-bash
 util-linux
 shadow-utils
 droid-hal-wayne

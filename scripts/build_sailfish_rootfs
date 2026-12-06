@@ -15,6 +15,13 @@ REPO=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(REPO/".github/scripts"))
 from prepare_wayne_rootfs import prepare
 
+# Names are the wayne recipe contract, not a claim that published RPMs exist.
+ADAPTATION_NEVRAS={
+    "droid_hal_nevra":"droid-hal-wayne",
+    "droid_config_nevra":"droid-config-wayne",
+    "droid_hal_version_nevra":"droid-hal-version-wayne",
+}
+
 
 def digest(path):
     h=hashlib.sha256()
@@ -33,6 +40,14 @@ def blockers(lock,ks):
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){3}",str(lock.get("release"))): errors.append("exact Sailfish release unresolved")
     sdk=lock.get("sdk",{})
     if not sha(sdk.get("sha256")) or not str(sdk.get("url","")).startswith("https://"): errors.append("official Platform SDK URL/SHA256 unresolved")
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){3}",str(sdk.get("version"))): errors.append("sdk.version unresolved (Platform SDK release, separate from rootfs release)")
+    repositories=lock.get("repositories",[])
+    if not isinstance(repositories,list): repositories=[]
+    for role in ("base","adaptation"):
+        matches=[r for r in repositories if isinstance(r,dict) and r.get("role")==role]
+        if not matches or any(not str(r.get("url") or "").startswith("https://") or
+                              not sha(r.get("repomd_sha256")) for r in matches):
+            errors.append(f"repositories.{role} unresolved: original HTTPS RPM baseurl + repomd SHA256 required; common HW repo is not a device HAL repo")
     if lock.get("kickstart_sha256")!=digest(ks): errors.append("kickstart hash differs from reviewed lock")
     files=lock.get("files",{})
     if not files or not all(sha(h) for h in files.values()): errors.append("complete RPM/repodata/signing-key snapshot hashes unresolved")
@@ -42,8 +57,17 @@ def blockers(lock,ks):
     for key in ("android_manifest_sha256","vendor_snapshot_sha256","firmware_snapshot_sha256"):
         if not sha(lock.get("tuple",{}).get(key)): errors.append(f"tuple.{key} unresolved")
     if not re.fullmatch(r"[0-9a-f]{40}",str(lock.get("tuple",{}).get("kernel_commit"))): errors.append("kernel commit unresolved")
-    if not str(lock.get("tuple",{}).get("droid_hal_nevra") or "").startswith("droid-hal-wayne-"): errors.append("exact wayne droid-hal NEVRA unresolved")
-    required={"systemd","sailfish-release","droid-hal-wayne","droid-config-wayne","droid-hal-version-wayne"}
+    bsp=lock.get("tuple",{})
+    for key in ("android_version","hybris_branch","kernel_version","vendor_source","firmware_source"):
+        if not isinstance(bsp.get(key),str) or not bsp[key].strip(): errors.append(f"tuple.{key} unresolved: supply the qualified wayne Android/kernel/vendor/firmware identity, not a jasmine assumption")
+    for key in ("android_manifest_url","kernel_repo"):
+        if not str(bsp.get(key) or "").startswith("https://"): errors.append(f"tuple.{key} unresolved: original HTTPS source required")
+    if not sha(bsp.get("kernel_config_sha256")): errors.append("tuple.kernel_config_sha256 unresolved: hash the resolved, patched CI kernel config")
+    for key,name in ADAPTATION_NEVRAS.items():
+        arches="aarch64" if key=="droid_hal_nevra" else "(?:aarch64|noarch)"
+        if not re.fullmatch(re.escape(name)+r"-[0-9]+:[^:\s/]+-[^:\s/]+\."+arches,str(bsp.get(key))):
+            errors.append(f"tuple.{key} unresolved: exact {name}-EPOCH:VERSION-RELEASE.ARCH required (no published wayne RPM identified)")
+    required={"systemd","sailfish-version","droid-hal-wayne","droid-config-wayne","droid-hal-version-wayne"}
     if not required.issubset(set(lock.get("required_packages",[]))): errors.append("required base/adaptation package set incomplete")
     return errors
 
@@ -60,11 +84,18 @@ def verify_inputs(lock,inputs):
     origin=json.loads((inputs/"provenance.json").read_text())
     if origin.get("release")!=lock["release"]: raise ValueError("snapshot release mismatch")
     if origin.get("tuple")!=lock["tuple"]: raise ValueError("snapshot adaptation tuple mismatch")
+    if origin.get("repositories")!=lock["repositories"]: raise ValueError("snapshot original repositories/repomd identities mismatch")
     for path,h in actual.items():
         if path.endswith(".rpm"):
             record=origin.get("rpm_origins",{}).get(path,{})
             if record.get("sha256")!=h or not str(record.get("url","")).startswith("https://"):
                 raise ValueError(f"original RPM URL/digest missing: {path}")
+
+
+def verify_adaptation_tuple(lock,installed_nevras):
+    for key in ADAPTATION_NEVRAS:
+        if lock["tuple"][key] not in installed_nevras:
+            raise ValueError(f"tuple.{key} does not match installed RPM")
 
 
 def main():
@@ -86,6 +117,12 @@ def main():
           "network":"none; pre-staged PC downloads only","downloads":"none; full SDK/RPM snapshot is large/slow and must be downloaded to PC first"}
     if a.inputs and not errors: verify_inputs(lock,a.inputs.resolve())
     if a.dry_run:
+        # Observations explain missing inputs; never promote candidates into lock.
+        report=json.loads((REPO/"rootfs/upstream-sources.json").read_text())
+        plan["upstream_findings"]={"report":"rootfs/upstream-sources.json",**{
+            key:report[key] for key in ("latest_upstream","donor_prerelease",
+                                       "device_hal_rpm_repository","sdk_candidates")}}
+        plan["unblock_requirements"]=report["unblock_requirements"]
         print(json.dumps(plan,indent=2));return
     if errors: raise ValueError("unresolved provenance: "+"; ".join(errors))
     if os.environ.get("GITHUB_ACTIONS")!="true": raise ValueError("real builds allowed ONLY in GitHub Actions; use --dry-run here")
@@ -127,7 +164,7 @@ def main():
     records=[line.split() for line in installed.splitlines()]
     names={row[0] for row in records}
     if not set(lock["required_packages"]).issubset(names): raise ValueError("real base/adaptation RPMs missing from MIC output")
-    if lock["tuple"]["droid_hal_nevra"] not in {row[1] for row in records}: raise ValueError("droid-hal tuple does not match installed RPM")
+    verify_adaptation_tuple(lock,{row[1] for row in records})
     for unit in (root/"usr/lib/systemd/system/droid-hal-init.service",root/"lib/systemd/system/droid-hal-init.service"):
         if unit.is_file(): break
     else: raise ValueError("adaptation has no real droid-hal-init systemd startup unit")

@@ -1,0 +1,322 @@
+{
+  "schema": 1,
+  "observed_on": "2026-12-06",
+  "qualified_for_wayne": false,
+  "verdict": "Source-based wayne adaptation is plausible; CI cannot currently assemble a qualified bootable rootfs from a resolved existing device-HAL RPM set. Keep build locked off.",
+  "latest_upstream": {
+    "release": "5.2.0.22",
+    "name": "Finlayson",
+    "released_to_all": "2026-10-26",
+    "url": "https://forum.sailfishos.org/t/release-notes-finlayson-5-2-0-22/35632/1",
+    "previous_5_1_release": "5.1.0.11",
+    "previous_released_to_all": "2026-06-16",
+    "previous_url": "https://forum.sailfishos.org/t/release-notes-pispala-5-1-0-11/29751"
+  },
+  "donor_prerelease": {
+    "device": "jasmine_sprout",
+    "release": "4.1.0.24",
+    "tag": "20210726",
+    "title": "Build 20210726 (non-booting)",
+    "status": "non-booting",
+    "prerelease": true,
+    "url": "https://github.com/SailfishOS-MI-A2/Releases/releases/tag/20210726",
+    "archive_url": "https://github.com/SailfishOS-MI-A2/Releases/releases/download/20210726/sailfishos-4.1.0.24-20210726-jasmine_sprout-shou.zip",
+    "published_sha256": "0684d9e03628072648162b664a00b02d6523e03ad9da50a6a2f5336ac0c92ec7",
+    "checksum_url": "https://github.com/SailfishOS-MI-A2/Releases/releases/download/20210726/sailfishos-4.1.0.24-20210726-jasmine_sprout-shou.zip.sha256sum",
+    "android_base_asset_url": "https://github.com/SailfishOS-MI-A2/Releases/releases/download/20210726/lineage-17.1-20210724-UNOFFICIAL-jasmine_sprout.zip",
+    "validation": "GitHub API asset inventory and small SHA256 sidecar only; archives NOT downloaded, extracted, verified or booted; a published checksum is not local verification."
+  },
+  "donor_latest_non_prerelease": {
+    "release": "4.0.1.48",
+    "tag": "20210323",
+    "status": "First preview aarch64 build; not wayne-qualified",
+    "url": "https://github.com/SailfishOS-MI-A2/Releases/releases/tag/20210323",
+    "archive_url": "https://github.com/SailfishOS-MI-A2/Releases/releases/download/20210323/sailfishos-4.0.1.48-20210323-jasmine_sprout-shouko.zip"
+  },
+  "donor_maintenance": "Inspected organization repositories archived; GitHub UI reports archived 2023-08-01. Adaptation/source pushes inspected are from 2021. No current 5.1/5.2 jasmine_sprout port was found; this is a bounded search result, not proof none exists.",
+  "donor_source_pins": [
+    {
+      "repository": "https://github.com/SailfishOS-MI-A2/env",
+      "branch": "aarch64",
+      "commit": "0711e5133e1f6579a9032a18f2df4fafb4625f94"
+    },
+    {
+      "repository": "https://github.com/SailfishOS-MI-A2/droid-hal-version-jasmine_sprout",
+      "branch": "master",
+      "commit": "3aa4ed076440ce90c5a744d17b710ed5b378ebfd"
+    },
+    {
+      "repository": "https://github.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common",
+      "branch": "hybris-17.1",
+      "commit": "0be0d6ae0d709254ae6d157d83994e925aef5278"
+    },
+    {
+      "repository": "https://github.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common",
+      "branch": "hybris-17.1",
+      "commit": "cc45c4986a55cafe441f7959803b7828e5ed712a"
+    },
+    {
+      "repository": "https://github.com/SailfishOS-MI-A2/android_vendor_xiaomi_wayne",
+      "branch": "hybris-16.0",
+      "commit": "bc15cac572d7166db9a7660597fff2004adb8dfa"
+    },
+    {
+      "repository": "https://github.com/SailfishOS-MI-A2/android_vendor_xiaomi_wayne-common",
+      "branch": "hybris-17.1",
+      "commit": "bd4ea2b3a2765ea19bbf8a80f07f2f28e99bbe02"
+    },
+    {
+      "repository": "https://github.com/SailfishOS-MI-A2/android_vendor_xiaomi_sdm660-common",
+      "branch": "hybris-17.1",
+      "commit": "9f043ac4155a35c960090ee818e811dce0471ffd"
+    },
+    {
+      "repository": "https://github.com/SailfishOS-MI-A2/android_vendor_xiaomi_jasmine_sprout",
+      "branch": "hybris-17.1",
+      "commit": "898bea267c31eb0ea90867192968b790d106fa26"
+    },
+    {
+      "repository": "https://github.com/SailfishOS-MI-A2/droid-hal-jasmine_sprout",
+      "branch": "hybris-17.1",
+      "commit": "2ef7f25fef0e8812f4128cab2ee071a52f721e19"
+    },
+    {
+      "repository": "https://github.com/SailfishOS-MI-A2/droid-config-jasmine_sprout",
+      "branch": "hybris-17.1",
+      "commit": "c4ef076f0cf5008cb59a370ed1086eacada2bdca"
+    },
+    {
+      "repository": "https://github.com/SailfishOS-MI-A2/local_manifests",
+      "branch": "hybris-17.1",
+      "commit": "bf73f2e3dad55c59512a123acb633f4413eda53b"
+    },
+    {
+      "repository": "https://github.com/SailfishOS-MI-A2/android_kernel_xiaomi_sdm660",
+      "branch": "hybris-17.1",
+      "commit": "23caa3a67c005f0ed156bc98ad2f3f0bc3c28907"
+    },
+    {
+      "repository": "https://github.com/SailfishOS-MI-A2/android_device_xiaomi_jasmine_sprout",
+      "branch": "hybris-17.1",
+      "commit": "57f3197fb6c4fc79e3463f09a77d2830a756fc88"
+    }
+  ],
+  "donor_submodules": {
+    "droid_hal_device": "239ee47603e0c9030f23ec5aae6452673241302f",
+    "droid_hal_configs": "c8280ec75ca7e2fe412918089be066555f87fb4c",
+    "droid_hal_version": "8f869d7aa4e7d541f14c63afed71589d45939197"
+  },
+  "donor_package_names_from_pattern": [
+    "droid-hal-jasmine_sprout",
+    "droid-hal-jasmine_sprout-img-boot",
+    "droid-hal-jasmine_sprout-kernel-modules",
+    "droid-config-jasmine_sprout-sailfish",
+    "droid-config-jasmine_sprout-pulseaudio-settings",
+    "droid-config-jasmine_sprout-policy-settings",
+    "droid-config-jasmine_sprout-preinit-plugin",
+    "droid-config-jasmine_sprout-flashing",
+    "droid-config-jasmine_sprout-bluez5",
+    "droid-hal-version-jasmine_sprout"
+  ],
+  "device_hal_rpm_repository": null,
+  "device_hal_obs_project": null,
+  "device_hal_nevras": null,
+  "device_hal_search": "GitHub repository and code searches for jasmine_sprout/droid-hal/droid-config and mer-hybris; archived donor KS/pattern/spec/manifest; no standalone RPM assets among donor release assets. Public nemo:devel:hw:xiaomi and home OBS indices had no matching jasmine/wayne or inspected maintainer entries. OBS web search returned 401, so not an exhaustive authenticated OBS search.",
+  "forum_searches": [
+    {
+      "url": "https://forum.sailfishos.org/search.json?q=jasmine_sprout",
+      "finding": "posts empty"
+    },
+    {
+      "url": "https://forum.sailfishos.org/search.json?q=%22Mi%20A2%22",
+      "finding": "one unrelated list-of-old-phones topic, not a port release"
+    },
+    {
+      "url": "https://forum.sailfishos.org/t/mainline-kernel-support-for-snapdragon-660-and-630/2255",
+      "finding": "mainline SDM630/660 discussion, not droid-hal RPM coordinates"
+    },
+    {
+      "url": "https://forum.sailfishos.org/t/community-hardware-adaptations/14081",
+      "finding": "no jasmine_sprout/Mi A2 entry in inspected community table"
+    }
+  ],
+  "sdk_candidates": [
+    {
+      "platform_version": "5.1.0.11",
+      "sdk_installer_version": "3.13.5",
+      "url": "https://releases.sailfishos.org/sdk/installers/3.13.5/Sailfish_OS-5.1.0.11-Platform_SDK_Chroot-i486.tar.bz2",
+      "sha256": null,
+      "tooling_url": "https://releases.sailfishos.org/sdk/targets/Sailfish_OS-5.1.0.11-Sailfish_SDK_Tooling-i486.tar.7z",
+      "target_url": "https://releases.sailfishos.org/sdk/targets/Sailfish_OS-5.1.0.11-Sailfish_SDK_Target-aarch64.tar.7z",
+      "validation": "Directory links and HEAD 200 only; no SDK/tooling/target archives downloaded or executed; only MD5 sidecars advertised, no trusted SHA256 acquired."
+    },
+    {
+      "platform_version": "4.1.0.24",
+      "sdk_installer_version": "3.5.7.deprecated",
+      "url": "https://releases.sailfishos.org/sdk/installers/3.5.7.deprecated/Sailfish_OS-Jolla_SDK-4.1.0.24-Platform_SDK_Chroot-i486.tar.bz2",
+      "sha256": null,
+      "tooling_url": "https://releases.sailfishos.org/sdk/targets/Sailfish_OS-4.1.0.24-Sailfish_SDK_Tooling-i486.tar.7z",
+      "target_url": "https://releases.sailfishos.org/sdk/targets/Sailfish_OS-4.1.0.24-Sailfish_SDK_Target-aarch64.tar.7z",
+      "validation": "Directory links and HEAD 200 only; no SDK/tooling/target archives downloaded or executed; only MD5 sidecars advertised, no trusted SHA256 acquired."
+    }
+  ],
+  "rpm_metadata_observations": [
+    {
+      "repo": "https://releases.jolla.com/releases/4.1.0.24/jolla/aarch64/",
+      "repomd_sha256": "88ded4956eaf5c891d6ea097346b9e1333273fb8ba4963f43e1148121766180b",
+      "primary_url": "https://releases.jolla.com/releases/4.1.0.24/jolla/aarch64/repodata/ed1ffba1f5727661a92ce9fb067301e875e11d7203b1ba99d30c57e0cd2dc39a-primary.xml.gz",
+      "primary_sha256": "ed1ffba1f5727661a92ce9fb067301e875e11d7203b1ba99d30c57e0cd2dc39a",
+      "package_count": 4268,
+      "matches": [
+        {
+          "name": "gnu-bash",
+          "nevra": "gnu-bash-0:5.0.18+git1-1.2.1.jolla.aarch64",
+          "url": "https://releases.jolla.com/releases/4.1.0.24/jolla/aarch64/oss/aarch64/gnu-bash-5.0.18+git1-1.2.1.jolla.aarch64.rpm",
+          "sha256": "b06f7471025e18eb94aabd806f6d866df477a6f96d04aac9bccb52fa906c5e57"
+        },
+        {
+          "name": "shadow-utils",
+          "nevra": "shadow-utils-0:4.8.1+git1-1.2.5.jolla.aarch64",
+          "url": "https://releases.jolla.com/releases/4.1.0.24/jolla/aarch64/oss/aarch64/shadow-utils-4.8.1+git1-1.2.5.jolla.aarch64.rpm",
+          "sha256": "423a8f74c6a7fc77400947f846bd06152be0cfe1e63033ebf8563be8c9a9067a"
+        },
+        {
+          "name": "systemd",
+          "nevra": "systemd-0:238+git4-1.4.8.jolla.aarch64",
+          "url": "https://releases.jolla.com/releases/4.1.0.24/jolla/aarch64/oss/aarch64/systemd-238+git4-1.4.8.jolla.aarch64.rpm",
+          "sha256": "8dce750f154c0fa4a5836c32182a385c86598a0c449105d4ba8d9d3eddae7968"
+        },
+        {
+          "name": "util-linux",
+          "nevra": "util-linux-0:2.33+git2-1.2.4.jolla.aarch64",
+          "url": "https://releases.jolla.com/releases/4.1.0.24/jolla/aarch64/oss/aarch64/util-linux-2.33+git2-1.2.4.jolla.aarch64.rpm",
+          "sha256": "eeeb4ca2a2be4ace5ba3ee6e80caf1e8c9ac89af9f10b3767039de20dd818c9b"
+        }
+      ],
+      "validation": "repomd GET 200; compressed primary checksum verified against repomd; no RPM payload/signature or dependency solution verified"
+    },
+    {
+      "repo": "https://releases.jolla.com/releases/5.1.0.11/jolla/aarch64/",
+      "repomd_sha256": "776fce53d22ddcef5f9294030abf0873da9dab53b5c43553e4696f9fe16f8acc",
+      "primary_url": "https://releases.jolla.com/releases/5.1.0.11/jolla/aarch64/repodata/e11ef69f8ec65d96a88dbe29e1f8491e5fcddd1ee8faa0629eeea4591487a495-primary.xml.gz",
+      "primary_sha256": "e11ef69f8ec65d96a88dbe29e1f8491e5fcddd1ee8faa0629eeea4591487a495",
+      "package_count": 4307,
+      "matches": [
+        {
+          "name": "gnu-bash",
+          "nevra": "gnu-bash-0:5.0.18+git2-1.6.7.jolla.aarch64",
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/aarch64/oss/aarch64/gnu-bash-5.0.18+git2-1.6.7.jolla.aarch64.rpm",
+          "sha256": "298136960d2a4ed126a4040e2ba5122ecaa005a378394f81e0386e315d04b456"
+        },
+        {
+          "name": "shadow-utils",
+          "nevra": "shadow-utils-0:4.16+git2-1.9.2.jolla.aarch64",
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/aarch64/oss/aarch64/shadow-utils-4.16+git2-1.9.2.jolla.aarch64.rpm",
+          "sha256": "34baecd1845474b35434c3ccc7a875f7139d56fe8c87fa776d80704fde274465"
+        },
+        {
+          "name": "systemd",
+          "nevra": "systemd-0:238+git26-1.16.3.jolla.aarch64",
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/aarch64/oss/aarch64/systemd-238+git26-1.16.3.jolla.aarch64.rpm",
+          "sha256": "ad0e27c081692ba5f6e695162b1039c54bf1a84724d9976564f357c82ca3a4f0"
+        },
+        {
+          "name": "util-linux",
+          "nevra": "util-linux-0:2.40.2+git2-1.14.2.jolla.aarch64",
+          "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/aarch64/oss/aarch64/util-linux-2.40.2+git2-1.14.2.jolla.aarch64.rpm",
+          "sha256": "06bdeb9a76edb288981b2437f74f3779270d428ad0dd58ba31e0be01ed3bbe90"
+        }
+      ],
+      "validation": "repomd GET 200; compressed primary checksum verified against repomd; no RPM payload/signature or dependency solution verified"
+    },
+    {
+      "repo": "https://releases.jolla.com/releases/5.2.0.22/jolla/aarch64/",
+      "repomd_sha256": "d0d733df4cf9670818ec75b061ed22c20085dd0b3335008cbae5bd3cf941f090",
+      "primary_url": "https://releases.jolla.com/releases/5.2.0.22/jolla/aarch64/repodata/1e21dcf68cd4b98fe2555ecc5509b957a1446ba3a1565c8edf01ebbcd0f37ee4-primary.xml.gz",
+      "primary_sha256": "1e21dcf68cd4b98fe2555ecc5509b957a1446ba3a1565c8edf01ebbcd0f37ee4",
+      "package_count": 3759,
+      "matches": [
+        {
+          "name": "gnu-bash",
+          "nevra": "gnu-bash-0:5.0.18+git2-1.6.8.jolla.aarch64",
+          "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/aarch64/oss/aarch64/gnu-bash-5.0.18+git2-1.6.8.jolla.aarch64.rpm",
+          "sha256": "da752ffd216222a29b143acfc4134922995dd67e59138a1649bb3a73fb729980"
+        },
+        {
+          "name": "shadow-utils",
+          "nevra": "shadow-utils-0:4.16+git2-1.9.3.jolla.aarch64",
+          "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/aarch64/oss/aarch64/shadow-utils-4.16+git2-1.9.3.jolla.aarch64.rpm",
+          "sha256": "82f64309fbdfee5e51dba06414d8b327c3e25c6d18d7fdde71aadb3dc4244d0d"
+        },
+        {
+          "name": "systemd",
+          "nevra": "systemd-0:238+git26-1.16.4.jolla.aarch64",
+          "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/aarch64/oss/aarch64/systemd-238+git26-1.16.4.jolla.aarch64.rpm",
+          "sha256": "0ac36b32bfbde1a1b94ddcee422c3f432dba82291d3d175d6be40efb522cdb71"
+        },
+        {
+          "name": "util-linux",
+          "nevra": "util-linux-0:2.40.2+git2-1.14.3.jolla.aarch64",
+          "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/aarch64/oss/aarch64/util-linux-2.40.2+git2-1.14.3.jolla.aarch64.rpm",
+          "sha256": "07b10c91c3c715c35e61274462f8d0c1a2ca75253a7ea0543d53ffea75c23fec"
+        }
+      ],
+      "validation": "repomd GET 200; compressed primary checksum verified against repomd; no RPM payload/signature or dependency solution verified"
+    },
+    {
+      "repo": "https://repo.sailfishos.org/obs/nemo:/devel:/hw:/common/sailfish_latest_aarch64/",
+      "repomd_sha256": "01464996dd28f723c5ff793c1fa28b2b964cebc14bd4280e5c6728aef081b397",
+      "primary_url": "https://repo.sailfishos.org/obs/nemo:/devel:/hw:/common/sailfish_latest_aarch64/repodata/94aebcfa3f61c53bd2fe1229e929c1d8901695ef37b0dacb71d70b718fe1cdbb-primary.xml.gz",
+      "primary_sha256": "94aebcfa3f61c53bd2fe1229e929c1d8901695ef37b0dacb71d70b718fe1cdbb",
+      "package_count": 44,
+      "matches": [],
+      "validation": "repomd GET 200; compressed primary checksum verified against repomd; no RPM payload/signature or dependency solution verified"
+    }
+  ],
+  "base_5_1_repositories": [
+    "https://releases.jolla.com/releases/5.1.0.11/jolla/aarch64/",
+    "https://releases.jolla.com/releases/5.1.0.11/hotfixes/aarch64/",
+    "https://releases.jolla.com/features/5.1.0.11/customers/jolla/aarch64/",
+    "https://releases.jolla.com/jolla-apps/5.1.0.11/aarch64/"
+  ],
+  "base_5_1_release_package": {
+    "name": "sailfish-version",
+    "version": {
+      "epoch": "0",
+      "ver": "5.1.0",
+      "rel": "1.13.11.jolla"
+    },
+    "url": "https://releases.jolla.com/releases/5.1.0.11/jolla/aarch64/non-oss/noarch/sailfish-version-5.1.0-1.13.11.jolla.noarch.rpm",
+    "provides": [
+      "config(sailfish-version)",
+      "sailfish-version"
+    ]
+  },
+  "unblock_requirements": [
+    {
+      "id": "release-sdk",
+      "supply": "Choose an exact rootfs release and qualified Platform SDK version; set release and sdk.version/url/sha256. 5.1.0.11 has SDK installer 3.13.5 with published matching target/tooling URLs below; their SHA256 values remain unacquired. The 4.1.0.24 donor lane has SDK 3.5.7.deprecated, but its newest handset image is explicitly non-booting. Neither lane is approved. 5.2.0.22 is latest upstream, not a qualified wayne target. Require Python >=3.9 for this recipe inside the MIC environment, plus ARM64 execution support; verify rather than assume the SDK supplies these."
+    },
+    {
+      "id": "device-hal-rpms",
+      "supply": "Supply the real adaptation RPM baseurl or OBS project + target, repomd SHA256, signing key/fingerprint and exact NEVRAs/artifact URLs/digests for droid-hal-wayne, droid-config-wayne and droid-hal-version-wayne; none was located publicly. If using a donor, obtain its corresponding signed droid-hal-jasmine_sprout, droid-config-jasmine_sprout and droid-hal-version-jasmine_sprout RPMs with complete dependencies and rebuild/review wayne-specific config. Donor pattern names droid-hal-jasmine_sprout-img-boot and droid-hal-jasmine_sprout-kernel-modules too, not a standalone droid-hal-img-boot package. Never install donor boot/flashing/slot-switching hooks or treat droid-fake-crypt as userdata decryption."
+    },
+    {
+      "id": "base-snapshot",
+      "supply": "Set repositories entries with role base/adaptation, HTTPS source baseurl and repomd_sha256; stage a complete dependency-solved signed aarch64/noarch snapshot. Lock every RPM/repodata/key/provenance byte in files and every original RPM HTTPS URL/hash in provenance.json. Copy repositories and tuple exactly into provenance.json. The common OBS project nemo:devel:hw:common is real but contains no jasmine_sprout or wayne device HAL in the inspected primary metadata. Use sailfish-version (not the nonexistent sailfish-release requirement) and explicit gnu-bash. Validate release identity and signatures, not just URL reachability."
+    },
+    {
+      "id": "wayne-bsp",
+      "supply": "Supply tuple.android_version, hybris_branch, android_manifest_url plus SHA256 of fully resolved repo manifest -r, kernel_repo/version/commit and patched resolved kernel_config_sha256, vendor_source and firmware_source plus snapshot SHA256s, and all three wayne adaptation NEVRAs. The archived donor uses Android 10/hybris-17.1, kernel 4.4.247 at 23caa3a67c005f0ed156bc98ad2f3f0bc3c28907, A/B + recovery-as-boot + slotselect. Wayne is A-only (boot p58, recovery p59, vendor p62, userdata p64); current boot workflow uses custom 4.19.325 and saved Android vendor capture is Android 15. No compatible mixed tuple has been demonstrated. Shared wayne-common/SDM660 sources reduce porting work, not these gates."
+    },
+    {
+      "id": "actions-launcher",
+      "supply": "After inputs qualify and lock status is reviewed/locked, implement/review a separate disposable Actions SDK/rootfs launcher (current sfos-build.yml remains boot-only), verify/archive SDK bytes and sdk-chroot identity, make Python >=3.9 and MIC/rpm/rpmkeys/unshare/ARM64 emulation available, mount staged snapshot read-only and keep MIC network-isolated. For rebuilding HAL RPMs acquire matching SDK tooling + aarch64 target hashes first. Do not dispatch a release; no CI is justified while provenance is unresolved."
+    },
+    {
+      "id": "device-acceptance",
+      "supply": "Separate from CI assembly: preserve off-device boot backup/recovery, current trusted userdata crypto evidence and no-replay/read-only fscrypt gates. Encrypted or unknown /data is a hard stop requiring reviewed non-destructive storage/decryption engineering; never format userdata. Provision the same private authenticated rescue credentials/static helpers as the boot ramdisk; first prove real systemd PID1, mount topology and authenticated USB ACM logs before enabling HAL/radio, then optionally qualify key-only SSH. No handset boot is claimed."
+    }
+  ],
+  "safety": "Research only: no local kernel/HAL/rootfs build, large artifact downloads, CI dispatch, release, phone connection, flashing or userdata formatting."
+}

@@ -5,6 +5,7 @@
   "release": null,
   "arch": "aarch64",
   "sdk": {
+    "version": null,
     "url": null,
     "sha256": null
   },
@@ -13,21 +14,43 @@
     "droid-hal-device": "775f6c05123ca7e58422df1fcfd51943eb56920f",
     "hybris-boot": "a456e5c89d1110da18314dc1f7a4b5712fc5279c"
   },
-  "kickstart_sha256": "3c3c5484b2a59849afcb014ac82decb6e091602f5f9f2d89090bf07b970a2062",
+  "kickstart_sha256": "1cb2642bafd99583143ff36965a212b154229b968e83825e687e06df1d881a7a",
   "files": {},
   "tuple": {
     "android_manifest_sha256": null,
     "kernel_commit": null,
     "vendor_snapshot_sha256": null,
     "firmware_snapshot_sha256": null,
-    "droid_hal_nevra": null
+    "droid_hal_nevra": null,
+    "android_version": null,
+    "hybris_branch": null,
+    "android_manifest_url": null,
+    "kernel_repo": null,
+    "kernel_version": null,
+    "kernel_config_sha256": null,
+    "vendor_source": null,
+    "firmware_source": null,
+    "droid_config_nevra": null,
+    "droid_hal_version_nevra": null
   },
   "required_packages": [
-    "sailfish-release",
+    "sailfish-version",
     "systemd",
     "droid-hal-wayne",
     "droid-config-wayne",
     "droid-hal-version-wayne"
   ],
-  "notes": "References are real source commits, not proof of a compatible BSP. Populate release, SDK hash, complete signed RPM+repodata+key snapshot file hashes and exact donor tuple after review. No release/checksum is fabricated."
+  "notes": "Unresolved build inputs stay null. rootfs/upstream-sources.json records observed public coordinates, NOT approved pins or proof of BSP compatibility. Supply the exact Platform SDK version/hash, source repositories + repomd hashes, resolved Android/kernel/vendor/firmware tuple and all three wayne adaptation NEVRAs after review. No release, RPM version or checksum is fabricated.",
+  "repositories": [
+    {
+      "role": "base",
+      "url": null,
+      "repomd_sha256": null
+    },
+    {
+      "role": "adaptation",
+      "url": null,
+      "repomd_sha256": null
+    }
+  ]
 }
