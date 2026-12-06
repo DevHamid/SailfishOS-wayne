@@ -1,10 +1,16 @@
 name: kernel-config-validate
 
 # Phase 0 proof: validate that the hybris + Waydroid defconfig fragment
-# applies cleanly to the wayne 4.19 tree and that every added symbol
-# resolves to =y in the real build .config.
+# applies cleanly to the wayne 4.19 tree, that every added symbol resolves
+# to =y, and that the tree still builds.
 #
-# Runs on the free tier (ubuntu-latest, 14 GB). A kernel build fits easily.
+# IMPORTANT: this mirrors the proven Kernel_Action build environment.
+# Do NOT use ubuntu-latest / distro clang — the 4.19 Kconfig $(shell … if …)
+# macros and the ZyCromerZ clang bring-up require this exact toolchain.
+#   runner:    ubuntu-22.04
+#   compiler:  ZyCromerZ clang 16.0.6  (CC)
+#   cross:     AOSP aarch64-linux-android-4.9 GCC  (CROSS_COMPILE)
+#   submodules: drivers/kernelsu is a git submodule — MUST fetch it.
 
 on:
   workflow_dispatch:
@@ -16,13 +22,16 @@ on:
     paths:
       - 'patches/kernel/**'
 
+env:
+  KERNEL_REPO: DevHamid/LKGeek_sdm660
+  KERNEL_BRANCH: adios-wayne
+  DEFCONFIG: vendor/wayne-oss-perf_defconfig
+  CLANG_URL: https://github.com/ZyCromerZ/Clang/releases/download/16.0.6-20260807-release/Clang-16.0.6-20260807.tar.gz
+  GCC64_URL: https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/refs/tags/android-12.1.0_r27.tar.gz
+
 jobs:
   validate:
-    runs-on: ubuntu-latest
-    env:
-      KERNEL_REPO: DevHamid/LKGeek_sdm660
-      KERNEL_BRANCH: adios-wayne
-      DEFCONFIG: vendor/wayne-oss-perf_defconfig
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout this repo (has the fragment)
         uses: actions/checkout@v4
@@ -30,40 +39,56 @@ jobs:
       - name: Install build deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            build-essential bc bison flex libssl-dev libelf-dev \
-            clang llvm lld ccache python3
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev \
+            build-essential ccache python3 device-tree-compiler lzop
 
-      - name: Fetch kernel tree (shallow)
+      - name: Fetch kernel tree + submodules (shallow)
         run: |
-          git clone --depth 1 --branch "$KERNEL_BRANCH" \
+          git clone --depth 1 --branch "$KERNEL_BRANCH" --recurse-submodules --shallow-submodules \
             "https://github.com/${KERNEL_REPO}.git" kernel
           echo "KERNEL_SHA=$(git -C kernel rev-parse --short HEAD)" >> $GITHUB_ENV
+          # drivers/kernelsu is a submodule; confirm it materialised
+          ls kernel/drivers/kernelsu/Kconfig >/dev/null 2>&1 \
+            && echo "kernelsu submodule: present" \
+            || echo "::warning::kernelsu submodule missing"
 
-      - name: Show kernel version
+      - name: Download clang 16.0.6 (ZyCromerZ)
         run: |
-          grep -E "^VERSION|^PATCHLEVEL|^SUBLEVEL" kernel/Makefile
+          mkdir -p tc/clang && cd tc/clang
+          wget -q "$CLANG_URL" -O clang.tar.gz
+          tar -xzf clang.tar.gz --strip-components=1 2>/dev/null || tar -xzf clang.tar.gz
+          ./bin/clang --version | head -1
+          echo "CLANG_PATH=$GITHUB_WORKSPACE/tc/clang/bin" >> $GITHUB_ENV
+
+      - name: Download AOSP aarch64 GCC 4.9 (CROSS_COMPILE)
+        run: |
+          mkdir -p tc/gcc64 && cd tc/gcc64
+          wget -q "$GCC64_URL" -O gcc.tar.gz
+          tar -xzf gcc.tar.gz
+          ls bin/aarch64-linux-android-gcc >/dev/null 2>&1 \
+            && echo "gcc-4.9 cross: ok" || echo "::warning::gcc cross not found"
+          echo "GCC_PATH=$GITHUB_WORKSPACE/tc/gcc64/bin" >> $GITHUB_ENV
 
       - name: Append hybris+Waydroid fragment to defconfig
         run: |
           DEF="kernel/arch/arm64/configs/${DEFCONFIG}"
           cp "$DEF" "${DEF}.orig"
-          # strip comment header lines from the fragment, keep CONFIG_ lines
           grep -E "^CONFIG_" patches/kernel/wayne-4.19-hybris-waydroid.config >> "$DEF"
-          echo "--- appended lines ---"
+          echo "--- appended ---"
           grep -E "^CONFIG_" patches/kernel/wayne-4.19-hybris-waydroid.config
-          echo "defconfig lines: $(wc -l < "$DEF")"
 
       - name: Generate .config from defconfig
         working-directory: kernel
         run: |
-          make ARCH=arm64 "${DEFCONFIG}" 2>&1 | tail -20
+          export PATH="$CLANG_PATH:$GCC_PATH:$PATH"
+          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-android- \
+            "${DEFCONFIG}" 2>&1 | tail -25
           test -f .config || { echo "::error::.config not generated"; exit 1; }
 
       - name: Verify each added symbol resolved to =y
         working-directory: kernel
         run: |
-          set -o pipefail
           FAIL=0
           for sym in SYNC SYNC_FILE SW_SYNC MEMFD_CREATE \
                      ANDROID_LOW_MEMORY_KILLER CGROUP_PIDS CGROUP_CPUACCT \
@@ -77,7 +102,6 @@ jobs:
               FAIL=1
             fi
           done
-          # sanity: the pre-existing foundation must still be on
           for sym in ANDROID_BINDER_IPC ANDROID_BINDERFS ASHMEM \
                      NAMESPACES PID_NS NET_NS VETH BRIDGE QCOM_KGSL FB_MSM_MDSS; do
             grep -qE "^CONFIG_${sym}=y" .config \
@@ -85,18 +109,20 @@ jobs:
               || { echo "::error::foundation symbol CONFIG_${sym} lost!"; FAIL=1; }
           done
           if [ "$FAIL" -ne 0 ]; then
-            echo "::error::One or more symbols did not resolve. See warnings above."
+            echo "::error::One or more symbols did not resolve. See warnings."
             exit 1
           fi
           echo "ALL SYMBOLS RESOLVED =y"
 
-      - name: Attempt full kernel build (AnyKernel-free, just bzImage/dtb)
+      - name: Build kernel (Image.gz-dtb)
         working-directory: kernel
         run: |
+          export PATH="$CLANG_PATH:$GCC_PATH:$PATH"
+          set -o pipefail
           make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- \
-            CROSS_COMPILE=aarch64-linux-gnu- -j"$(nproc)" 2>&1 | tail -40
-          echo "build exit: $?"
-        continue-on-error: true   # report but don't fail the run on toolchain quirks
+            CROSS_COMPILE=aarch64-linux-android- \
+            -j"$(nproc)" Image.gz-dtb 2>&1 | tail -50
+          ls -la arch/arm64/boot/Image.gz-dtb && echo "KERNEL BUILD OK"
 
       - name: Upload resolved config
         if: always()
@@ -104,3 +130,10 @@ jobs:
         with:
           name: wayne-oss-perf-resolved-config
           path: kernel/.config
+
+      - name: Upload kernel image
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wayne-hybris-waydroid-Image.gz-dtb
+          path: kernel/arch/arm64/boot/Image.gz-dtb
