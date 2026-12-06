@@ -60,6 +60,13 @@ Two independent prerequisites now have executable checks:
    **not** replace the successful 4.19 workflow. Current Android-15 captures are
    not automatically compatible with this older adaptation.
 
+Both observations and the first real execution result are recorded in
+[SDK runner evidence](docs/sdk-probe/runs.md): acquisition succeeded with actual
+SHA256 `7b2c351b888f6a3d1a9ff8ced5a341805d87b14f056f00e391c15e194b786e4f`;
+the complete engine probe failed on the emulator/help checks while Python 3.11.15,
+RPM 4.16.1.3 and MIC 1.0.15/backend ran successfully. Do not call that a qualified
+SDK or rootfs.
+
 The audit exposes real scaffold defects: missing common-device inheritance,
 RPM specs incorrectly parsed as Android makefiles, misplaced HAL packaging,
 missing helpers/version packaging, and overlapping old/new vendor inputs.

@@ -36,8 +36,14 @@ bridge by itself. No OS switch or flashing is needed now.
 We also removed the competing uppercase progress page's stale percentage and
 "flash it" advice. `progress.md` is now the single progress log. The technical
 README separates compiled drivers from features actually working on a phone.
-Cloud-check results will be recorded here after inspection, not inferred from
-unit tests.
+Both workers delivered their prerequisite code; **66 tests and 49 subtests pass**
+in the combined host suite. The real GitHub check then acquired the official kit,
+recorded its fingerprint and executed it on a disposable runner. Python and the
+RPM/image-builder backend work. The complete check **failed**, honestly: one
+help check used the wrong command level, and the two checked locations did not
+provide the required ARM64 emulator. We are correcting the probe and engineering
+an explicit, traceable emulator setup—not pretending an OS was built. Actual
+[run results and reports](docs/sdk-probe/runs.md) are saved for reuse.
 
 ---
 

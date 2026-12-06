@@ -1,0 +1,57 @@
+# SDK runner evidence — 2026-12-06
+
+These are actual GitHub Actions observations, separate from local unit-test
+fixtures and the production rootfs lock. Raw reports in `runs/` are preserved
+from the corresponding artifact. Neither run built a kernel, HAL RPM or rootfs,
+and neither accessed the phone.
+
+## Acquisition: succeeded
+
+- [Run 47682138334](https://github.com/DevHamid/SailfishOS-wayne/actions/runs/47682138334),
+  source `5cbb95868c9ac9081a196ba80319f5e34819ab9c`.
+- Official Platform SDK 5.1.0.11 / installer 3.13.5 URL returned HTTP 200.
+- Acquired size: **287317564 bytes**.
+- Actual archive SHA256: `7b2c351b888f6a3d1a9ff8ced5a341805d87b14f056f00e391c15e194b786e4f`.
+- [Archive report](runs/47682138334/archive.json),
+  [HTTP headers](runs/47682138334/download-headers.txt),
+  [source SHA](runs/47682138334/source-sha.txt).
+- No extraction/execution in this run. The trust basis is HTTPS acquisition and
+  recorded bytes, **not** a vendor signature or fully verified RPM snapshot.
+
+The orchestrator reviewed the fixed official URL, successful transfer/length,
+source revision and observed digest before passing that digest explicitly to the
+separate qualification run. The production lock was not approved or changed.
+
+## Unmodified engine qualification: failed, with useful execution evidence
+
+- [Run 47682254585](https://github.com/DevHamid/SailfishOS-wayne/actions/runs/47682254585),
+  same source revision and acquired archive digest.
+- The digest matched before SDK extraction/execution on the disposable runner.
+- Actual engine identity: **SailfishOS 5.1.0.11**.
+- **Passed:** Python **3.11.15**, RPM/rpmkeys **4.16.1.3**, MIC **1.0.15**, RPM/zypp
+  imports/native configuration, MIC aarch64 architecture policy and network
+  namespace creation.
+- **Failed ARM64 execution:** the probe could not select an SDK-shipped static
+  `/usr/bin/qemu-aarch64` or `/usr/bin/qemu-aarch64-static` (`StopIteration`). This
+  establishes failure at those checked paths, not exhaustive absence of all
+  possible emulator packages or locations.
+- **Failed MIC CLI assertion:** `mic create fs --help` prints plugin-local options
+  only; the probe wrongly expected create-level `--arch`/`--record-pkgs` there.
+  The matching MIC source defines them in `Creator.get_optparser()`:
+  https://github.com/sailfishos/mic/blob/95f49e49563ed76301ac6ffcded4ab624f5d6183/mic/creator.py
+- Raw [runtime report](runs/47682254585/runtime.json) and
+  [failed verdict](runs/47682254585/verdict.json). The failed verdict is preserved,
+  not rewritten into a passing result.
+
+## Engineering follow-up
+
+Correct the MIC help-level probe with a regression test, preserve both native
+emulator failures and more detailed inventory, and qualify a supported explicit
+ARM64 execution path with recorded provenance. Do not silently inject a host
+emulator and claim it shipped in the SDK. Tooling/target installation, transparent
+binfmt integration, RPM scriptlets and real image assembly remain separate tests.
+
+**Current conclusion:** the official 32-bit engine executes on the standard
+64-bit runner and has a suitable Python/RPM/MIC backend. The full tooling probe
+has **not passed**, no 5.2 target or BSP is qualified, and
+`rootfs_qualified=false` / `device_boot_tested=false` remain mandatory.

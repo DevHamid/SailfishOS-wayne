@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "url": "https://releases.sailfishos.org/sdk/installers/3.13.5/Sailfish_OS-5.1.0.11-Platform_SDK_Chroot-i486.tar.bz2",
+  "platform_release": "5.1.0.11",
+  "sha256": "7b2c351b888f6a3d1a9ff8ced5a341805d87b14f056f00e391c15e194b786e4f",
+  "bytes": 287317564,
+  "execution_authorized": false,
+  "rootfs_qualified": false,
+  "trust": "HTTPS byte observation/reviewed digest, not a vendor signature"
+}

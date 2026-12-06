@@ -18,6 +18,12 @@
 - **Candidate BSP:** Android 10 / hybris-17.1 / donor 4.4.247 is a reference lane
   only. A real LineageOS A-only wayne tree exists. Do not silently replace or mix
   the successful custom 4.19 + Android-15 inputs with it.
+- **Executed SDK probes:** acquisition run [47682138334](https://github.com/DevHamid/SailfishOS-wayne/actions/runs/47682138334)
+  succeeded, actual engine SHA256 `7b2c351b888f6a3d1a9ff8ced5a341805d87b14f056f00e391c15e194b786e4f`.
+  Qualification run [47682254585](https://github.com/DevHamid/SailfishOS-wayne/actions/runs/47682254585)
+  **failed** on native emulator selection and a wrong-level MIC help assertion;
+  Python 3.11.15, RPM 4.16.1.3, MIC 1.0.15/backend and netns executed successfully.
+  [Raw reports and follow-up](docs/sdk-probe/runs.md). Production lock unchanged.
 - **Next source gates:** repair device/product inheritance and packaging staging,
   regenerate compatible vendor inputs, close manifest/patch/submodule revisions,
   then build Android outputs and our own signed HAL/config/version RPM snapshot

@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "platform_release": "5.1.0.11",
+  "os_release": "NAME=\"Sailfish OS\"\nID=sailfishos\nVERSION=\"5.1.0.11 (Pispala)\"\nVERSION_ID=5.1.0.11\nPRETTY_NAME=\"Sailfish OS 5.1.0.11 (Pispala)\"\nSAILFISH_BUILD=11\nSAILFISH_FLAVOUR=release\nHOME_URL=\"https://sailfishos.org/\"\n",
+  "checks": {
+    "python": {
+      "returncode": 0,
+      "stdout": "3.11.15\n",
+      "stderr": "",
+      "command": [
+        "python3",
+        "-c",
+        "import platform; print(platform.python_version())"
+      ]
+    },
+    "rpm": {
+      "returncode": 0,
+      "stdout": "RPM version 4.16.1.3\n",
+      "stderr": "",
+      "command": [
+        "rpm",
+        "--version"
+      ]
+    },
+    "rpmkeys": {
+      "returncode": 0,
+      "stdout": "RPM version 4.16.1.3\n",
+      "stderr": "",
+      "command": [
+        "rpmkeys",
+        "--version"
+      ]
+    },
+    "mic_version": {
+      "returncode": 0,
+      "stdout": "[12/06 17:58:46] : mic 1.0.15 (Sailfish OS 5.1.0.11 (Pispala))\n",
+      "stderr": "",
+      "command": [
+        "mic",
+        "--version"
+      ]
+    },
+    "mic_help": {
+      "returncode": 0,
+      "stdout": "[12/06 17:58:46] : mic 1.0.15 (Sailfish OS 5.1.0.11 (Pispala))\nfs: create fs image\n\nUsage:\n    mic create(cr) fs <ksfile> [OPTS]\n\nOptions:\n    -h, --help     show this help message and exit\n    --include-src  Generate a image with source rpms included\n",
+      "stderr": "",
+      "command": [
+        "mic",
+        "create",
+        "fs",
+        "--help"
+      ]
+    },
+    "mic_backend": {
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "command": [
+        "python3",
+        "-c",
+        "import rpm, zypp; from mic.conf import configmgr; assert configmgr.create[\"pkgmgr\"] == \"zypp\"; assert not configmgr.create.get(\"runtime\")"
+      ]
+    },
+    "aarch64_policy": {
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "command": [
+        "python3",
+        "-c",
+        "from mic.utils.rpmmisc import archPolicies; assert \"aarch64\" in archPolicies"
+      ]
+    },
+    "netns": {
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "command": [
+        "unshare",
+        "--net",
+        "/bin/true"
+      ]
+    },
+    "arm64": {
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nStopIteration\n",
+      "command": [
+        "python3",
+        "-c",
+        "import os, subprocess; from mic.utils import misc; paths=['/usr/bin/qemu-aarch64','/usr/bin/qemu-aarch64-static']; q=next(p for p in paths if os.path.isfile(p) and misc.is_statically_linked(p)); subprocess.run([q,'/probe/hello-aarch64'],check=True)"
+      ]
+    }
+  }
+}
