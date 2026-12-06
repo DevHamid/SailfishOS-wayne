@@ -1,9 +1,37 @@
-# Progress — SailfishOS-wayne
+## 2026-12-06 — Cellular-data datapath (IPA) restored for real
 
-Plain-English log of what we've done, what we learned, and what's next.
-Technical detail lives in [docs/](docs/). Newest entries at the top.
+### Why this matters
+A prior session had **disabled the IPA driver** (the kernel subsystem that offloads cellular
+data) to get a clean compile. That shipped a kernel that *links* but **can't do mobile-data
+offload** — a silent gap, because a green build with the datapath config-off looks perfectly
+healthy. The daily-driver research flagged this as a top blocker: IPA **is** the data path,
+so a config-disabled IPA is a boot-only workaround, not a production kernel.
+
+### The bugs we fixed to actually compile it (3 rounds, each root-caused)
+1. **Config was still off.** Un-gating the Makefile did nothing while the config said
+   `# CONFIG_IPA is not set`. Re-enabled the whole family to upstream values
+   (`CONFIG_IPA/IPA3/RNDIS_IPA/ECM_IPA = y`).
+2. **First trace fix was a silent no-op.** The `ipa_trace.h not found` fix used
+   `EXTRA_CFLAGS`, which **4.19 kbuild ignores** — the line was written but never reached the
+   compiler. The real knob is `ccflags-y`.
+3. **Wrong directory.** The trace header lives in `ipa_v2/` and `ipa_v3/` (each `ipa.c`
+   creates trace points with its own `TRACE_INCLUDE_PATH := .`). Fixed by adding
+   `ccflags-y += -I$(srctree)/$(src)` to **each** subdir's Makefile.
+
+### Proof it's really in (not just "green")
+- Built config confirms `CONFIG_IPA=y`, `CONFIG_IPA3=y`, `CONFIG_RNDIS_IPA=y`, `CONFIG_ECM_IPA=y`.
+- Actual object files compiled: `ipa_api.o` + every datapath client — `rndis_ipa.o` (USB
+  tethering), `ecm_ipa.o` (ethernet offload), `ipa_usb.o`, `ipa_wdi3.o`/`ipa_wigig.o`/
+  `ipa_gsb.o` (Wi-Fi offload), `ipa_mhi_client.o`, `ipa_uc_offload.o`, `odu_bridge.o`.
+- Kernel grew **14,063,274 → 14,656,751 bytes** (+593 KB of real IPA code); all checksums verify.
+
+### Still honest
+Still **boot-only** (`rootfs_included: false`) and **not device-boot-tested**. Compiling the
+datapath is necessary for mobile data, not proof calls/SMS/data work — that needs the rootfs,
+HAL, and a real device test. Camera drivers remain gated (separate follow-up).
 
 ---
+
 
 ## 2026-12-06 — The flashable boot image pipeline is built on CI (milestone)
 
