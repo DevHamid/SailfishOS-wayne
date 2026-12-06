@@ -22,24 +22,19 @@
 #define FS_ENCRYPT_FL 0x00000800
 #endif
 
-/* Some host toolchains (older glibc, or -std=c11 where __STRICT_ANSI__ hides the
- * __USE_MISC/__USE_GNU exposures) do not declare the Linux MS_* mount flags from
- * <sys/mount.h>, even though this file requests _GNU_SOURCE. These are FIXED Linux
- * UAPI values (include/uapi/linux/mount.h) that never change, so define them only
- * when the system headers omit them. The #ifndef guards keep the aarch64 device
- * build (glibc/bionic, which does expose them) byte-identical. */
-#ifndef MS_MOVE
-#define MS_MOVE 8192
-#endif
-#ifndef MS_REC
-#define MS_REC 16384
-#endif
-#ifndef MS_PRIVATE
-#define MS_PRIVATE 262144
-#endif
-#ifndef MS_BIND
-#define MS_BIND 4096
-#endif
+/* Mount flags used by this helper. We deliberately do NOT use the MS_* names from
+ * <sys/mount.h>: glibc declares an UNCONDITIONAL self-referential macro (e.g.
+ * "#define MS_MOVE MS_MOVE") while gating the enum that gives it a numeric value
+ * behind __USE_MISC. Depending on the toolchain/feature macros that value may be
+ * absent even though "#ifdef MS_MOVE" is true, so "#ifndef MS_MOVE" cannot be used
+ * to supply it (the macro already exists) and using MS_MOVE can be "undeclared".
+ * These private constants hold the fixed Linux UAPI values
+ * (include/uapi/linux/mount.h) that never change, so they compile identically on
+ * the host test harness (any glibc/clang/gcc) and the aarch64 device build. */
+#define WAYNE_MS_MOVE    8192
+#define WAYNE_MS_REC     16384
+#define WAYNE_MS_PRIVATE 262144
+#define WAYNE_MS_BIND    4096
 
 static int probe(const char *path) {
     int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_DIRECTORY);
@@ -94,7 +89,7 @@ static void early_rescue(void) {
         const char *dir = live_mounts[--moved_count];
         snprintf(source, sizeof(source), "/newroot/%s", dir);
         snprintf(target, sizeof(target), "/%s", dir);
-        if (mount(source, target, NULL, MS_MOVE, NULL)) perror("restore mount");
+        if (mount(source, target, NULL, WAYNE_MS_MOVE, NULL)) perror("restore mount");
     }
     note("native switch_root failed; rollback attempted, entering authenticated rescue");
     execl("/bin/busybox", "busybox", "sh", "/etc/wayne/rescue.sh", (char *)NULL);
@@ -110,18 +105,18 @@ static int switch_root_native(void) {
         errno = EINVAL; return -1;
     }
     if (old.st_dev == new.st_dev || !S_ISDIR(new.st_mode)) { errno = EINVAL; return -1; }
-    if (mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL)) return -1;
+    if (mount(NULL, "/", NULL, WAYNE_MS_REC | WAYNE_MS_PRIVATE, NULL)) return -1;
     for (unsigned i = 0; i < sizeof(live_mounts)/sizeof(live_mounts[0]); i++) {
         char source[16], target[64], message[128];
         snprintf(source, sizeof(source), "/%s", live_mounts[i]);
         snprintf(target, sizeof(target), "/newroot/%s", live_mounts[i]);
         snprintf(message, sizeof(message), "MS_MOVE %s -> %s", source, target);
         note(message);
-        if (mount(source, target, NULL, MS_MOVE, NULL)) return -1;
+        if (mount(source, target, NULL, WAYNE_MS_MOVE, NULL)) return -1;
         moved_count++;
     }
     if (chdir("/newroot")) return -1;
-    if (mount(".", "/", NULL, MS_MOVE, NULL)) return -1;
+    if (mount(".", "/", NULL, WAYNE_MS_MOVE, NULL)) return -1;
     /* No recursive ramdisk deletion: keep the small ramdisk recoverable in this lab path.
      * Moving the mounted root to / BEFORE chroot is a real switch_root, not
      * a process merely chrooted beneath an unchanged initramfs root mount.
