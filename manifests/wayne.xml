@@ -26,5 +26,11 @@
     </project>
     <project path="external/libhybris" name="mer-hybris/libhybris" revision="2b39e63191ad931a8440517f232a5f03beb692d3" remote="wayne-github" sync-s="true" />
     <extend-project path="external/selinux_stubs" name="mer-hybris/android_external_selinux_stubs" revision="e63ed1f44eda1673f003155cbdaf146063c871a2" />
-    <!-- Deliberately absent: vendor/xiaomi/wayne (Android-10 extraction unqualified) and Wayne version spec (not present in pinned packaging). Helper projects have explicit pinned checkout declarations, not .gitmodules-only hints. -->
+    <!-- Verified additions only; existing retired donor declarations above are NOT a lineage-22.2 closure. See bsp/evidence/manifest-closure.json for the complete inherited inventory, proposed replacements and unresolved gaps. DO NOT sync/build this mixed overlay. -->
+    <project path="vendor/xiaomi/wayne" name="lineageos-sdm660/proprietary_vendor_xiaomi_wayne" revision="d31c6f6243085d0fea6947d10f1d178ced2d2512" remote="wayne-github" />
+    <project path="hardware/xiaomi" name="LineageOS/android_hardware_xiaomi" revision="f5b202281aab561d622274bcc4f9758993bbbd51" remote="wayne-github" />
+    <!-- These tooling paths already exist in the pinned base's snippets/lineage.xml. Extend, never redeclare them. Pinning does NOT qualify extraction/fixup behavior. -->
+    <extend-project path="tools/extract-utils" name="LineageOS/android_tools_extract-utils" revision="3f351b85d09ac0160ee42130dff6b0c695333b86" />
+    <extend-project path="prebuilts/extract-tools" name="LineageOS/android_prebuilts_extract-tools" revision="01a49a4fd03fcc8f7839be3b5cfd389173287662" />
+    <!-- Wayne version spec is still absent from the pinned packaging project. droidmedia android15 in the selected base does NOT resolve (HTTP 422); do not invent a replacement or equate android15-cameraproxy with the missing branch. -->
 </manifest>
