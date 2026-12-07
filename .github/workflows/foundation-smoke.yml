@@ -1,0 +1,128 @@
+name: Foundation smoke (SDK/manifest/RPM only, NOT a wayne hybris-hal build)
+
+# Manual, off-device tooling qualification: no Android checkout or OS assembly.
+# Base/overlay: bsp/source-inputs.lock.json and manifests/wayne.xml.
+# SDK usage: https://github.com/CODeRUS/github-sfos-build/blob/master/build.sh
+# Official SDK sample: https://github.com/sailfishos/sample-app-cppqml
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BASE_MANIFEST: 4a43daf7abbd3913efb45b8b8772f8549d074f25
+  SDK_IMAGE: coderus/sailfishos-platform-sdk:5.2.0.15@sha256:e7c4379393b17ee63d7f7443ce9930c315a61fdb2e732016346ccbe8c934435e
+  SAMPLE_REVISION: 54eec2aa10ecc11ab1af8dec33afa7e9ab7ccfc2
+
+jobs:
+  foundation:
+    name: SDK/manifest/RPM qualification, NOT a wayne hybris-hal build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout tooling and overlay only
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install repo and free ephemeral runner SDK space
+        run: |
+          set -euo pipefail
+          # Same scoped runner-only cleanup as sfos-build.yml, not a source sync.
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get update
+          sudo apt-get install -y repo
+          df -h "$GITHUB_WORKSPACE"
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+      - name: A - Parse pinned base plus Wayne overlay WITHOUT Android download
+        id: manifest
+        run: |
+          set -euo pipefail
+          mkdir manifest-smoke
+          cd manifest-smoke
+          repo init -u https://github.com/mer-hybris/android.git \
+            -b "$BASE_MANIFEST" --depth=1 --no-clone-bundle
+          test "$(git -C .repo/manifests rev-parse HEAD)" = "$BASE_MANIFEST"
+          mkdir -p .repo/local_manifests
+          cp "$GITHUB_WORKSPACE/manifests/wayne.xml" .repo/local_manifests/wayne.xml
+          # No -r: source repositories deliberately have not been checked out.
+          repo manifest -o "$GITHUB_WORKSPACE/parsed-manifest.xml"
+          test -s "$GITHUB_WORKSPACE/parsed-manifest.xml"
+          echo "MANIFEST_PARSE_OK base=$BASE_MANIFEST (parse only, not source closure)"
+
+      - name: Upload parsed manifest (not a resolved source checkout)
+        uses: actions/upload-artifact@v4
+        with:
+          name: foundation-parsed-manifest
+          path: parsed-manifest.xml
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: B - Pull digest-pinned community Platform SDK
+        run: |
+          set -euo pipefail
+          docker pull --platform linux/amd64 "$SDK_IMAGE"
+          docker image inspect "$SDK_IMAGE" --format '{{json .RepoDigests}}'
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: B - Build official sample ARM64 RPM with mb2 (NOT hybris-hal)
+        id: rpm
+        run: |
+          set -euo pipefail
+          mkdir sdk-output
+          # The SDK's default unprivileged user writes only this mounted directory.
+          chmod a+w sdk-output
+          docker run --rm --privileged --platform linux/amd64 \
+            -v "$GITHUB_WORKSPACE/sdk-output:/workspace" \
+            -e SAMPLE_REVISION "$SDK_IMAGE" /bin/bash -c '
+              set -euo pipefail
+              git clone --depth 1 https://github.com/sailfishos/sample-app-cppqml.git
+              cd sample-app-cppqml
+              git fetch --depth 1 origin "$SAMPLE_REVISION"
+              git checkout --detach FETCH_HEAD
+              test "$(git rev-parse HEAD)" = "$SAMPLE_REVISION"
+              echo "SAMPLE_REVISION=$(git rev-parse HEAD)" | tee /workspace/sample-revision.txt
+              mb2 -t SailfishOS-5.2.0.15-aarch64 build
+              mkdir -p /workspace/RPMS
+              for package in RPMS/*.aarch64.rpm; do
+                test -s "$package"
+                test "$(rpm -qp --qf "%{ARCH}" "$package")" = aarch64
+                rpm -qp --qf "ARM64_RPM_OK %{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n" "$package"
+                cp "$package" /workspace/RPMS/
+              done
+            '
+
+      - name: Upload real sample ARM64 RPM (NOT Wayne adaptation RPMs)
+        uses: actions/upload-artifact@v4
+        with:
+          name: foundation-sample-aarch64-rpm
+          path: |
+            sdk-output/RPMS/*.aarch64.rpm
+            sdk-output/sample-revision.txt
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Summarize limited qualification even on failure
+        if: always()
+        env:
+          MANIFEST_OUTCOME: ${{ steps.manifest.outcome }}
+          RPM_OUTCOME: ${{ steps.rpm.outcome }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          {
+            echo '## Foundation smoke: SDK/manifest/RPM qualification ONLY'
+            echo '**NOT a wayne hybris-hal build.**'
+            echo "Job: $JOB_STATUS; manifest parse: $MANIFEST_OUTCOME; sample RPM: $RPM_OUTCOME."
+            echo "Base manifest: $BASE_MANIFEST; sample: $SAMPLE_REVISION."
+            echo "Community Platform SDK: $SDK_IMAGE."
+            echo 'A successful run proves repo overlay parsing and real ARM64 sample dependency resolution/compilation/RPM packaging with mb2.'
+            echo 'It does NOT prove full manifest source closure, Android or HAL compatibility, adaptation RPMs, rootfs readiness, boot, or handset behavior.'
+            echo 'No Android source checkout, hybris-hal/RPM-hal/rootfs build, or phone access is performed.'
+          } >> "$GITHUB_STEP_SUMMARY"
