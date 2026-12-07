@@ -32,6 +32,12 @@ your phone's exact Android-15 drivers or the matching public Android-15 build tr
 for the Mi 6X, and then actually qualify the drivers. Nothing is flashed; the phone
 is untouched. This is a source/plan decision, and it's fully reversible.
 
+**That decision is now made and the full path to a daily driver is written down.** We
+build against the public Android-15 build tree for the Mi 6X (it's what a Sailfish
+port compiles from); your phone's own drivers proved Android 15 works on this hardware.
+The step-by-step plan — what blocks calls/data, the camera, the screen, and the order
+we tackle them — is in the [daily-driver plan](docs/daily-driver-plan.md).
+
 *(The earlier note below said "your vendor is Android 13" — that was based on an
 older public source tree and is now superseded by this measurement of your real
 vendor.)*

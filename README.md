@@ -1,4 +1,4 @@
-> Plain-language updates: [progress.md](progress.md) · Tasks and decisions: [KANBAN.md](KANBAN.md)
+> Plain-language updates: [progress.md](progress.md) · Tasks and decisions: [KANBAN.md](KANBAN.md) · Daily-driver plan: [docs/daily-driver-plan.md](docs/daily-driver-plan.md)
 
 # SailfishOS + Waydroid for Xiaomi Mi 6X (`wayne`)
 
