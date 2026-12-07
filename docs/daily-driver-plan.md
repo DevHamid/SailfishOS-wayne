@@ -53,10 +53,15 @@ manifest. Python helper/tool pins and complete list/fixup migration remain open;
 
 ## Finish-line risk ranking (root blockers)
 
-1. **Modem / RIL / IMS-VoLTE — HIGH.** SDM660 integrated modem + qcrild. Must load
-   vendor firmware, bridge the radio HAL into oFono (`ofono-binder-plugin` + QTI ext),
-   and resolve IMS without Android's framework. IPA compilation ≠ working rmnet data.
-   Carrier voice-path decision needed: CSFB vs mandatory VoLTE.
+1. **Modem / RIL / IMS-VoLTE — HIGH (reduced by operator decision).** SDM660
+   integrated modem + qcrild. Must load vendor firmware, bridge the radio HAL
+   into oFono (`ofono-binder-plugin` + QTI ext), and resolve IMS without
+   Android's framework. IPA compilation ≠ working rmnet data.
+   **OPERATOR DECISION (2026-12-07, Ahmad): VoLTE is a NICE-TO-HAVE, not
+   required.** Daily-driver calls use **CSFB (circuit-switched fallback)**.
+   This lifts the "carrier-mandatory VoLTE" risk: the finish line is
+   **data (rmnet/IPA) + SMS + CSFB calls working**; VoLTE/IMS is a later,
+   optional enhancement, not a first-boot gate.
 2. **Camera / hardware media — HIGH.** Mixed-bitness provider/backend/media-service,
    linker namespaces, gralloc buffer sharing, droidmedia/gst-droid API. A
    `provider@2.4` filename ≠ usable camera API.
