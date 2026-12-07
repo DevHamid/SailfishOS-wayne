@@ -6,7 +6,29 @@ FLASH**. Historical entries below record what we knew at the time; later
 corrections and this current summary supersede earlier installation advice,
 feature claims and progress estimates.
 
-## 2026-12-06 (latest) — Big update: your vendor is actually Android 15, so we raised the target
+## 2026-12-07 (latest) — Two porting blockers advanced and one big decision made
+
+- **Calls: VoLTE is now optional.** You said VoLTE is a nice-to-have. That's a
+  real simplification: everyday calls can use the older **CSFB** path (the phone
+  drops to the 2G/3G network for a call), so the make-or-break modem work is
+  **mobile data + SMS + normal calls**. VoLTE/IMS becomes a later bonus, not a
+  launch requirement. Recorded in the [daily-driver plan](docs/daily-driver-plan.md).
+- **Fixed how the build pulls in your hardware drivers.** The Mi 6X build tree had
+  a broken step (it pointed at an old script that no longer exists). We staged a
+  tested, reversible fix and switched the build config to an upstream that
+  actually supports Android 15 (it previously only accepted Android 8–10).
+- **Mapping every piece the build needs.** A port has to assemble a specific set
+  of code repositories (the Linux system, your device, your drivers, your kernel,
+  and the bridge glue). We're verifying each one actually exists and resolves to
+  a real version, so the first real build attempt starts from a complete, honest
+  source set — not a half-list that fails halfway.
+
+**Honest status:** still **not booting**, and nothing is flashed — the phone is
+untouched. The remaining blockers are the driver-compatibility checks and this
+source-set mapping. Once the source set is complete and verified, the next step
+is the first real Sailfish system build (on GitHub's cloud, never on your phone).
+
+## 2026-12-06 — Big update: your vendor is actually Android 15, so we raised the target
 
 You shared a real vendor image from your phone (`vendorUP.zip`), and reading it
 changed the plan in a good way:
