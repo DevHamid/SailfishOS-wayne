@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
-    <!-- Selected Android-15 / hybris-22.2 (lineage-22.2, android_version 15) base candidate; not build-ready or ABI-qualified. Base: mer-hybris/android@4a43daf7abbd3913efb45b8b8772f8549d074f25. Kernel is the observed lineage-22.2 / 4.19.325 candidate; other projects below retain retired Android-10 / 4.4 donor reference pins pending reviewed A15/4.19 closure; DO NOT sync/build this mixed overlay. See docs/android-base-decision.md. Standalone 4.19 workflows are unchanged. -->
+    <!-- Selected Android-15 / hybris-22.2 (lineage-22.2, android_version 15) base candidate with verified A15 lineage-22.2 device/vendor/kernel trees; not build-ready or ABI-qualified. Base: mer-hybris/android@4a43daf7abbd3913efb45b8b8772f8549d074f25. Closure is NOT materialized (no repo sync); remaining adaptation/patch integration is unqualified. DO NOT sync/build without a separately reviewed source-materialization plan. See docs/android-base-decision.md. Standalone 4.19 workflows are unchanged. -->
     <remote name="wayne-github" fetch="https://github.com/" />
-    <project path="device/xiaomi/wayne" name="LineageOS/android_device_xiaomi_wayne" revision="40657c654df26903bf3afa55f181608138cae609" remote="wayne-github" />
-    <project path="device/xiaomi/sdm660-common" name="SailfishOS-MI-A2/android_device_xiaomi_sdm660-common" revision="0be0d6ae0d709254ae6d157d83994e925aef5278" remote="wayne-github" />
-    <project path="device/xiaomi/wayne-common" name="SailfishOS-MI-A2/android_device_xiaomi_wayne-common" revision="cc45c4986a55cafe441f7959803b7828e5ed712a" remote="wayne-github" />
-    <project path="vendor/xiaomi/sdm660-common" name="SailfishOS-MI-A2/android_vendor_xiaomi_sdm660-common" revision="9f043ac4155a35c960090ee818e811dce0471ffd" remote="wayne-github" />
-    <project path="vendor/xiaomi/wayne-common" name="SailfishOS-MI-A2/android_vendor_xiaomi_wayne-common" revision="bd4ea2b3a2765ea19bbf8a80f07f2f28e99bbe02" remote="wayne-github" />
+    <project path="device/xiaomi/wayne" name="lineageos-sdm660/android_device_xiaomi_wayne" revision="3aa96d1e1a5f3c12fdbda93b653d2e30159966e1" remote="wayne-github" />
+    <project path="device/xiaomi/sdm660-common" name="lineageos-sdm660/android_device_xiaomi_sdm660-common" revision="a1be222f513e198aa7603ab09071a1152fbfb6ae" remote="wayne-github" />
+    <project path="device/xiaomi/wayne-common" name="lineageos-sdm660/android_device_xiaomi_wayne-common" revision="42032a22249180fa88ac93ea68d73f3550c217cb" remote="wayne-github" />
+    <project path="vendor/xiaomi/sdm660-common" name="lineageos-sdm660/proprietary_vendor_xiaomi_sdm660-common" revision="1d5bcb7a1460c9c924fa36c053a0ba08c5cb97b9" remote="wayne-github" />
+    <project path="vendor/xiaomi/wayne-common" name="lineageos-sdm660/proprietary_vendor_xiaomi_wayne-common" revision="7d6fe29148fb8567fe6f1e6a05b12b8cb2b62cb0" remote="wayne-github" />
     <project path="kernel/xiaomi/sdm660" name="lineageos-sdm660/android_kernel_xiaomi_sdm660" revision="0eaf76b319b586a7974036cbcdd1c1e8f35364bd" remote="wayne-github" />
-    <project path="rpm/dhd" name="SailfishOS-MI-A2/droid-hal-device" revision="239ee47603e0c9030f23ec5aae6452673241302f" remote="wayne-github" />
+    <project path="rpm/dhd" name="mer-hybris/droid-hal-device" revision="775f6c05123ca7e58422df1fcfd51943eb56920f" remote="wayne-github" />
     <project path="hybris/droid-configs/droid-configs-device" name="mer-hybris/droid-hal-configs" revision="9dbdf14a36c784df1e0a2c4bba09b5bfe4768d75" remote="wayne-github" />
     <project path="hybris/droid-hal-version-wayne/droid-hal-version" name="mer-hybris/droid-hal-version" revision="8f869d7aa4e7d541f14c63afed71589d45939197" remote="wayne-github" />
     <extend-project path="hybris-patches" name="mer-hybris/hybris-patches" revision="909f62c465f458655eedc0b5c3417f5440c42976" />
@@ -26,11 +26,11 @@
     </project>
     <project path="external/libhybris" name="mer-hybris/libhybris" revision="2b39e63191ad931a8440517f232a5f03beb692d3" remote="wayne-github" sync-s="true" />
     <extend-project path="external/selinux_stubs" name="mer-hybris/android_external_selinux_stubs" revision="e63ed1f44eda1673f003155cbdaf146063c871a2" />
-    <!-- Verified additions only; existing retired donor declarations above are NOT a lineage-22.2 closure. See bsp/evidence/manifest-closure.json for the complete inherited inventory, proposed replacements and unresolved gaps. DO NOT sync/build this mixed overlay. -->
+    <!-- Verified selected A15 declarations are not a materialized lineage-22.2 closure. See bsp/evidence/manifest-closure.json for the historical HTTP inventory and unresolved gaps, and bsp/evidence/android15-manifest-selection.json for current pin reverification. DO NOT sync/build without reviewed source materialization; no build readiness is claimed. -->
     <project path="vendor/xiaomi/wayne" name="lineageos-sdm660/proprietary_vendor_xiaomi_wayne" revision="d31c6f6243085d0fea6947d10f1d178ced2d2512" remote="wayne-github" />
     <project path="hardware/xiaomi" name="LineageOS/android_hardware_xiaomi" revision="f5b202281aab561d622274bcc4f9758993bbbd51" remote="wayne-github" />
     <!-- These tooling paths already exist in the pinned base's snippets/lineage.xml. Extend, never redeclare them. Pinning does NOT qualify extraction/fixup behavior. -->
     <extend-project path="tools/extract-utils" name="LineageOS/android_tools_extract-utils" revision="3f351b85d09ac0160ee42130dff6b0c695333b86" />
     <extend-project path="prebuilts/extract-tools" name="LineageOS/android_prebuilts_extract-tools" revision="01a49a4fd03fcc8f7839be3b5cfd389173287662" />
-    <!-- Wayne version spec is still absent from the pinned packaging project. droidmedia android15 in the selected base does NOT resolve (HTTP 422); do not invent a replacement or equate android15-cameraproxy with the missing branch. -->
+    <!-- Wayne version spec is still absent from the pinned packaging project. droidmedia is pinned above to verified upstream merge f045c162b469a7a3b052023b11f8a37ea54d9e93 (PR #133, Android 15/16 support); android15 was merged upstream and deleted. This pin is not yet build-qualified. -->
 </manifest>

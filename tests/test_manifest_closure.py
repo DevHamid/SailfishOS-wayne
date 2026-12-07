@@ -134,7 +134,11 @@ def test_verified_additions_extend_inherited_tooling_without_duplicate_paths():
         assert p.get("revision") == expected["revision"]
         assert p.get("name") == expected["repo"].removeprefix("https://github.com/")
         assert p.tag == ("extend-project" if path in inherited else "project")
-    assert "DO NOT sync/build this mixed overlay" in (ROOT / "manifests/wayne.xml").read_text()
+    # The historical HTTP inventory predates the coherent A15 selection.
+    manifest_text = (ROOT / "manifests/wayne.xml").read_text()
+    assert "DO NOT sync/build" in manifest_text
+    assert "Closure is NOT materialized (no repo sync)" in manifest_text
+    assert "not build-ready or ABI-qualified" in manifest_text
     libhybris = manifest.find("project[@path='external/libhybris']")
     assert libhybris is not None
     assert libhybris.get("sync-s") == "true"

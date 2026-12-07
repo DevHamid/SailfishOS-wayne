@@ -47,8 +47,8 @@ Pinned lineage-22.2 source family (all verified HTTP 200, real commits):
 The upstream Wayne shell wrappers target missing common `.sh` scripts. A small
 [reviewed source patch and A15 route](../bsp/vendor-provenance-a15.md) now delegate
 to `extract-files.py` from the common directory; setup uses
-`--regenerate_makefiles`. It is not automatically applied to the still-mixed
-manifest. Python helper/tool pins and complete list/fixup migration remain open;
+`--regenerate_makefiles`. It is not automatically applied by the coherent A15
+manifest. Python helper/tool review and complete list/fixup migration remain open;
 `extraction-helper` is **not** cleared by the host delegation tests.
 
 ## Finish-line risk ranking (root blockers)
@@ -84,52 +84,46 @@ blocked; never format as routine bring-up.
 
 ## Ranked next actions
 
-1. **Finish manifest/dependency closure + vendor contract — PARTIAL, still blocked.**
-   [Machine-readable inventory](../bsp/evidence/manifest-closure.json) now enumerates
-   **1,156 required/conservative checkout paths**: all **1,141** declarations from
-   the pinned base's `default.xml` + `snippets/lineage.xml` + `snippets/pixel.xml`,
-   plus the selected Wayne/config/packaging/libhybris-child requirements. **612**
-   repository/revision pairs resolved to real immutable commits; **544** remain
-   explicitly unresolved. This is a declared sync superset, **not** a verified
-   minimal build graph or `repo manifest -r`.
-   - All seven already-selected `lineageos-sdm660` device/vendor/kernel pins were
-     re-verified without changing them. `hardware/xiaomi` is an additional direct
-     dependency from the pinned sdm660 `lineage.dependencies`.
-   - Added only verified declarations to `manifests/wayne.xml`: the missing
-     `proprietary_vendor_xiaomi_wayne`, `LineageOS/android_hardware_xiaomi`, and
-     path-qualified pins for inherited `tools/extract-utils` and
-     `prebuilts/extract-tools`. Tool pins do **not** qualify extraction/fixups.
-   - **Hard source gap:** the base requests `sailfishos/droidmedia` `android15`,
-     but its commits API returns **HTTP 422, no commit found** and its fetched
-     branch list has no exact `android15`. `android15-cameraproxy` is observed,
-     **not** silently substituted. This requires an explicit reviewed source choice.
-   - The other **543** unresolved entries are native AOSP projects: **128** still
-     have HTTP 429/503 resolution failures after a bounded cooldown/retry, and
-     **415** were deliberately deferred after repeated native-host throttling.
-     Every deferred entry identifies its real manifest-declaration fetch; none
-     invents a revision-lookup URL/status or SHA. Resume at a host-accepted rate.
-   - The requested `droid-hal-configs` `variants/device/lge/...` and probed Xiaomi/
-     Wayne paths return **404**. Its complete, untruncated recursive Git tree has
-     **no variants/Wayne/SDM660 registry**: this is the shared RPM config helper,
-     not a device source manifest. The device config is the adaptation monorepo's
-     `droid-config-wayne` layer, linked explicitly by the overlay.
-   - Existing retired donor declarations/source-lock probes are intentionally
-     retained as a **mixed overlay**; the evidence lists **11** exact active-vs-
-     selected-lane mismatches and six integration gaps. Migrate these together,
-     pin every inherited revision, finish recursive/transitive review, and resolve
-     packaging/Android-major/version placement before materializing source closure.
-     The auditor has no satisfiable evidence-only closure gate, so its
-     `manifest-closure` blocker stays unchanged. **DO NOT sync/build this mixed
-     overlay.** `ready=false`, `qualified_for_wayne=false`; vendor binding remains
-     the pinned lineage-22.2 tree, with ELF/bitness/VINTF/firmware qualification open.
-2. **Qualify the A15-capable helpers**: the config helper is now pinned to upstream
-   `9dbdf14a36c784df1e0a2c4bba09b5bfe4768d75`, whose whitelist is
-   `8|9|10|11|13|14|15|16` (not every integer 8–16). RPM/runtime integration remains
-   untested. Pin current `droid-hal-device` (A15 `/apex`, bootstrap libs,
-   `api-level.h`), `hybris-boot a16`, `hybris-patches hybris-22.2`; their verified
-   candidate SHAs are in the inventory, not yet migrated into the mixed overlay.
-   Resolve the missing `droidmedia android15` source explicitly (Action #1), rather
-   than treating a non-resolving branch name as a usable pin.
+1. **Materialize manifest/dependency closure + vendor contract — still blocked.**
+   `manifests/wayne.xml` and `bsp/source-inputs.lock.json` now coherently select all
+   seven verified `lineageos-sdm660` lineage-22.2 device/vendor/kernel trees,
+   replacing the previous mixed A10/A15 overlay. The current
+   [pin reverification and raw-byte probes](../bsp/evidence/android15-manifest-selection.json)
+   bind the real repository metadata, exact commits and branch tips. Historical
+   donor source/probe records are retained separately, not relabelled A15.
+   - `rpm/dhd` is now upstream `mer-hybris/droid-hal-device` at
+     `775f6c05123ca7e58422df1fcfd51943eb56920f`, with explicit A15 packaging,
+     bootstrap libraries and `api-level.h` handling.
+   - Keep droidmedia `f045c162b469a7a3b052023b11f8a37ea54d9e93`: the verified
+     upstream PR #133 merge adds Android 15/16 support. The android15 branch was
+     merged and deleted; the overlay overrides that inherited branch with the
+     merge commit. The earlier branch lookup failure is not a current source gap.
+     Header dispatch selects `*_15_0_0.h` for Android 15, not build/ABI proof.
+   - The [older HTTP inventory](../bsp/evidence/manifest-closure.json) remains a
+     historical observation: **1,156** conservative checkout paths (**1,141**
+     inherited declarations), **612** then resolving and **544** then unresolved.
+     Those counts and its overlay-mismatch list predate the current selection;
+     do not present them as a fresh checkout verdict. HTTP 429/503 and deliberately
+     deferred lookups are not proof that upstream repositories are missing.
+   - **Next closure step: a separately authorized real `repo sync`, followed by
+     `repo manifest -r`; not more HTTP enumeration.** No sync was performed here;
+     closure is NOT materialized. Review remaining inherited patch/sepolicy and
+     helper integration, recursive submodules and version packaging in that plan.
+     `hardware/xiaomi` and inherited extraction-tool pins remain explicit, but
+     pinning them does not qualify extraction/fixups.
+   - `droid-hal-configs` is the shared RPM helper, not a nonexistent per-device
+     variants registry. The device config is this monorepo's `droid-config-wayne`
+     layer. Keep **DO NOT sync/build** cautions until a separate materialization
+     plan is reviewed. The `manifest-closure` blocker remains unchanged;
+     `lock_valid=true`, `ready=false`, `qualified_for_wayne=false`. Vendor binding
+     is the selected lineage-22.2 tree, with ELF/bitness/VINTF/firmware and exact
+     kernel ABI still unqualified.
+2. **Qualify the A15-capable helpers**: config helper
+   `9dbdf14a36c784df1e0a2c4bba09b5bfe4768d75` accepts
+   `8|9|10|11|13|14|15|16` (not every integer 8–16). The selected upstream dhd and
+   droidmedia pins above are not RPM/runtime qualification. `hybris-boot a16` and
+   `hybris-patches hybris-22.2` integration candidates remain in the historical
+   inventory, not migrated by this bounded device/vendor/helper correction.
 3. **Apply the staged Wayne delegation patch and resolve Python extraction closure**
    before depending on blob regeneration; review all lists/fixups, not just wrappers.
 4. **Qualify tooling + build the HAL/config/version/middleware RPM snapshot** (authorized

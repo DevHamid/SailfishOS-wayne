@@ -73,7 +73,7 @@ Android notes are editable build-target metadata, not pristine provenance or
 an ABI/linker-namespace/dependency/runtime test. Older retained blobs still
 need qualification, as do mixed-bitness dependencies and the exact kernel ABI.
 
-### Verified upstream pins and deliberately incomplete migration
+### Verified upstream pins and coherent A15 source selection
 
 Fresh `git ls-remote` observations resolved `hybris-22.2` and the relevant
 `lineage-22.2` branches. Actual immutable raw bytes and their SHA256 are retained
@@ -104,25 +104,35 @@ retained verbatim in `historical_android13_selection`; `historical_base_evidence
 is unchanged. New active A15 base/kernel probes are appended after unaffected
 probes. Canonical A15→22.2 acceptance retains branch/kernel mismatch rejection.
 
-**Open provenance question:** will droid-hal bind the **installed miku vendor**
-through an explicitly hashed offline extraction, or build from the
-**lineageos-sdm660 lineage-22.2 device+vendor tree's blobs**? A normal droid-hal
-build consumes that device/vendor tree, not automatically the phone's installed
-partition. The installed miku vendor is feasibility evidence that A15-targeted
-blobs run on this hardware; it is not proof that lineage-22.2's blobs equal it.
-The verified vendor coordinate is `proprietary_vendor_xiaomi_wayne`, not
-`android_vendor_xiaomi_wayne` (that guessed repository returned not found).
-The real vendor makefile was fetched; its bytes are **not** silently substituted
-for the installed vendor, and no candidate vendor/device tree is newly selected.
-Resolve common-tree closure, extraction provenance and byte/ABI comparison
-before accepting either tuple.
+**Settled vendor binding:** droid-hal selects the **lineageos-sdm660
+lineage-22.2 device+vendor tree**, not an import of the installed miku partition.
+The installed miku vendor is feasibility evidence, not proof that the selected
+upstream blobs match its bytes or ABI. The real vendor coordinate is
+`proprietary_vendor_xiaomi_wayne`, not `android_vendor_xiaomi_wayne`.
 
-Other device/common/vendor, hybris-patch, sepolicy and helper pins still retain
-retired donor references. The manifest explicitly remains a **DO NOT sync/build
-mixed overlay**. The droid-hal donor spec is still historical A10; only the
-Wayne config macro changes to `%define android_version_major 15`.
-`vendor_android_version` and the qualified firmware digest remain null: observed
-capture identity is not a qualified build-input tuple.
+`manifests/wayne.xml` and the source lock now select the verified A15
+lineage-22.2 device, common, vendor and kernel trees coherently; they were
+previously a mixed A10/A15 overlay. `rpm/dhd` now selects upstream
+`mer-hybris/droid-hal-device@775f6c05123ca7e58422df1fcfd51943eb56920f`, with
+explicit Android-15 packaging/header handling. The already-correct droidmedia
+pin `f045c162b469a7a3b052023b11f8a37ea54d9e93` is retained: PR #133 merged
+Android 15/16 support upstream and the android15 branch was deleted. Its
+`services.h` and `audiopolicy.h` dispatch Android 15 to `*_15_0_0.h`.
+Read-only repository/commit/branch checks and actual raw-byte probe hashes are
+recorded in [manifest selection evidence](../bsp/evidence/android15-manifest-selection.json).
+Old donor source/probe records are preserved under `historical_android10_overlay`;
+installed-vendor, A13 and historical-base evidence are unchanged.
+
+**Closure is still NOT materialized: no `repo sync` was run.** The next closure
+step is a separately authorized real `repo sync` and `repo manifest -r`, not more
+project-by-project HTTP enumeration. The older manifest-closure inventory is a
+historical HTTP observation, not the current overlay or sync proof. Remaining
+hybris-patch/sepolicy/helper integration, staged extraction repair, packaging,
+provenance and ABI qualification remain open. **DO NOT sync/build** without a
+separately reviewed materialization plan; these pins are not build-ready or
+ABI-qualified. `lock_valid=true`, `ready=false` remain mandatory.
+`vendor_android_version` and the qualified firmware digest remain null: source
+selection is not a qualified vendor/firmware/kernel tuple.
 
 ### Config integration and remaining gates
 
@@ -147,7 +157,19 @@ SDK/rootfs inputs, mount/encryption/rescue and handset runtime all remain gates.
 A-only partition identities are unchanged. No push, CI dispatch, Android build,
 phone access or host `/etc` change is authorized or performed by this re-pin.
 
-### Local verification of the A15 re-pin
+### Local verification of the coherent overlay correction
+
+The bounded overlay correction passed **173 tests + 54 subtests**; both offline
+audits exit **2**, with `lock_valid=true`, `ready=false`, `network=none`.
+The only auditor schema change requires the previously unlocked Wayne vendor
+source and its immutable probe; no qualification gate was relaxed. Legacy shell
+recipe tests use preserved donor fixtures. A separate selected-A15 regression
+confirms the unreviewed Python chain is not accepted as that legacy recipe.
+`manifest-closure`, `kernel-abi`, `vendor-tuple`, `firmware-tuple`,
+`extraction-helper` and `provenance-packet` remain blockers. No sync, build, CI,
+push or phone access was performed.
+
+### Earlier local verification of the A15 base re-pin (historical)
 
 The baseline suite passed **148 tests + 54 subtests**. After the re-pin, the full
 suite passed **150 tests + 54 subtests**. The new canonical-lane regression first

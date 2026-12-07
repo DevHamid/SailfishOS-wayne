@@ -14,6 +14,11 @@ OLD_BASE = "f2ffbb25b3669c957848405688f614a5298f940c"
 
 def retired_android10_lock():
     lock = json.loads((ROOT / "bsp/source-inputs.lock.json").read_text())
+    overlay = lock["historical_android10_overlay"]
+    by_role = {s["role"]: s for s in overlay["sources"]}
+    lock["sources"] = [by_role.get(s["role"], s) for s in lock["sources"]]
+    lock["probes"] = ([p for p in lock["probes"] if p["role"] not in by_role]
+                      + overlay["probes"])
     retired = lock["historical_android13_selection"]
     lock["lane"] = dict(retired["lane"])
     kernel = next(s for s in lock["sources"] if s["role"] == "kernel")

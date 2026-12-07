@@ -26,37 +26,37 @@
     },
     {
       "role": "device_wayne",
-      "repository": "https://github.com/LineageOS/android_device_xiaomi_wayne",
-      "commit": "40657c654df26903bf3afa55f181608138cae609",
-      "observed_branch": "lineage-17.1",
+      "repository": "https://github.com/lineageos-sdm660/android_device_xiaomi_wayne",
+      "commit": "3aa96d1e1a5f3c12fdbda93b653d2e30159966e1",
+      "observed_branch": "lineage-22.2",
       "android_path": "device/xiaomi/wayne"
     },
     {
       "role": "device_sdm660",
-      "repository": "https://github.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common",
-      "commit": "0be0d6ae0d709254ae6d157d83994e925aef5278",
-      "observed_branch": "hybris-17.1",
+      "repository": "https://github.com/lineageos-sdm660/android_device_xiaomi_sdm660-common",
+      "commit": "a1be222f513e198aa7603ab09071a1152fbfb6ae",
+      "observed_branch": "lineage-22.2",
       "android_path": "device/xiaomi/sdm660-common"
     },
     {
       "role": "device_wayne_common",
-      "repository": "https://github.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common",
-      "commit": "cc45c4986a55cafe441f7959803b7828e5ed712a",
-      "observed_branch": "hybris-17.1",
+      "repository": "https://github.com/lineageos-sdm660/android_device_xiaomi_wayne-common",
+      "commit": "42032a22249180fa88ac93ea68d73f3550c217cb",
+      "observed_branch": "lineage-22.2",
       "android_path": "device/xiaomi/wayne-common"
     },
     {
       "role": "vendor_sdm660",
-      "repository": "https://github.com/SailfishOS-MI-A2/android_vendor_xiaomi_sdm660-common",
-      "commit": "9f043ac4155a35c960090ee818e811dce0471ffd",
-      "observed_branch": "hybris-17.1",
+      "repository": "https://github.com/lineageos-sdm660/proprietary_vendor_xiaomi_sdm660-common",
+      "commit": "1d5bcb7a1460c9c924fa36c053a0ba08c5cb97b9",
+      "observed_branch": "lineage-22.2",
       "android_path": "vendor/xiaomi/sdm660-common"
     },
     {
       "role": "vendor_wayne_common",
-      "repository": "https://github.com/SailfishOS-MI-A2/android_vendor_xiaomi_wayne-common",
-      "commit": "bd4ea2b3a2765ea19bbf8a80f07f2f28e99bbe02",
-      "observed_branch": "hybris-17.1",
+      "repository": "https://github.com/lineageos-sdm660/proprietary_vendor_xiaomi_wayne-common",
+      "commit": "7d6fe29148fb8567fe6f1e6a05b12b8cb2b62cb0",
+      "observed_branch": "lineage-22.2",
       "android_path": "vendor/xiaomi/wayne-common"
     },
     {
@@ -69,9 +69,9 @@
     },
     {
       "role": "dhd",
-      "repository": "https://github.com/SailfishOS-MI-A2/droid-hal-device",
-      "commit": "239ee47603e0c9030f23ec5aae6452673241302f",
-      "observed_branch": null,
+      "repository": "https://github.com/mer-hybris/droid-hal-device",
+      "commit": "775f6c05123ca7e58422df1fcfd51943eb56920f",
+      "observed_branch": "master",
       "android_path": "rpm/dhd"
     },
     {
@@ -157,100 +157,16 @@
       "commit": "02f9f62678ba2902d5fc0a180e0526525cca0a3b",
       "observed_branch": null,
       "android_path": null
+    },
+    {
+      "role": "vendor_wayne",
+      "repository": "https://github.com/lineageos-sdm660/proprietary_vendor_xiaomi_wayne",
+      "commit": "d31c6f6243085d0fea6947d10f1d178ced2d2512",
+      "observed_branch": "lineage-22.2",
+      "android_path": "vendor/xiaomi/wayne"
     }
   ],
   "probes": [
-    {
-      "role": "device_wayne",
-      "file": "BoardConfig.mk",
-      "cache_path": "lineage-wayne/BoardConfig.mk",
-      "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/BoardConfig.mk",
-      "sha256": "91ee2085aabf750cf48fa336d495cb88496b38eff396c96803e82e7b6b5b7025"
-    },
-    {
-      "role": "device_wayne",
-      "file": "device.mk",
-      "cache_path": "lineage-wayne/device.mk",
-      "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/device.mk",
-      "sha256": "1ec0be926df1441f1d0c7ce069d5f75ad0b9a05d41798e9b0ef1569cb47d588a"
-    },
-    {
-      "role": "device_wayne",
-      "file": "lineage_wayne.mk",
-      "cache_path": "lineage-wayne/lineage_wayne.mk",
-      "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/lineage_wayne.mk",
-      "sha256": "e922f6ec3d4877ec8b0ce361ed84fdcc0c141674722092ed73cf45ef81626afc"
-    },
-    {
-      "role": "device_wayne",
-      "file": "rootdir/etc/fstab.qcom",
-      "cache_path": "lineage-wayne/rootdir/etc/fstab.qcom",
-      "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/rootdir/etc/fstab.qcom",
-      "sha256": "1ce20ac9235288062fff4b925d34188616ff639f5a8dedf50d958d4a5036cca6"
-    },
-    {
-      "role": "device_wayne",
-      "file": "proprietary-files.txt",
-      "cache_path": "lineage-wayne/proprietary-files.txt",
-      "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/proprietary-files.txt",
-      "sha256": "90ccfb1a751305af8f2e9e36bfa88394d2e15b2aad95158b72d5f64709f20263"
-    },
-    {
-      "role": "device_sdm660",
-      "file": "BoardConfigCommon.mk",
-      "cache_path": "android_device_xiaomi_sdm660-common/BoardConfigCommon.mk",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/BoardConfigCommon.mk",
-      "sha256": "8930b59730a41f89db11a33d36df61ea85dc580ff09d71c4dbee78c24725578c"
-    },
-    {
-      "role": "device_sdm660",
-      "file": "sdm660.mk",
-      "cache_path": "android_device_xiaomi_sdm660-common/sdm660.mk",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/sdm660.mk",
-      "sha256": "4747901e387b097e988117f57c3736b7b7a0596813796ec2f5d417dce11c868f"
-    },
-    {
-      "role": "device_wayne_common",
-      "file": "BoardConfigCommon.mk",
-      "cache_path": "android_device_xiaomi_wayne-common/BoardConfigCommon.mk",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/BoardConfigCommon.mk",
-      "sha256": "e34e05d1bce34b8403af7d2059b4b60380186a7aaa87b5de48d7d9c9701a476c"
-    },
-    {
-      "role": "device_wayne_common",
-      "file": "wayne.mk",
-      "cache_path": "wayne-common.mk",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/wayne.mk",
-      "sha256": "b947d913809f67b70ae0c5dc4a57a82bb312b2b13a10a6f60dec66548673ab6d"
-    },
-    {
-      "role": "vendor_sdm660",
-      "file": "sdm660-common-vendor.mk",
-      "cache_path": "android_vendor_xiaomi_sdm660-common/sdm660-common-vendor.mk",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_vendor_xiaomi_sdm660-common/9f043ac4155a35c960090ee818e811dce0471ffd/sdm660-common-vendor.mk",
-      "sha256": "f26aabe592e0beef94af9fab5b66341477747796bb99062525543c79c006cac2"
-    },
-    {
-      "role": "vendor_wayne_common",
-      "file": "wayne-common-vendor.mk",
-      "cache_path": "android_vendor_xiaomi_wayne-common/wayne-common-vendor.mk",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_vendor_xiaomi_wayne-common/bd4ea2b3a2765ea19bbf8a80f07f2f28e99bbe02/wayne-common-vendor.mk",
-      "sha256": "001c08d28eea7002563e8b90d23c5ba8d7903cc0b1a721ac0142ecc7a2ae51f2"
-    },
-    {
-      "role": "dhd",
-      "file": "droid-hal-device.inc",
-      "cache_path": "droid-hal-device.inc",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/droid-hal-device/239ee47603e0c9030f23ec5aae6452673241302f/droid-hal-device.inc",
-      "sha256": "232b1829ebdd3d654de4fafe5a74c7f5f9823ed46bf6e4943a109ca9387f761d"
-    },
-    {
-      "role": "dhd",
-      "file": "helpers/build_packages.sh",
-      "cache_path": "build_packages.sh",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/droid-hal-device/239ee47603e0c9030f23ec5aae6452673241302f/helpers/build_packages.sh",
-      "sha256": "08057f7762c50ca234e342f04cd32c1807de50dcfbf16ef39cfd50c2eaa8afe9"
-    },
     {
       "role": "droid_configs",
       "file": "droid-configs.inc",
@@ -357,97 +273,6 @@
       "sha256": "99933e237fdee7b084bbe42e6356e2dfeabaef4af67bfac0bdabd3da015c5980"
     },
     {
-      "role": "device_wayne",
-      "file": "extract-files.sh",
-      "cache_path": "lineage-wayne/extract-files.sh",
-      "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/extract-files.sh",
-      "sha256": "af12c455a692ee8e55504ed756143b682941d9d57901cbdf748636d28235650f"
-    },
-    {
-      "role": "device_wayne",
-      "file": "setup-makefiles.sh",
-      "cache_path": "lineage-wayne/setup-makefiles.sh",
-      "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/setup-makefiles.sh",
-      "sha256": "db96797e2cb2132652887d8ea2ee1d555b407168616ccf6da3079ca113834f17"
-    },
-    {
-      "role": "device_wayne",
-      "file": "lineage.dependencies",
-      "cache_path": "lineage-wayne/lineage.dependencies",
-      "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/lineage.dependencies",
-      "sha256": "87640403ac62694316fd4bc9f12335c1d60baffd1b234cc69f0fd76b813b4c7f"
-    },
-    {
-      "role": "device_wayne",
-      "file": "AndroidProducts.mk",
-      "cache_path": "lineage-wayne/AndroidProducts.mk",
-      "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/AndroidProducts.mk",
-      "sha256": "5cdf5efbbff665e68d4e8af25164c9963491b20d97a379088f3836b3d8b26409"
-    },
-    {
-      "role": "device_wayne_common",
-      "file": "extract-files.sh",
-      "cache_path": "android_device_xiaomi_wayne-common/extract-files.sh",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/extract-files.sh",
-      "sha256": "affbea7bb37e13001bc2e4ea61a1fab31bf274e65337b6480d500991d4ed5650"
-    },
-    {
-      "role": "device_wayne_common",
-      "file": "setup-makefiles.sh",
-      "cache_path": "android_device_xiaomi_wayne-common/setup-makefiles.sh",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/setup-makefiles.sh",
-      "sha256": "d7000180f6356d9d989071467ff3d0bc16a372e5025888c65ec875591ae902ef"
-    },
-    {
-      "role": "device_wayne_common",
-      "file": "proprietary-files.txt",
-      "cache_path": "android_device_xiaomi_wayne-common/proprietary-files.txt",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/proprietary-files.txt",
-      "sha256": "1fd8f099768738abeeda8c929fa9da624d731cbd2a999ae7de4afcb554f87fcf"
-    },
-    {
-      "role": "device_wayne_common",
-      "file": "lineage.dependencies",
-      "cache_path": "android_device_xiaomi_wayne-common/lineage.dependencies",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/lineage.dependencies",
-      "sha256": "2d8b79ccadf0a40344dd9f6a5153c80c467d9dea0fcd3c3280f55faa40f18e3c"
-    },
-    {
-      "role": "device_sdm660",
-      "file": "extract-files.sh",
-      "cache_path": "android_device_xiaomi_sdm660-common/extract-files.sh",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/extract-files.sh",
-      "sha256": "10b331e58c3f5cfd46e1a23c8827e9d1dcc8e8bdf6be575901fc5ef677515ad8"
-    },
-    {
-      "role": "device_sdm660",
-      "file": "setup-makefiles.sh",
-      "cache_path": "android_device_xiaomi_sdm660-common/setup-makefiles.sh",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/setup-makefiles.sh",
-      "sha256": "0c49d13815afebbf75630bc7bf2e67092ab3c1d0ba3d6bde1d99b3d3b587dbd6"
-    },
-    {
-      "role": "device_sdm660",
-      "file": "proprietary-files.txt",
-      "cache_path": "android_device_xiaomi_sdm660-common/proprietary-files.txt",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/proprietary-files.txt",
-      "sha256": "c4557009fc4766107ba8115b46f8603053cc4b4899dc3393586c6ef5541c0e6e"
-    },
-    {
-      "role": "device_sdm660",
-      "file": "lineage.dependencies",
-      "cache_path": "android_device_xiaomi_sdm660-common/lineage.dependencies",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/lineage.dependencies",
-      "sha256": "1730acc69a003443dd6a4dc462495114e00b467c876efd98f78cb21c61999f78"
-    },
-    {
-      "role": "device_sdm660",
-      "file": "proprietary-files-fm.txt",
-      "cache_path": "android_device_xiaomi_sdm660-common/proprietary-files-fm.txt",
-      "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/proprietary-files-fm.txt",
-      "sha256": "59157a078782a516307fb7c82ca4eb25e902dc3c2e0abe92a4c539c3d54f3998"
-    },
-    {
       "role": "base_manifest",
       "file": "default.xml",
       "url": "https://raw.githubusercontent.com/mer-hybris/android/4a43daf7abbd3913efb45b8b8772f8549d074f25/default.xml",
@@ -481,11 +306,214 @@
       "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_kernel_xiaomi_sdm660/0eaf76b319b586a7974036cbcdd1c1e8f35364bd/arch/arm64/configs/vendor/xiaomi/sdm660.config",
       "sha256": "f3681171ff962ecbde9d62158811ba7b3f4ec1ffb00da674388f4cb1e08b70e1",
       "cache_path": "android15/kernel/arch/arm64/configs/vendor/xiaomi/sdm660.config"
+    },
+    {
+      "role": "device_wayne",
+      "file": "BoardConfig.mk",
+      "cache_path": "android15/device_wayne/BoardConfig.mk",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne/3aa96d1e1a5f3c12fdbda93b653d2e30159966e1/BoardConfig.mk",
+      "sha256": "31e1449d305a8a32afb4c627d1c646181efb21e50df1b539cc5de46030928664"
+    },
+    {
+      "role": "device_wayne",
+      "file": "device.mk",
+      "cache_path": "android15/device_wayne/device.mk",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne/3aa96d1e1a5f3c12fdbda93b653d2e30159966e1/device.mk",
+      "sha256": "bf0b13fbad07a1b9a13a473004bcf2284b4eca0eab4a57ddd019c4675ce07232"
+    },
+    {
+      "role": "device_wayne",
+      "file": "lineage_wayne.mk",
+      "cache_path": "android15/device_wayne/lineage_wayne.mk",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne/3aa96d1e1a5f3c12fdbda93b653d2e30159966e1/lineage_wayne.mk",
+      "sha256": "a2dd8fa15c67f1f5058338be60ca9641440c18b3c339fcee2886dcdb6d814e89"
+    },
+    {
+      "role": "device_wayne",
+      "file": "rootdir/etc/fstab.qcom",
+      "cache_path": "android15/device_wayne/rootdir/etc/fstab.qcom",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne/3aa96d1e1a5f3c12fdbda93b653d2e30159966e1/rootdir/etc/fstab.qcom",
+      "sha256": "7bd47e219e7dd4b9b5104b4a5db0bc3c37c52c02d553b89cb2f22e4683abeba6"
+    },
+    {
+      "role": "device_wayne",
+      "file": "proprietary-files.txt",
+      "cache_path": "android15/device_wayne/proprietary-files.txt",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne/3aa96d1e1a5f3c12fdbda93b653d2e30159966e1/proprietary-files.txt",
+      "sha256": "f664f2af37f87c64386d84b104c6745abe8408ab7960b5d5333037727d8e1f4b"
+    },
+    {
+      "role": "device_sdm660",
+      "file": "BoardConfigCommon.mk",
+      "cache_path": "android15/device_sdm660/BoardConfigCommon.mk",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_sdm660-common/a1be222f513e198aa7603ab09071a1152fbfb6ae/BoardConfigCommon.mk",
+      "sha256": "e4fe1e5d55a421553f0c074d2afbb77b798c6a3a8418b409c58a3621f21c712f"
+    },
+    {
+      "role": "device_sdm660",
+      "file": "sdm660.mk",
+      "cache_path": "android15/device_sdm660/sdm660.mk",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_sdm660-common/a1be222f513e198aa7603ab09071a1152fbfb6ae/sdm660.mk",
+      "sha256": "f60681c34d3377d80599123998d2b60870c51014c71d1a2a138238764eae32f4"
+    },
+    {
+      "role": "device_wayne_common",
+      "file": "BoardConfigCommon.mk",
+      "cache_path": "android15/device_wayne_common/BoardConfigCommon.mk",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne-common/42032a22249180fa88ac93ea68d73f3550c217cb/BoardConfigCommon.mk",
+      "sha256": "1ca536355c742446e5207311f6e8f668e5199f1ce1df26c16cedf9bb0cd4fa1e"
+    },
+    {
+      "role": "device_wayne_common",
+      "file": "wayne.mk",
+      "cache_path": "android15/device_wayne_common/wayne.mk",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne-common/42032a22249180fa88ac93ea68d73f3550c217cb/wayne.mk",
+      "sha256": "0eca33f44ea4a2b38496589f49e6523f7de8a4d80b984caa9fc512151e8b9b74"
+    },
+    {
+      "role": "vendor_sdm660",
+      "file": "sdm660-common-vendor.mk",
+      "cache_path": "android15/vendor_sdm660/sdm660-common-vendor.mk",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/proprietary_vendor_xiaomi_sdm660-common/1d5bcb7a1460c9c924fa36c053a0ba08c5cb97b9/sdm660-common-vendor.mk",
+      "sha256": "5fca5a072199f97f05fea7b3a640fa63219666e0d982b6d9145a6327ecfbef5f"
+    },
+    {
+      "role": "vendor_wayne_common",
+      "file": "wayne-common-vendor.mk",
+      "cache_path": "android15/vendor_wayne_common/wayne-common-vendor.mk",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/proprietary_vendor_xiaomi_wayne-common/7d6fe29148fb8567fe6f1e6a05b12b8cb2b62cb0/wayne-common-vendor.mk",
+      "sha256": "d303e2fddfb701dabc7afa2089aa267129e6e5ec6782a302e2f5d85c409536d8"
+    },
+    {
+      "role": "dhd",
+      "file": "droid-hal-device.inc",
+      "cache_path": "android15/dhd/droid-hal-device.inc",
+      "url": "https://raw.githubusercontent.com/mer-hybris/droid-hal-device/775f6c05123ca7e58422df1fcfd51943eb56920f/droid-hal-device.inc",
+      "sha256": "f1692d8b2387463048a3250567cb408b9e53660dc746622881c05d0662fabebd"
+    },
+    {
+      "role": "dhd",
+      "file": "build-from-android",
+      "cache_path": "android15/dhd/build-from-android",
+      "url": "https://raw.githubusercontent.com/mer-hybris/droid-hal-device/775f6c05123ca7e58422df1fcfd51943eb56920f/build-from-android",
+      "sha256": "9184e46b96c5fa362b875074d668d30257636c978c036897af602de0d55652f0"
+    },
+    {
+      "role": "device_wayne",
+      "file": "extract-files.sh",
+      "cache_path": "android15/device_wayne/extract-files.sh",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne/3aa96d1e1a5f3c12fdbda93b653d2e30159966e1/extract-files.sh",
+      "sha256": "f54ab6999f2a90b565882768981b7d820e4e9394c1e3a6b347aa02a976612e69"
+    },
+    {
+      "role": "device_wayne",
+      "file": "setup-makefiles.sh",
+      "cache_path": "android15/device_wayne/setup-makefiles.sh",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne/3aa96d1e1a5f3c12fdbda93b653d2e30159966e1/setup-makefiles.sh",
+      "sha256": "abc07d5966c91ccd5590bd70a3734d8fe2ddcd858a2fbd72b3109a0bdd5fdee4"
+    },
+    {
+      "role": "device_wayne",
+      "file": "lineage.dependencies",
+      "cache_path": "android15/device_wayne/lineage.dependencies",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne/3aa96d1e1a5f3c12fdbda93b653d2e30159966e1/lineage.dependencies",
+      "sha256": "87640403ac62694316fd4bc9f12335c1d60baffd1b234cc69f0fd76b813b4c7f"
+    },
+    {
+      "role": "device_wayne",
+      "file": "AndroidProducts.mk",
+      "cache_path": "android15/device_wayne/AndroidProducts.mk",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne/3aa96d1e1a5f3c12fdbda93b653d2e30159966e1/AndroidProducts.mk",
+      "sha256": "51336151ce789a0ea11e0ec3065b6554120fd505b6a629d4284807309124165c"
+    },
+    {
+      "role": "device_wayne_common",
+      "file": "extract-files.py",
+      "cache_path": "android15/device_wayne_common/extract-files.py",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne-common/42032a22249180fa88ac93ea68d73f3550c217cb/extract-files.py",
+      "sha256": "6789fe35d3b25ac43b017356b05e7a646ba4415acbc88c5d10ddd751eac7cbe6"
+    },
+    {
+      "role": "device_wayne_common",
+      "file": "setup-makefiles.py",
+      "cache_path": "android15/device_wayne_common/setup-makefiles.py",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne-common/42032a22249180fa88ac93ea68d73f3550c217cb/setup-makefiles.py",
+      "sha256": "f444b6c787e66a0f92806a44e31bf7f3496b3593d1e38c4328af591d27a24667"
+    },
+    {
+      "role": "device_wayne_common",
+      "file": "proprietary-files.txt",
+      "cache_path": "android15/device_wayne_common/proprietary-files.txt",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne-common/42032a22249180fa88ac93ea68d73f3550c217cb/proprietary-files.txt",
+      "sha256": "0a12421fc52c4c80ed53c257142ea75154298ca43741389b9a4b941f3a9133f7"
+    },
+    {
+      "role": "device_wayne_common",
+      "file": "lineage.dependencies",
+      "cache_path": "android15/device_wayne_common/lineage.dependencies",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_wayne-common/42032a22249180fa88ac93ea68d73f3550c217cb/lineage.dependencies",
+      "sha256": "2d8b79ccadf0a40344dd9f6a5153c80c467d9dea0fcd3c3280f55faa40f18e3c"
+    },
+    {
+      "role": "device_sdm660",
+      "file": "extract-files.py",
+      "cache_path": "android15/device_sdm660/extract-files.py",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_sdm660-common/a1be222f513e198aa7603ab09071a1152fbfb6ae/extract-files.py",
+      "sha256": "105045abc21cccdd39991f04bd13c27125d63e42ed13274ee76eb19e2c130fb2"
+    },
+    {
+      "role": "device_sdm660",
+      "file": "setup-makefiles.py",
+      "cache_path": "android15/device_sdm660/setup-makefiles.py",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_sdm660-common/a1be222f513e198aa7603ab09071a1152fbfb6ae/setup-makefiles.py",
+      "sha256": "f444b6c787e66a0f92806a44e31bf7f3496b3593d1e38c4328af591d27a24667"
+    },
+    {
+      "role": "device_sdm660",
+      "file": "proprietary-files.txt",
+      "cache_path": "android15/device_sdm660/proprietary-files.txt",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_sdm660-common/a1be222f513e198aa7603ab09071a1152fbfb6ae/proprietary-files.txt",
+      "sha256": "c22312ad90423b7d5babb037a8c4c3abf5711ea8b0fff1b1772305efe292f2e0"
+    },
+    {
+      "role": "device_sdm660",
+      "file": "lineage.dependencies",
+      "cache_path": "android15/device_sdm660/lineage.dependencies",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_sdm660-common/a1be222f513e198aa7603ab09071a1152fbfb6ae/lineage.dependencies",
+      "sha256": "8168de735f4c20ba59a261f94e360c3dc56e72a698577c31dbb5928702805eed"
+    },
+    {
+      "role": "device_sdm660",
+      "file": "proprietary-files-fm.txt",
+      "cache_path": "android15/device_sdm660/proprietary-files-fm.txt",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/android_device_xiaomi_sdm660-common/a1be222f513e198aa7603ab09071a1152fbfb6ae/proprietary-files-fm.txt",
+      "sha256": "cc3f872e6f17d2910356941f361ff6f5718156343c4bffbab04451c360211fc4"
+    },
+    {
+      "role": "vendor_wayne",
+      "file": "wayne-vendor.mk",
+      "cache_path": "android15/vendor_wayne/wayne-vendor.mk",
+      "url": "https://raw.githubusercontent.com/lineageos-sdm660/proprietary_vendor_xiaomi_wayne/d31c6f6243085d0fea6947d10f1d178ced2d2512/wayne-vendor.mk",
+      "sha256": "537cc38dcac10be564c931136c6cc121baf3f390c5f3aa2eaa82a279f99ed0d0"
+    },
+    {
+      "role": "droidmedia",
+      "file": "services/services.h",
+      "cache_path": "android15/droidmedia/services/services.h",
+      "url": "https://raw.githubusercontent.com/sailfishos/droidmedia/f045c162b469a7a3b052023b11f8a37ea54d9e93/services/services.h",
+      "sha256": "6f7ec9e13d91e360e05b7390524dbf410f90b4cfd6c4c20cb64cc226c59d42cd"
+    },
+    {
+      "role": "droidmedia",
+      "file": "services/audiopolicy/audiopolicy.h",
+      "cache_path": "android15/droidmedia/services/audiopolicy/audiopolicy.h",
+      "url": "https://raw.githubusercontent.com/sailfishos/droidmedia/f045c162b469a7a3b052023b11f8a37ea54d9e93/services/audiopolicy/audiopolicy.h",
+      "sha256": "bdd82b29cd08c0e07ac2230e6521598e392f7fabb49adf2ac9624a88345338c4"
     }
   ],
   "unresolved": [
     "Fully resolved repo manifest -r including all base/included Android projects and transitive patch/submodule closure; named hybris inputs are pinned but not a complete sync",
-    "Selected A15 device/vendor/common/patch/helper closure and installed miku vendor versus lineage-22.2 blob provenance; retained donor sources are not compatible by assertion",
+    "Selected A15 device/vendor/kernel manifest pins are coherent; full materialized closure, patch/helper integration and installed miku versus lineage-22.2 blob provenance remain unqualified",
     "Firmware provenance and kernel/userspace ABI qualification",
     "Wayne version spec at hybris/droid-hal-version-wayne/rpm/droid-hal-version-wayne.spec; helper pin exists but no Wayne spec is published in the pinned packaging tree",
     "Android init/SELinux integration and authenticated rescue preservation for the selected upstream Wayne product; local 4.19 scaffold is not imported"
@@ -1006,6 +1034,237 @@
         "cache_path": "android13/base-snippets.xml",
         "url": "https://raw.githubusercontent.com/mer-hybris/android/1e982642f81b76b4fb7830baba06d9d8c756454d/snippets/lineage.xml",
         "sha256": "1f597e8e63115a88ad7303c3b113ba7a1034f5736e5b1fad1b47efa96a3ee9fb"
+      }
+    ]
+  },
+  "historical_android10_overlay": {
+    "status": "retired reference only; not selected A15 inputs",
+    "sources": [
+      {
+        "role": "device_wayne",
+        "repository": "https://github.com/LineageOS/android_device_xiaomi_wayne",
+        "commit": "40657c654df26903bf3afa55f181608138cae609",
+        "observed_branch": "lineage-17.1",
+        "android_path": "device/xiaomi/wayne"
+      },
+      {
+        "role": "device_sdm660",
+        "repository": "https://github.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common",
+        "commit": "0be0d6ae0d709254ae6d157d83994e925aef5278",
+        "observed_branch": "hybris-17.1",
+        "android_path": "device/xiaomi/sdm660-common"
+      },
+      {
+        "role": "device_wayne_common",
+        "repository": "https://github.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common",
+        "commit": "cc45c4986a55cafe441f7959803b7828e5ed712a",
+        "observed_branch": "hybris-17.1",
+        "android_path": "device/xiaomi/wayne-common"
+      },
+      {
+        "role": "vendor_sdm660",
+        "repository": "https://github.com/SailfishOS-MI-A2/android_vendor_xiaomi_sdm660-common",
+        "commit": "9f043ac4155a35c960090ee818e811dce0471ffd",
+        "observed_branch": "hybris-17.1",
+        "android_path": "vendor/xiaomi/sdm660-common"
+      },
+      {
+        "role": "vendor_wayne_common",
+        "repository": "https://github.com/SailfishOS-MI-A2/android_vendor_xiaomi_wayne-common",
+        "commit": "bd4ea2b3a2765ea19bbf8a80f07f2f28e99bbe02",
+        "observed_branch": "hybris-17.1",
+        "android_path": "vendor/xiaomi/wayne-common"
+      },
+      {
+        "role": "dhd",
+        "repository": "https://github.com/SailfishOS-MI-A2/droid-hal-device",
+        "commit": "239ee47603e0c9030f23ec5aae6452673241302f",
+        "observed_branch": null,
+        "android_path": "rpm/dhd"
+      }
+    ],
+    "probes": [
+      {
+        "role": "device_wayne",
+        "file": "BoardConfig.mk",
+        "cache_path": "lineage-wayne/BoardConfig.mk",
+        "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/BoardConfig.mk",
+        "sha256": "91ee2085aabf750cf48fa336d495cb88496b38eff396c96803e82e7b6b5b7025"
+      },
+      {
+        "role": "device_wayne",
+        "file": "device.mk",
+        "cache_path": "lineage-wayne/device.mk",
+        "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/device.mk",
+        "sha256": "1ec0be926df1441f1d0c7ce069d5f75ad0b9a05d41798e9b0ef1569cb47d588a"
+      },
+      {
+        "role": "device_wayne",
+        "file": "lineage_wayne.mk",
+        "cache_path": "lineage-wayne/lineage_wayne.mk",
+        "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/lineage_wayne.mk",
+        "sha256": "e922f6ec3d4877ec8b0ce361ed84fdcc0c141674722092ed73cf45ef81626afc"
+      },
+      {
+        "role": "device_wayne",
+        "file": "rootdir/etc/fstab.qcom",
+        "cache_path": "lineage-wayne/rootdir/etc/fstab.qcom",
+        "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/rootdir/etc/fstab.qcom",
+        "sha256": "1ce20ac9235288062fff4b925d34188616ff639f5a8dedf50d958d4a5036cca6"
+      },
+      {
+        "role": "device_wayne",
+        "file": "proprietary-files.txt",
+        "cache_path": "lineage-wayne/proprietary-files.txt",
+        "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/proprietary-files.txt",
+        "sha256": "90ccfb1a751305af8f2e9e36bfa88394d2e15b2aad95158b72d5f64709f20263"
+      },
+      {
+        "role": "device_sdm660",
+        "file": "BoardConfigCommon.mk",
+        "cache_path": "android_device_xiaomi_sdm660-common/BoardConfigCommon.mk",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/BoardConfigCommon.mk",
+        "sha256": "8930b59730a41f89db11a33d36df61ea85dc580ff09d71c4dbee78c24725578c"
+      },
+      {
+        "role": "device_sdm660",
+        "file": "sdm660.mk",
+        "cache_path": "android_device_xiaomi_sdm660-common/sdm660.mk",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/sdm660.mk",
+        "sha256": "4747901e387b097e988117f57c3736b7b7a0596813796ec2f5d417dce11c868f"
+      },
+      {
+        "role": "device_wayne_common",
+        "file": "BoardConfigCommon.mk",
+        "cache_path": "android_device_xiaomi_wayne-common/BoardConfigCommon.mk",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/BoardConfigCommon.mk",
+        "sha256": "e34e05d1bce34b8403af7d2059b4b60380186a7aaa87b5de48d7d9c9701a476c"
+      },
+      {
+        "role": "device_wayne_common",
+        "file": "wayne.mk",
+        "cache_path": "wayne-common.mk",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/wayne.mk",
+        "sha256": "b947d913809f67b70ae0c5dc4a57a82bb312b2b13a10a6f60dec66548673ab6d"
+      },
+      {
+        "role": "vendor_sdm660",
+        "file": "sdm660-common-vendor.mk",
+        "cache_path": "android_vendor_xiaomi_sdm660-common/sdm660-common-vendor.mk",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_vendor_xiaomi_sdm660-common/9f043ac4155a35c960090ee818e811dce0471ffd/sdm660-common-vendor.mk",
+        "sha256": "f26aabe592e0beef94af9fab5b66341477747796bb99062525543c79c006cac2"
+      },
+      {
+        "role": "vendor_wayne_common",
+        "file": "wayne-common-vendor.mk",
+        "cache_path": "android_vendor_xiaomi_wayne-common/wayne-common-vendor.mk",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_vendor_xiaomi_wayne-common/bd4ea2b3a2765ea19bbf8a80f07f2f28e99bbe02/wayne-common-vendor.mk",
+        "sha256": "001c08d28eea7002563e8b90d23c5ba8d7903cc0b1a721ac0142ecc7a2ae51f2"
+      },
+      {
+        "role": "dhd",
+        "file": "droid-hal-device.inc",
+        "cache_path": "droid-hal-device.inc",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/droid-hal-device/239ee47603e0c9030f23ec5aae6452673241302f/droid-hal-device.inc",
+        "sha256": "232b1829ebdd3d654de4fafe5a74c7f5f9823ed46bf6e4943a109ca9387f761d"
+      },
+      {
+        "role": "dhd",
+        "file": "helpers/build_packages.sh",
+        "cache_path": "build_packages.sh",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/droid-hal-device/239ee47603e0c9030f23ec5aae6452673241302f/helpers/build_packages.sh",
+        "sha256": "08057f7762c50ca234e342f04cd32c1807de50dcfbf16ef39cfd50c2eaa8afe9"
+      },
+      {
+        "role": "device_wayne",
+        "file": "extract-files.sh",
+        "cache_path": "lineage-wayne/extract-files.sh",
+        "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/extract-files.sh",
+        "sha256": "af12c455a692ee8e55504ed756143b682941d9d57901cbdf748636d28235650f"
+      },
+      {
+        "role": "device_wayne",
+        "file": "setup-makefiles.sh",
+        "cache_path": "lineage-wayne/setup-makefiles.sh",
+        "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/setup-makefiles.sh",
+        "sha256": "db96797e2cb2132652887d8ea2ee1d555b407168616ccf6da3079ca113834f17"
+      },
+      {
+        "role": "device_wayne",
+        "file": "lineage.dependencies",
+        "cache_path": "lineage-wayne/lineage.dependencies",
+        "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/lineage.dependencies",
+        "sha256": "87640403ac62694316fd4bc9f12335c1d60baffd1b234cc69f0fd76b813b4c7f"
+      },
+      {
+        "role": "device_wayne",
+        "file": "AndroidProducts.mk",
+        "cache_path": "lineage-wayne/AndroidProducts.mk",
+        "url": "https://raw.githubusercontent.com/LineageOS/android_device_xiaomi_wayne/40657c654df26903bf3afa55f181608138cae609/AndroidProducts.mk",
+        "sha256": "5cdf5efbbff665e68d4e8af25164c9963491b20d97a379088f3836b3d8b26409"
+      },
+      {
+        "role": "device_wayne_common",
+        "file": "extract-files.sh",
+        "cache_path": "android_device_xiaomi_wayne-common/extract-files.sh",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/extract-files.sh",
+        "sha256": "affbea7bb37e13001bc2e4ea61a1fab31bf274e65337b6480d500991d4ed5650"
+      },
+      {
+        "role": "device_wayne_common",
+        "file": "setup-makefiles.sh",
+        "cache_path": "android_device_xiaomi_wayne-common/setup-makefiles.sh",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/setup-makefiles.sh",
+        "sha256": "d7000180f6356d9d989071467ff3d0bc16a372e5025888c65ec875591ae902ef"
+      },
+      {
+        "role": "device_wayne_common",
+        "file": "proprietary-files.txt",
+        "cache_path": "android_device_xiaomi_wayne-common/proprietary-files.txt",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/proprietary-files.txt",
+        "sha256": "1fd8f099768738abeeda8c929fa9da624d731cbd2a999ae7de4afcb554f87fcf"
+      },
+      {
+        "role": "device_wayne_common",
+        "file": "lineage.dependencies",
+        "cache_path": "android_device_xiaomi_wayne-common/lineage.dependencies",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_wayne-common/cc45c4986a55cafe441f7959803b7828e5ed712a/lineage.dependencies",
+        "sha256": "2d8b79ccadf0a40344dd9f6a5153c80c467d9dea0fcd3c3280f55faa40f18e3c"
+      },
+      {
+        "role": "device_sdm660",
+        "file": "extract-files.sh",
+        "cache_path": "android_device_xiaomi_sdm660-common/extract-files.sh",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/extract-files.sh",
+        "sha256": "10b331e58c3f5cfd46e1a23c8827e9d1dcc8e8bdf6be575901fc5ef677515ad8"
+      },
+      {
+        "role": "device_sdm660",
+        "file": "setup-makefiles.sh",
+        "cache_path": "android_device_xiaomi_sdm660-common/setup-makefiles.sh",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/setup-makefiles.sh",
+        "sha256": "0c49d13815afebbf75630bc7bf2e67092ab3c1d0ba3d6bde1d99b3d3b587dbd6"
+      },
+      {
+        "role": "device_sdm660",
+        "file": "proprietary-files.txt",
+        "cache_path": "android_device_xiaomi_sdm660-common/proprietary-files.txt",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/proprietary-files.txt",
+        "sha256": "c4557009fc4766107ba8115b46f8603053cc4b4899dc3393586c6ef5541c0e6e"
+      },
+      {
+        "role": "device_sdm660",
+        "file": "lineage.dependencies",
+        "cache_path": "android_device_xiaomi_sdm660-common/lineage.dependencies",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/lineage.dependencies",
+        "sha256": "1730acc69a003443dd6a4dc462495114e00b467c876efd98f78cb21c61999f78"
+      },
+      {
+        "role": "device_sdm660",
+        "file": "proprietary-files-fm.txt",
+        "cache_path": "android_device_xiaomi_sdm660-common/proprietary-files-fm.txt",
+        "url": "https://raw.githubusercontent.com/SailfishOS-MI-A2/android_device_xiaomi_sdm660-common/0be0d6ae0d709254ae6d157d83994e925aef5278/proprietary-files-fm.txt",
+        "sha256": "59157a078782a516307fb7c82ca4eb25e902dc3c2e0abe92a4c539c3d54f3998"
       }
     ]
   }

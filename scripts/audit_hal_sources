@@ -6,7 +6,7 @@ import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ROLES = {"base_manifest", "device_wayne", "device_sdm660", "device_wayne_common",
-         "vendor_sdm660", "vendor_wayne_common", "kernel", "dhd", "droid_configs",
+         "vendor_sdm660", "vendor_wayne_common", "vendor_wayne", "kernel", "dhd", "droid_configs",
          "droid_hal_version", "hybris_patches", "hybris_boot", "droidmedia",
          "libhybris", "libhybris_upstream", "sepolicy_legacy_um", "kernel_check",
          "busybox", "selinux_stubs", "packaging"}

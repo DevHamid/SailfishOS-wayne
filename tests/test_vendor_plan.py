@@ -9,6 +9,8 @@ import runpy
 
 import pytest
 
+from android_base_fixtures import retired_android10_lock
+
 
 def api(name):
     assert SCRIPT.is_file(), "Missing offline vendor-prerequisite checker"
@@ -42,8 +44,10 @@ def test_no_inputs_stays_blocked_without_changing_locks():
     assert before == [p.read_bytes() for p in paths]
 
 
-def test_recipe_probe_contract_and_inventory_parser():
-    lock = json.loads((ROOT / "bsp/source-inputs.lock.json").read_text())
+def test_legacy_recipe_probe_contract_and_inventory_parser():
+    # This parser intentionally understands the preserved shell donor recipe,
+    # not the selected A15 Python extraction chain.
+    lock = retired_android10_lock()
     required = runpy.run_path(str(SCRIPT)).get("REQUIRED_PROBES")
     assert required, "Missing auditable extraction recipe probe contract"
     assert set(required) <= {(p["role"], p["file"]) for p in lock["probes"]}
@@ -137,9 +141,9 @@ def test_recipe_rejects_untrusted_or_unbounded_inputs(tmp_path, kind):
     assert inspect(lock, tmp_path)["errors"]
 
 
-def test_cli_validates_recipe_bytes_but_never_qualifies_them(tmp_path):
+def test_cli_validates_legacy_recipe_bytes_but_never_qualifies_them(tmp_path):
     fixture = recipe_fixture(tmp_path)
-    lock = json.loads((ROOT / "bsp/source-inputs.lock.json").read_text())
+    lock = retired_android10_lock()
     replacements = {(p["role"], p["file"]): p for p in fixture["probes"]}
     for probe in lock["probes"]:
         replacement = replacements.get((probe["role"], probe["file"]))
