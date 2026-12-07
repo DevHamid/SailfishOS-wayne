@@ -77,7 +77,7 @@
     {
       "role": "droid_configs",
       "repository": "https://github.com/mer-hybris/droid-hal-configs",
-      "commit": "c8280ec75ca7e2fe412918089be066555f87fb4c",
+      "commit": "9dbdf14a36c784df1e0a2c4bba09b5bfe4768d75",
       "observed_branch": null,
       "android_path": "hybris/droid-configs/droid-configs-device"
     },
@@ -255,8 +255,8 @@
       "role": "droid_configs",
       "file": "droid-configs.inc",
       "cache_path": "droid-configs.inc",
-      "url": "https://raw.githubusercontent.com/mer-hybris/droid-hal-configs/c8280ec75ca7e2fe412918089be066555f87fb4c/droid-configs.inc",
-      "sha256": "6107aff1401a5d21c5e9dfb73cf0a480c91320d067845b34500a6896b0177fb6"
+      "url": "https://raw.githubusercontent.com/mer-hybris/droid-hal-configs/9dbdf14a36c784df1e0a2c4bba09b5bfe4768d75/droid-configs.inc",
+      "sha256": "4d7b4247ff8cdcc69a923b8f5fa83b506d9e530570e6e60d7ca438983c1b22c8"
     },
     {
       "role": "droid_hal_version",

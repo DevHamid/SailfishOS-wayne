@@ -1,4 +1,17 @@
-# Wayne Android-13 vendor extraction and firmware provenance prerequisites
+# Wayne vendor extraction and firmware provenance prerequisites
+
+**Current selected lane: Android 15 / hybris-22.2 / lineage-22.2 / 4.19.325.**
+Use [the A15 extraction route and remaining helper gate](vendor-provenance-a15.md).
+The pinned candidate shell delegation is repaired by a small, separately applied
+patch to the observed upstream wrappers; the Python helper/tool closure remains
+unqualified and `extraction-helper` stays blocked. The source lock/manifest still
+retain donor device/common pins pending full migration.
+
+**Everything below is historical A13/donor recipe research and the legacy
+checker interface, not current A15 execution or blob-selection guidance.**
+Its old rejection of Android-15 captures does not override the current lane.
+
+# Historical Android-13 / donor provenance plan
 
 ## Decision and current status
 

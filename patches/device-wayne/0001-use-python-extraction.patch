@@ -1,0 +1,28 @@
+--- a/extract-files.sh
++++ b/extract-files.sh
+@@ -36,4 +36,9 @@
+ export VENDOR=xiaomi
+ export VENDOR_COMMON=${VENDOR}
+-
++
+-"./../../${VENDOR_COMMON}/${DEVICE_SPECIFIED_COMMON}/extract-files.sh" "$@"
++# The pinned lineage-22.2 common tree uses Python extract_utils.
++# Resolve relative imports/tools from wayne-common, not the caller's cwd.
++COMMON_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../wayne-common" && pwd)"
++cd -- "${COMMON_DIR}"
++export PYTHONPATH=../../../tools/extract-utils
++exec python3 ./extract-files.py "$@"
+--- a/setup-makefiles.sh
++++ b/setup-makefiles.sh
+@@ -18,4 +18,9 @@
+ export VENDOR=xiaomi
+ export VENDOR_COMMON=${VENDOR}
+-
++
+-"./../../${VENDOR_COMMON}/${DEVICE_SPECIFIED_COMMON}/setup-makefiles.sh" "$@"
++# The pinned lineage-22.2 common tree uses Python extract_utils.
++# Resolve relative imports/tools from wayne-common, not the caller's cwd.
++COMMON_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../wayne-common" && pwd)"
++cd -- "${COMMON_DIR}"
++export PYTHONPATH=../../../tools/extract-utils
++exec python3 ./extract-files.py --regenerate_makefiles "$@"

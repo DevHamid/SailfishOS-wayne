@@ -42,12 +42,14 @@ Pinned lineage-22.2 source family (all verified HTTP 200, real commits):
 - ⇒ An A15 branch label ≠ matching bytes/ABI. The tree is a **credible source
   baseline to qualify**, not a reproduction of the miku vendor.
 
-### Known defect to fix before relying on extraction
+### Extraction delegation repair staged; helper closure still blocked
 
-wayne `extract-files.sh` / `setup-makefiles.sh` call
-`../../xiaomi/wayne-common/extract-files.sh`, but the pinned wayne-common now ships
-`extract-files.py` / `setup-makefiles.py` — the shell delegation is broken. Prepopulated
-vendor trees may avoid extraction during a build, but regeneration is not coherent as-is.
+The upstream Wayne shell wrappers target missing common `.sh` scripts. A small
+[reviewed source patch and A15 route](../bsp/vendor-provenance-a15.md) now delegate
+to `extract-files.py` from the common directory; setup uses
+`--regenerate_makefiles`. It is not automatically applied to the still-mixed
+manifest. Python helper/tool pins and complete list/fixup migration remain open;
+`extraction-helper` is **not** cleared by the host delegation tests.
 
 ## Finish-line risk ranking (root blockers)
 
@@ -82,12 +84,13 @@ blocked; never format as routine bring-up.
    hybris patch, droidmedia, libhybris gitlink to immutable revisions; decide miku-vs-
    tree consumption for transitive ELF deps/bitness/VINTF/firmware. Do **not** build the
    currently documented mixed overlay.
-2. **Upgrade the A15-capable helpers**: this repo's pinned config helper accepts only
-   Android 8/9/10, but upstream `droid-hal-configs` accepts 8–16. Upgrade rather than
-   engineer around it. Pin current `droid-hal-device` (A15 `/apex`, bootstrap libs,
+2. **Qualify the A15-capable helpers**: the config helper is now pinned to upstream
+   `9dbdf14a36c784df1e0a2c4bba09b5bfe4768d75`, whose whitelist is
+   `8|9|10|11|13|14|15|16` (not every integer 8–16). RPM/runtime integration remains
+   untested. Pin current `droid-hal-device` (A15 `/apex`, bootstrap libs,
    `api-level.h`), `hybris-boot a16`, `droidmedia android15`, `hybris-patches hybris-22.2`.
-3. **Fix the broken wayne extraction/setup delegation** (`.sh`→`.py`) before depending
-   on blob regeneration.
+3. **Apply the staged Wayne delegation patch and resolve Python extraction closure**
+   before depending on blob regeneration; review all lists/fixups, not just wrappers.
 4. **Qualify tooling + build the HAL/config/version/middleware RPM snapshot** (authorized
    build, no phone): hybris-hal/droidmedia outputs, signed adaptation RPMs + dev headers,
    inspected package file lists/deps/mount units.

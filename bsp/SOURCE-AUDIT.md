@@ -33,7 +33,7 @@ The packaging monorepo is fetched at **`adaptation/wayne`**, pinned to the remot
 Independent, immutable helper **checkout declarations** populate:
 
 - `rpm/dhd`: `SailfishOS-MI-A2/droid-hal-device@239ee47603e0c9030f23ec5aae6452673241302f`.
-- `hybris/droid-configs/droid-configs-device`: `mer-hybris/droid-hal-configs@c8280ec75ca7e2fe412918089be066555f87fb4c`.
+- `hybris/droid-configs/droid-configs-device`: `mer-hybris/droid-hal-configs@9dbdf14a36c784df1e0a2c4bba09b5bfe4768d75`.
 - `hybris/droid-hal-version-wayne/droid-hal-version`: `mer-hybris/droid-hal-version@8f869d7aa4e7d541f14c63afed71589d45939197`.
 
 These resolve the HAL/config placement declarations, not a complete source tree or a build. A separate bounded placement check at `/opt/data/cache/scratch/wayne-hal-placement-check` fetched all three real helpers at their exact commits, extracted the packaging directories with `git archive` from the remotely verified packaging commit, applied the declared links, verified locked helper/spec/pattern hashes and confirmed every required include/tool path exists. It also confirmed that the Wayne version spec is absent. No upstream script was executed. No `repo sync` or submodule update ran. `.gitmodules` text is not treated as a populated helper. The offline audit itself still checks declarations and bounded cache files, not these external checkouts. The HAL spec still leaves `installable_zip` entirely undefined; setting it to 0 would activate the helper's existence-based installer branch.[11][12]

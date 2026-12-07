@@ -71,7 +71,7 @@ files/directories, relative paths, host root, wrong link targets and a symlink
 JSON destination fail. Re-running with the same input is deterministic; profile
 bytes are generated inputs, ignored by Git, not fabricated or committed here.
 
-The [currently pinned common helper](https://github.com/mer-hybris/droid-hal-configs/blob/c8280ec75ca7e2fe412918089be066555f87fb4c/droid-configs.inc)
+The [currently pinned common helper](https://github.com/mer-hybris/droid-hal-configs/blob/9dbdf14a36c784df1e0a2c4bba09b5bfe4768d75/droid-configs.inc)
 was inspected directly for its ownership order:
 
 1. `%install` scans device `sparse/`, copying files and symlinks into the RPM
@@ -89,16 +89,26 @@ have `/system` mounted to copy the JSON. At runtime the directory symlink still
 requires the matching Android `/system/etc/task_profiles` to be present and
 mounted before its consumers; that ordering is not proven by these host tests.
 
-## Remaining helper blocker and verification limits
+## Helper guard upgraded; integration verification limits
 
-The same pinned helper at
-`c8280ec75ca7e2fe412918089be066555f87fb4c` has a `%prep` guard
-`case %{android_version_major} in 8|9|10) ...` and therefore **rejects 15**.
-Do not hide that by setting the macro back to 10, bypassing the guard, or
-relabelling the retired donor. The source/manifest owner must separately review
-and pin an A15-capable helper, including its Android-15 sparse/SELinux handling,
-and verify that the ownership hooks above retain their semantics. This change
-does not alter that worker's lock or pretend a config RPM can already build.
+The retired helper `c8280ec75ca7e2fe412918089be066555f87fb4c` had the `%prep`
+guard `8|9|10`, rejecting 15. The manifest and source-lock helper/probe now pin
+`9dbdf14a36c784df1e0a2c4bba09b5bfe4768d75`, whose actually fetched
+[droid-configs.inc](https://raw.githubusercontent.com/mer-hybris/droid-hal-configs/9dbdf14a36c784df1e0a2c4bba09b5bfe4768d75/droid-configs.inc) retains:
+
+```sh
+case %{android_version_major} in 8|9|10|11|13|14|15|16) : ;; *) echo unsupported android_version_major; exit 1; esac
+```
+
+The exact raw bytes and SHA256 are retained in
+[helper observations](../bsp/evidence/android15-helper-observations.json). Host
+tests execute this actual guard for all accepted majors and reject 7, 12 and 99;
+they also bind its URL/hash to the selected lock and manifest pin. The ownership
+order above is retained in the new include: device sparse copy,
+`packaged-in-main-spec.files` removal with payload deletion disabled, then
+`extra-files.files` append. Android-15 sparse/SELinux and complete RPM/runtime
+integration still require qualification; accepting the macro is not an RPM
+build. Both audits remain `lock_valid=true`, `ready=false`.
 
 Tests execute the staging script only against explicitly synthetic offline
 fixtures, check exact copied bytes/mode/link target and rejection paths, and

@@ -9,7 +9,7 @@
     <project path="vendor/xiaomi/wayne-common" name="SailfishOS-MI-A2/android_vendor_xiaomi_wayne-common" revision="bd4ea2b3a2765ea19bbf8a80f07f2f28e99bbe02" remote="wayne-github" />
     <project path="kernel/xiaomi/sdm660" name="lineageos-sdm660/android_kernel_xiaomi_sdm660" revision="0eaf76b319b586a7974036cbcdd1c1e8f35364bd" remote="wayne-github" />
     <project path="rpm/dhd" name="SailfishOS-MI-A2/droid-hal-device" revision="239ee47603e0c9030f23ec5aae6452673241302f" remote="wayne-github" />
-    <project path="hybris/droid-configs/droid-configs-device" name="mer-hybris/droid-hal-configs" revision="c8280ec75ca7e2fe412918089be066555f87fb4c" remote="wayne-github" />
+    <project path="hybris/droid-configs/droid-configs-device" name="mer-hybris/droid-hal-configs" revision="9dbdf14a36c784df1e0a2c4bba09b5bfe4768d75" remote="wayne-github" />
     <project path="hybris/droid-hal-version-wayne/droid-hal-version" name="mer-hybris/droid-hal-version" revision="8f869d7aa4e7d541f14c63afed71589d45939197" remote="wayne-github" />
     <extend-project path="hybris-patches" name="mer-hybris/hybris-patches" revision="909f62c465f458655eedc0b5c3417f5440c42976" />
     <extend-project path="hybris/hybris-boot" name="mer-hybris/hybris-boot" revision="a456e5c89d1110da18314dc1f7a4b5712fc5279c" />

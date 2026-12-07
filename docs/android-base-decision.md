@@ -135,8 +135,11 @@ still places the copy/symlink and `libui_compat_layer` guidance under hybris-20
 WIP, not an independently verified hybris-22-specific procedure. Retaining that
 build-time scaffold is the safe reversible choice; A15 libprocessgroup and
 libui integration must be reviewed/tested, not claimed complete. The pinned
-config helper accepts only `8|9|10`, so it rejects **15**; upgrading it is still
-a prerequisite. See [config prerequisites](wayne-android13-config.md) (legacy URL).
+config helper previously accepted only `8|9|10`. It is now pinned to
+`9dbdf14a36c784df1e0a2c4bba09b5bfe4768d75`, whose retained whitelist is
+`8|9|10|11|13|14|15|16`; **15 is accepted**, but RPM/runtime qualification remains
+a prerequisite. See [config prerequisites](wayne-android13-config.md) (legacy URL)
+and [the staged extraction delegation repair](../bsp/vendor-provenance-a15.md).
 
 Full resolved manifest closure, qualified vendor/firmware/kernel tuple,
 Android headers/Bionic/APEX/namespaces/HAL interfaces, signed adaptation RPMs,

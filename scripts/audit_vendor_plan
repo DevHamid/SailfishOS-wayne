@@ -165,7 +165,7 @@ def audit(lock_path, source_cache=None, packet_dir=None):
         "lock_valid": False, "recipe_inputs_verified": False, "recipe": None,
         "packet_integrity_verified": False, "packet": None,
         "blockers": [
-            {"id": "extraction-helper", "detail": "Pin and review vendor/lineage/build/tools/extract_utils.sh and its tool closure before executing extraction"},
+            {"id": "extraction-helper", "detail": "Pin and review the selected extraction helper and tool closure before execution; lineage-22.2 uses Python extract_utils under tools/extract-utils (legacy recipe probes still use vendor/lineage/build/tools/extract_utils.sh); see bsp/vendor-provenance-a15.md"},
             {"id": "vendor-tuple", "detail": "Selected-lane Wayne extraction and binary compatibility review remain unqualified"},
             {"id": "firmware-tuple", "detail": "Firmware source identities, snapshot bytes and compatibility remain unqualified"},
             {"id": "kernel-abi", "detail": "Selected kernel/vendor/firmware ABI needs separate qualification"},
