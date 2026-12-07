@@ -6,27 +6,32 @@ FLASH**. Historical entries below record what we knew at the time; later
 corrections and this current summary supersede earlier installation advice,
 feature claims and progress estimates.
 
-## 2026-12-07 (latest) — Two porting blockers advanced and one big decision made
+## 2026-12-07 (latest) — First real Sailfish build signal: the toolchain works
 
-- **Calls: VoLTE is now optional.** You said VoLTE is a nice-to-have. That's a
-  real simplification: everyday calls can use the older **CSFB** path (the phone
-  drops to the 2G/3G network for a call), so the make-or-break modem work is
-  **mobile data + SMS + normal calls**. VoLTE/IMS becomes a later bonus, not a
-  launch requirement. Recorded in the [daily-driver plan](docs/daily-driver-plan.md).
+- **A real ARM64 Sailfish package built in the cloud.** A new foundation-smoke
+  job ran on GitHub Actions and produced `cppqml-1.0-1.aarch64.rpm` — an actual
+  compiled Sailfish package for the phone's 64-bit ARM architecture. This is the
+  first time the full Sailfish packaging toolchain has produced a real artifact
+  for this project. It **proves the build tools, the package target and
+  dependency resolution all work.** It is **not** the phone's hardware driver
+  build yet — that's the next mountain.
+- **The hardware map now parses cleanly.** The same job ran our Mi 6X device
+  manifest through the real `repo` tool. It resolved cleanly and carried all the
+  verified Android-15 sources (device, vendor, kernel, camera bridge). So the
+  source map we built is valid, not just hand-written.
 - **Fixed how the build pulls in your hardware drivers.** The Mi 6X build tree had
-  a broken step (it pointed at an old script that no longer exists). We staged a
-  tested, reversible fix and switched the build config to an upstream that
-  actually supports Android 15 (it previously only accepted Android 8–10).
-- **Mapping every piece the build needs.** A port has to assemble a specific set
-  of code repositories (the Linux system, your device, your drivers, your kernel,
-  and the bridge glue). We're verifying each one actually exists and resolves to
-  a real version, so the first real build attempt starts from a complete, honest
-  source set — not a half-list that fails halfway.
+  a broken step (it pointed at an old script that no longer exists), and our
+  source map had quietly drifted back to an old Android-10 donor. Both are fixed:
+  every hardware source now points at the verified Android-15 Mi 6X trees.
+- **Calls: VoLTE is now optional.** You said VoLTE is a nice-to-have. Everyday
+  calls can use the older **CSFB** path, so the make-or-break modem work is
+  **mobile data + SMS + normal calls**. VoLTE/IMS becomes a later bonus.
 
 **Honest status:** still **not booting**, and nothing is flashed — the phone is
-untouched. The remaining blockers are the driver-compatibility checks and this
-source-set mapping. Once the source set is complete and verified, the next step
-is the first real Sailfish system build (on GitHub's cloud, never on your phone).
+untouched. What's proven: the toolchain builds real Sailfish packages and the
+source map is valid. What's next: map out the (large) Android source download the
+hardware-driver build needs, since a standard cloud runner can't hold it, then
+attempt the first real hardware-driver build.
 
 ## 2026-12-06 — Big update: your vendor is actually Android 15, so we raised the target
 
